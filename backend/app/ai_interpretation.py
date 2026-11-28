@@ -137,7 +137,7 @@ def interpret_chart(chart: dict[str, Any], language: str = "en",
                 {"role": "user", "content": json.dumps(user, ensure_ascii=False)},
             ],
             response_format={"type": "json_object"},
-            max_completion_tokens=10500,
+            max_completion_tokens=5000,
             temperature=0.25,
         )
         choice = completion.choices[0]
