@@ -160,7 +160,7 @@ export default function App() {
     if (!result) return;
     const stages = ["overview","planets","houses","life_areas","dasha","synthesis"];
     const names = ["Chart foundation","Planetary analysis","12-house analysis","Life areas","Vimshottari Dasha","Final synthesis"];
-    const cooldown = 65;
+    const cooldown = 65;\n    const apiBase = API.endsWith("/") ? API.slice(0,-1) : API;
     setAiBusy(true); setAiError("");
     const empty = {executive_summary:"",chart_foundation:"",nakshatra_analysis:"",personality_and_temperament:"",divisional_chart_analysis:"",strengths_and_challenges:[],planetary_analysis:[],house_analysis:[],life_areas:[],yoga_observations:[],dasha_analysis:"",timing_outlook:[],overall_synthesis:"",practical_guidance:[],limitations:""};
     let combined = aiReport || {provider:"Groq",model:"openai/gpt-oss-120b",language:reportLanguage,report_version:"4.0",interpretation:empty,disclaimer:"Astrological interpretations are traditional and belief-based, not scientifically established predictions."};
