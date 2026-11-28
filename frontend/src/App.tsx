@@ -278,7 +278,8 @@ export default function App() {
               <div className="ai-disclaimer">{aiReport.disclaimer}</div>
             </div>}
           </div>
-\n          <div className="chart-card calculation-meta">
+
+          <div className="chart-card calculation-meta">
             <div className="section-kicker">{t("CALCULATION RECORD")}</div><h3>{t("Technical details")}</h3>
             <div className="meta-grid"><div><span>{t("Ayanamsa")}</span><b>{result.settings.ayanamsa} · {result.ayanamsa_degrees.toFixed(6)}°</b></div><div><span>{t("Lunar nodes")}</span><b>{result.settings.node_type}</b></div><div><span>{t("Dasha year")}</span><b>{result.settings.dasha_year_days} days</b></div><div><span>{t("Julian day UT")}</span><b>{result.julian_day_ut.toFixed(5)}</b></div></div>
           </div>
