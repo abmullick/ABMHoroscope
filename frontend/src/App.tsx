@@ -30,6 +30,7 @@ type Horoscope = {
   julian_day_ut: number;
 };
 type Place = { label: string; lat: number; lon: number };
+type AIInterpretation = { provider: string; model: string; language: ReportLanguage; interpretation: { overview: string; key_themes: Array<{area:string;interpretation:string;chart_factors:string}>; dasha_context: string; practical_guidance: string[]; limitations: string }; disclaimer: string };
 type ReportLanguage = 'en' | 'bn' | 'both';
 const REPORT_BN: Record<string,string> = {"01 / BIRTH DETAILS":"০১ / জন্মের বিবরণ","Build your birth chart":"আপনার জন্মছক তৈরি করুন","Date of birth":"জন্মতারিখ","Birth time":"জন্মসময়","UTC offset at birth":"জন্মস্থানের UTC সময়ের পার্থক্য","Birthplace":"জন্মস্থান","Advanced options":"উন্নত বিকল্প","OPTIONAL":"ঐচ্ছিক","Rahu / Ketu calculation":"রাহু / কেতু গণনা","Use engine default":"ইঞ্জিনের ডিফল্ট ব্যবহার করুন","Mean lunar node":"মধ্যম চন্দ্র নোড","True lunar node":"প্রকৃত চন্দ্র নোড","Vimshottari Dasha year":"বিংশোত্তরী দশার বছর","Generate horoscope":"জন্মপত্রিকা তৈরি করুন","Calculating horoscope…":"জন্মপত্রিকা গণনা হচ্ছে…","Export JSON":"JSON রপ্তানি","02 / YOUR HOROSCOPE":"০২ / আপনার জন্মপত্রিকা","ASCENDANT":"লগ্ন","JANMA NAKSHATRA":"জন্ম নক্ষত্র","VARGA EXPLORER":"বর্গচক্র অনুসন্ধান","Divisional chart placements":"বিভাগীয় চক্রে গ্রহের অবস্থান","GRAHA POSITIONS":"গ্রহের অবস্থান","Planetary details":"গ্রহের বিস্তারিত","Planet":"গ্রহ","Sign":"রাশি","Degree":"ডিগ্রি","Nakshatra":"নক্ষত্র","Motion":"গতি","Retrograde":"বক্রী","Direct":"মার্গী","VIMSHOTTARI TIMELINE":"বিংশোত্তরী দশার সময়রেখা","Mahadasha & Antardasha":"মহাদশা ও অন্তর্দশা","SUB-PERIODS":"উপ-পর্যায়","CALCULATION RECORD":"গণনার নথি","Technical details":"প্রযুক্তিগত বিবরণ","Ayanamsa":"অয়নাংশ","Lunar nodes":"চন্দ্র নোড","Dasha year":"দশা-বছর","Julian day UT":"জুলিয়ান দিবস UT","Your chart awaits":"আপনার জন্মছকের অপেক্ষায়","Ascendant":"লগ্ন","House":"ভাব","Pada":"পদ"};
 const ASTRO_BN: Record<string,string> = {"Sun":"সূর্য","Moon":"চন্দ্র","Mars":"মঙ্গল","Mercury":"বুধ","Jupiter":"বৃহস্পতি","Venus":"শুক্র","Saturn":"শনি","Rahu":"রাহু","Ketu":"কেতু","Aries":"মেষ","Taurus":"বৃষ","Gemini":"মিথুন","Cancer":"কর্কট","Leo":"সিংহ","Virgo":"কন্যা","Libra":"তুলা","Scorpio":"বৃশ্চিক","Sagittarius":"ধনু","Capricorn":"মকর","Aquarius":"কুম্ভ","Pisces":"মীন"};
@@ -66,6 +67,9 @@ export default function App() {
   const [placeSelected, setPlaceSelected] = useState(false);
   const [apiStatus, setApiStatus] = useState<"checking" | "online" | "offline">("checking");
   const [apiVersion, setApiVersion] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiReport, setAiReport] = useState<AIInterpretation | null>(null);
+  const [aiError, setAiError] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -139,7 +143,7 @@ export default function App() {
     finally { setBusy(false); }
   }
 
-  function downloadJson() {
+  async function generateAIInterpretation() {\n    if (!result) return;\n    setAiBusy(true); setAiError(""); setAiReport(null);\n    try {\n      const response = await fetch(`${API.replace(/\\/$/, "")}/api/v1/interpretation`, {\n        method: "POST", headers: { "Content-Type": "application/json" },\n        body: JSON.stringify({ chart: result, language: reportLanguage, focus: "general", question: "" })\n      });\n      const payload = await response.json();\n      if (!response.ok) throw new Error(payload.detail || "AI interpretation is unavailable");\n      setAiReport(payload);\n    } catch (e) { setAiError(e instanceof Error ? e.message : "AI interpretation is temporarily unavailable"); }\n    finally { setAiBusy(false); }\n  }\n\n  function downloadJson() {
     if (!result) return;
     const blob = new Blob([JSON.stringify(result, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob); const a = document.createElement("a");
@@ -237,7 +241,22 @@ export default function App() {
             <p className="disclaimer">{result.vimshottari.note}</p>
           </div>
 
-          <div className="chart-card calculation-meta">
+
+          <div className="chart-card ai-card">
+            <div className="ai-heading"><div><div className="section-kicker">AI-POWERED JYOTISH INTERPRETATION</div><h3>Understand your chart</h3><p>Groq AI interprets the calculated chart. Your astronomical calculations remain unchanged.</p></div><span className="ai-provider">GROQ · GPT-OSS-120B</span></div>
+            <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy}>{aiBusy ? <><LoaderCircle className="spin" size={15}/> Generating interpretation…</> : <><Sparkles size={15}/> Generate AI interpretation</>}</button>
+            {aiError && <div className="error">{aiError}</div>}
+            {aiReport && <div className="ai-report">
+              <h4>Overview</h4><p>{aiReport.interpretation.overview}</p>
+              <h4>Key themes</h4>
+              {aiReport.interpretation.key_themes.map((item,index)=><div className="ai-theme" key={index}><b>{item.area}</b><p>{item.interpretation}</p><small>Chart factors: {item.chart_factors}</small></div>)}
+              <h4>Dasha context</h4><p>{aiReport.interpretation.dasha_context}</p>
+              <h4>Practical perspective</h4><ul>{aiReport.interpretation.practical_guidance.map((item,index)=><li key={index}>{item}</li>)}</ul>
+              <h4>Limitations</h4><p>{aiReport.interpretation.limitations}</p>
+              <div className="ai-disclaimer">{aiReport.disclaimer}</div>
+            </div>}
+          </div>
+\n          <div className="chart-card calculation-meta">
             <div className="section-kicker">{t("CALCULATION RECORD")}</div><h3>{t("Technical details")}</h3>
             <div className="meta-grid"><div><span>{t("Ayanamsa")}</span><b>{result.settings.ayanamsa} · {result.ayanamsa_degrees.toFixed(6)}°</b></div><div><span>{t("Lunar nodes")}</span><b>{result.settings.node_type}</b></div><div><span>{t("Dasha year")}</span><b>{result.settings.dasha_year_days} days</b></div><div><span>{t("Julian day UT")}</span><b>{result.julian_day_ut.toFixed(5)}</b></div></div>
           </div>

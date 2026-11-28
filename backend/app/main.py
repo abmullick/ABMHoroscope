@@ -14,6 +14,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 from jyotish_engine import ENGINE_VERSION, AstrologySettings, BirthDetails, JyotishCalculator
+from .ai_interpretation import AIProviderError, interpret_chart
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger("abm_horoscope")
@@ -49,6 +50,14 @@ class HoroscopeRequest(BaseModel):
     dasha_year_days: float = Field(default=365.25, ge=360, le=366)
 
 
+class AIInterpretationRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    chart: dict = Field(...)
+    language: str = Field(default="en", pattern="^(en|bn|both)$")
+    focus: str = Field(default="general", max_length=80)
+    question: str = Field(default="", max_length=1200)
+
+
 @app.get("/")
 def root():
     return {"service": "ABM Horoscope API", "status": "ok", "engine_version": ENGINE_VERSION}
@@ -70,6 +79,9 @@ def metadata():
         "divisional_charts": ["D1", "D2", "D3", "D4", "D7", "D9", "D10", "D12", "D16", "D20", "D24", "D27"],
         "dasha_systems": ["Vimshottari Mahadasha", "Vimshottari Antardasha"],
         "ephemeris": "Swiss Ephemeris",
+        "ai_interpretation_enabled": bool(os.getenv("GROQ_API_KEY")),
+        "ai_provider": "Groq" if os.getenv("GROQ_API_KEY") else None,
+        "ai_model": os.getenv("GROQ_MODEL", "openai/gpt-oss-120b") if os.getenv("GROQ_API_KEY") else None,
     }
 
 
@@ -93,3 +105,20 @@ def generate_horoscope(request: HoroscopeRequest):
     except Exception:
         logger.exception("Horoscope calculation failed")
         raise HTTPException(status_code=500, detail="Horoscope calculation failed; check server logs")
+
+
+@app.post("/api/v1/interpretation")
+def generate_interpretation(request: AIInterpretationRequest):
+    """Interpret an already-calculated chart; never performs or changes calculations."""
+    if not os.getenv("GROQ_API_KEY"):
+        raise HTTPException(status_code=503, detail="AI interpretation is not configured")
+    try:
+        return interpret_chart(
+            chart=request.chart, language=request.language,
+            focus=request.focus, question=request.question,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except AIProviderError as exc:
+        logger.warning("AI interpretation provider request failed: %s", exc.code)
+        raise HTTPException(status_code=502, detail="AI interpretation is temporarily unavailable; your calculated horoscope is unaffected") from exc

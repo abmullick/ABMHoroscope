@@ -50,3 +50,29 @@ def test_varga_mapping_returns_valid_signs():
 def test_settings_validation():
     with pytest.raises(ValueError, match="node_type"):
         AstrologySettings(node_type="invalid")
+
+
+def test_ai_chart_context_excludes_personal_birth_details():
+    from backend.app.ai_interpretation import _chart_facts
+
+    chart = {
+        "birth": {"name": "Private Name", "birth_datetime": "1983-01-18T00:00:00+05:30", "latitude": 22.5, "longitude": 88.3},
+        "ascendant": {"sign": "Aquarius"},
+        "planets": [{"name": "Sun", "sign": "Capricorn"}],
+        "houses": [{"house": 1, "sign": "Aquarius"}],
+        "charts": {"D1": {"placements": []}, "D9": {"placements": []}, "D10": {"placements": []}},
+        "vimshottari": {"system": "Vimshottari", "mahadashas": []},
+    }
+    facts = _chart_facts(chart)
+    serialized = str(facts)
+    assert "Private Name" not in serialized
+    assert "birth_datetime" not in serialized
+    assert "latitude" not in serialized
+    assert "Aquarius" in serialized
+
+
+def test_ai_chart_context_requires_core_facts():
+    from backend.app.ai_interpretation import _chart_facts
+
+    with pytest.raises(ValueError, match="essential"):
+        _chart_facts({"ascendant": {}, "planets": [], "houses": [], "charts": {}})
