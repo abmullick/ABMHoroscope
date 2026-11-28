@@ -31,7 +31,9 @@ type Horoscope = {
 };
 type Place = { label: string; lat: number; lon: number };
 type AIInterpretation = { provider: string; model: string; language: ReportLanguage; interpretation: {
-  executive_summary: string; chart_foundation: string; nakshatra_analysis: string; personality_and_temperament: string;\n  divisional_chart_analysis: string; strengths_and_challenges: Array<{theme:string;supporting_factors:string;balancing_factors:string;interpretation:string}>;\n  report_version?: string;
+  executive_summary: string; chart_foundation: string; nakshatra_analysis: string; personality_and_temperament: string;
+  divisional_chart_analysis: string; strengths_and_challenges: Array<{theme:string;supporting_factors:string;balancing_factors:string;interpretation:string}>;
+  report_version?: string;
   planetary_analysis: Array<{planet:string;placement:string;interpretation:string}>;
   house_analysis: Array<{house:string;signification:string;interpretation:string;chart_basis:string}>;
   life_areas: Array<{area:string;interpretation:string;chart_basis:string}>;
@@ -149,7 +151,7 @@ export default function App() {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail || "Calculation request failed");
-      setResult(payload); setChart("D1"); setSelectedDasha(0);
+      setResult(payload); setChart("D1"); setSelectedDasha(0); setAiReport(null); setAiStage(0); setAiWaitSeconds(0);
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to reach the calculation service"); }
     finally { setBusy(false); }
   }
@@ -284,13 +286,17 @@ export default function App() {
 
           <div className="chart-card ai-card">
             <div className="ai-heading"><div><div className="section-kicker">AI-POWERED JYOTISH INTERPRETATION</div><h3>Understand your chart</h3><p>Groq AI interprets the calculated chart. Your astronomical calculations remain unchanged.</p></div><span className="ai-provider">GROQ · GPT-OSS-120B</span></div>
-            <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy || !aiEnabled || aiStage>=6}>{aiBusy ? <><LoaderCircle className="spin" size={15}/> {aiWaitSeconds>0 ? `Cooldown · ${aiWaitSeconds}s` : `Stage ${Math.min(aiStage+1,6)} of 6 · ${["Chart foundation","Planetary analysis","12-house analysis","Life areas","Vimshottari Dasha","Final synthesis"][Math.min(aiStage,5)] || "Complete"}`}</> : !aiEnabled ? <><Info size={15}/> Add GROQ_API_KEY in backend settings to enable AI</> : <><Sparkles size={15}/> {aiStage>0 && aiStage<6 ? "Continue comprehensive report" : "Generate comprehensive horoscope report"}</>}</button>\n            {aiBusy && <div className="report-progress"><p>Stage {Math.min(aiStage+1,6)} of 6 · {aiWaitSeconds>0 ? `Waiting ${aiWaitSeconds}s to respect Groq free-tier limits` : "Generating section…"}</p><div className="progress-track"><span style={{width:`${(aiStage/6)*100}%`}}/></div></div>}
+            <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy || !aiEnabled || aiStage>=6}>{aiBusy ? <><LoaderCircle className="spin" size={15}/> {aiWaitSeconds>0 ? `Cooldown · ${aiWaitSeconds}s` : `Stage ${Math.min(aiStage+1,6)} of 6 · ${["Chart foundation","Planetary analysis","12-house analysis","Life areas","Vimshottari Dasha","Final synthesis"][Math.min(aiStage,5)] || "Complete"}`}</> : !aiEnabled ? <><Info size={15}/> Add GROQ_API_KEY in backend settings to enable AI</> : <><Sparkles size={15}/> {aiStage>0 && aiStage<6 ? "Continue comprehensive report" : "Generate comprehensive horoscope report"}</>}</button>
+            {aiBusy && <div className="report-progress"><p>Stage {Math.min(aiStage+1,6)} of 6 · {aiWaitSeconds>0 ? `Waiting ${aiWaitSeconds}s to respect Groq free-tier limits` : "Generating section…"}</p><div className="progress-track"><span style={{width:`${(aiStage/6)*100}%`}}/></div></div>}
             {aiError && <div className="error">{aiError}</div>}
             {aiReport && <div className="ai-report ai-full-report">
               <div className="report-intro"><span>COMPREHENSIVE HOROSCOPE · REPORT 4.0</span><small>Generated in {aiReport.language === "bn" ? "Bengali" : aiReport.language === "both" ? "English + Bengali" : "English"}</small></div>
               <section className="report-section"><h4>01 · Executive summary</h4><p>{aiReport.interpretation.executive_summary}</p></section>
               <section className="report-section"><h4>02 · Birth chart foundation</h4><p>{aiReport.interpretation.chart_foundation}</p></section>
-              <section className="report-section"><h4>03 · Birth Nakshatra analysis</h4><p>{aiReport.interpretation.nakshatra_analysis}</p></section>\n              <section className="report-section"><h4>04 · Personality and temperament</h4><p>{aiReport.interpretation.personality_and_temperament}</p></section>\n              <section className="report-section"><h4>05 · Divisional chart synthesis</h4><p>{aiReport.interpretation.divisional_chart_analysis}</p></section>\n              <section className="report-section"><h4>06 · Strengths and balancing factors</h4>{aiReport.interpretation.strengths_and_challenges.map((item,index)=><article className="report-entry" key={index}><h5>{item.theme}</h5><p>{item.interpretation}</p><small>Supporting: {item.supporting_factors} · Balancing: {item.balancing_factors}</small></article>)}</section>
+              <section className="report-section"><h4>03 · Birth Nakshatra analysis</h4><p>{aiReport.interpretation.nakshatra_analysis}</p></section>
+              <section className="report-section"><h4>04 · Personality and temperament</h4><p>{aiReport.interpretation.personality_and_temperament}</p></section>
+              <section className="report-section"><h4>05 · Divisional chart synthesis</h4><p>{aiReport.interpretation.divisional_chart_analysis}</p></section>
+              <section className="report-section"><h4>06 · Strengths and balancing factors</h4>{aiReport.interpretation.strengths_and_challenges.map((item,index)=><article className="report-entry" key={index}><h5>{item.theme}</h5><p>{item.interpretation}</p><small>Supporting: {item.supporting_factors} · Balancing: {item.balancing_factors}</small></article>)}</section>
               <section className="report-section"><h4>04 · Planet-by-planet interpretation</h4>
                 {aiReport.interpretation.planetary_analysis.map((item,index)=><article className="report-entry" key={index}><h5>{item.planet} · {item.placement}</h5><p>{item.interpretation}</p></article>)}
               </section>
