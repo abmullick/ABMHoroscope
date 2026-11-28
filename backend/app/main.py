@@ -14,7 +14,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 from jyotish_engine import ENGINE_VERSION, AstrologySettings, BirthDetails, JyotishCalculator
-from .ai_interpretation import AIProviderError, interpret_chart
+from .ai_interpretation import AIProviderError, generate_report_stage
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger("abm_horoscope")
@@ -122,3 +122,25 @@ def generate_interpretation(request: AIInterpretationRequest):
     except AIProviderError as exc:
         logger.warning("AI interpretation provider request failed: %s", exc.code)
         raise HTTPException(status_code=502, detail="AI interpretation is temporarily unavailable; your calculated horoscope is unaffected") from exc
+
+
+class AIReportStageRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    chart: dict = Field(...)
+    stage: str = Field(..., pattern="^(overview|planets|houses|life_areas|dasha|synthesis)$")
+    language: str = Field(default="en", pattern="^(en|bn|both)$")
+    focus: str = Field(default="general", max_length=80)
+    question: str = Field(default="", max_length=800)
+
+
+@app.post("/api/v1/interpretation/stage")
+def generate_interpretation_stage(request: AIReportStageRequest):
+    if not os.getenv("GROQ_API_KEY"):
+        raise HTTPException(status_code=503, detail="AI interpretation is not configured")
+    try:
+        return generate_report_stage(request.chart, request.stage, request.language, request.focus, request.question)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except AIProviderError as exc:
+        logger.warning("AI report stage %s failed: %s", request.stage, exc.code)
+        raise HTTPException(status_code=502, detail=f"Report stage {request.stage} failed ({exc.code})") from exc

@@ -79,6 +79,8 @@ export default function App() {
   const [aiBusy, setAiBusy] = useState(false);
   const [aiReport, setAiReport] = useState<AIInterpretation | null>(null);
   const [aiError, setAiError] = useState("");
+  const [aiStage, setAiStage] = useState(0);
+  const [aiWaitSeconds, setAiWaitSeconds] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -154,23 +156,31 @@ export default function App() {
 
   async function generateAIInterpretation() {
     if (!result) return;
-    setAiBusy(true);
-    setAiError("");
-    setAiReport(null);
+    const stages = ["overview","planets","houses","life_areas","dasha","synthesis"];
+    const names = ["Chart foundation","Planetary analysis","12-house analysis","Life areas","Vimshottari Dasha","Final synthesis"];
+    const cooldown = 65;
+    setAiBusy(true); setAiError("");
+    const empty = {executive_summary:"",chart_foundation:"",nakshatra_analysis:"",personality_and_temperament:"",divisional_chart_analysis:"",strengths_and_challenges:[],planetary_analysis:[],house_analysis:[],life_areas:[],yoga_observations:[],dasha_analysis:"",timing_outlook:[],overall_synthesis:"",practical_guidance:[],limitations:""};
+    let combined = aiReport || {provider:"Groq",model:"openai/gpt-oss-120b",language:reportLanguage,report_version:"4.0",interpretation:empty,disclaimer:"Astrological interpretations are traditional and belief-based, not scientifically established predictions."};
+    const first = aiReport ? aiStage : 0;
+    if (!aiReport) setAiReport(combined);
     try {
-      const response = await fetch(`${API.replace(/\/$/, "")}/api/v1/interpretation`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chart: result, language: reportLanguage, focus: "general", question: "" })
-      });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.detail || "AI interpretation is unavailable");
-      setAiReport(payload);
-    } catch (e) {
-      setAiError(e instanceof Error ? e.message : "AI interpretation is temporarily unavailable");
-    } finally {
-      setAiBusy(false);
-    }
+      for (let i=first;i<stages.length;i++) {
+        setAiStage(i); setAiWaitSeconds(0);
+        const response=await fetch(`${API.replace(/\\/$/,"")}/api/v1/interpretation/stage`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chart:result,stage:stages[i],language:reportLanguage,focus:"general",question:""})});
+        const payload=await response.json();
+        if(!response.ok) throw new Error(payload.detail || `Report stage ${i+1} failed`);
+        combined={...combined,provider:payload.provider,model:payload.model,interpretation:{...combined.interpretation,...payload.data}};
+        setAiReport(combined); setAiStage(i+1);
+        if(i<stages.length-1) {
+          for(let sec=cooldown;sec>0;sec--){setAiWaitSeconds(sec);await new Promise(resolve=>window.setTimeout(resolve,1000));}
+          setAiWaitSeconds(0);
+        }
+      }
+      setAiError("");
+    } catch(e) {
+      setAiError((e instanceof Error?e.message:"AI report failed")+". Completed sections are saved; tap Continue comprehensive report to resume.");
+    } finally {setAiBusy(false);}
   }
 
   function downloadJson() {
@@ -274,13 +284,13 @@ export default function App() {
 
           <div className="chart-card ai-card">
             <div className="ai-heading"><div><div className="section-kicker">AI-POWERED JYOTISH INTERPRETATION</div><h3>Understand your chart</h3><p>Groq AI interprets the calculated chart. Your astronomical calculations remain unchanged.</p></div><span className="ai-provider">GROQ · GPT-OSS-120B</span></div>
-            <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy || !aiEnabled}>{aiBusy ? <><LoaderCircle className="spin" size={15}/> Generating interpretation…</> : !aiEnabled ? <><Info size={15}/> Add GROQ_API_KEY in backend settings to enable AI</> : <><Sparkles size={15}/> Generate comprehensive horoscope report</>}</button>
+            <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy || !aiEnabled || aiStage>=6}>{aiBusy ? <><LoaderCircle className="spin" size={15}/> {aiWaitSeconds>0 ? `Cooldown · ${aiWaitSeconds}s` : `Stage ${Math.min(aiStage+1,6)} of 6 · ${names[aiStage] || "Complete"}`}</> : !aiEnabled ? <><Info size={15}/> Add GROQ_API_KEY in backend settings to enable AI</> : <><Sparkles size={15}/> {aiStage>0 && aiStage<6 ? "Continue comprehensive report" : "Generate comprehensive horoscope report"}</>}</button>\n            {aiBusy && <div className="report-progress"><p>Stage {Math.min(aiStage+1,6)} of 6 · {aiWaitSeconds>0 ? `Waiting ${aiWaitSeconds}s to respect Groq free-tier limits` : "Generating section…"}</p><div className="progress-track"><span style={{width:`${(aiStage/6)*100}%`}}/></div></div>}
             {aiError && <div className="error">{aiError}</div>}
             {aiReport && <div className="ai-report ai-full-report">
-              <div className="report-intro"><span>COMPREHENSIVE HOROSCOPE · REPORT 2.0</span><small>Generated in {aiReport.language === "bn" ? "Bengali" : aiReport.language === "both" ? "English + Bengali" : "English"}</small></div>
+              <div className="report-intro"><span>COMPREHENSIVE HOROSCOPE · REPORT 4.0</span><small>Generated in {aiReport.language === "bn" ? "Bengali" : aiReport.language === "both" ? "English + Bengali" : "English"}</small></div>
               <section className="report-section"><h4>01 · Executive summary</h4><p>{aiReport.interpretation.executive_summary}</p></section>
               <section className="report-section"><h4>02 · Birth chart foundation</h4><p>{aiReport.interpretation.chart_foundation}</p></section>
-              <section className="report-section"><h4>03 · Personality and temperament</h4><p>{aiReport.interpretation.personality_and_temperament}</p></section>
+              <section className="report-section"><h4>03 · Birth Nakshatra analysis</h4><p>{aiReport.interpretation.nakshatra_analysis}</p></section>\n              <section className="report-section"><h4>04 · Personality and temperament</h4><p>{aiReport.interpretation.personality_and_temperament}</p></section>\n              <section className="report-section"><h4>05 · Divisional chart synthesis</h4><p>{aiReport.interpretation.divisional_chart_analysis}</p></section>\n              <section className="report-section"><h4>06 · Strengths and balancing factors</h4>{aiReport.interpretation.strengths_and_challenges.map((item,index)=><article className="report-entry" key={index}><h5>{item.theme}</h5><p>{item.interpretation}</p><small>Supporting: {item.supporting_factors} · Balancing: {item.balancing_factors}</small></article>)}</section>
               <section className="report-section"><h4>04 · Planet-by-planet interpretation</h4>
                 {aiReport.interpretation.planetary_analysis.map((item,index)=><article className="report-entry" key={index}><h5>{item.planet} · {item.placement}</h5><p>{item.interpretation}</p></article>)}
               </section>
