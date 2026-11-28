@@ -107,23 +107,6 @@ def generate_horoscope(request: HoroscopeRequest):
         raise HTTPException(status_code=500, detail="Horoscope calculation failed; check server logs")
 
 
-@app.post("/api/v1/interpretation")
-def generate_interpretation(request: AIInterpretationRequest):
-    """Interpret an already-calculated chart; never performs or changes calculations."""
-    if not os.getenv("GROQ_API_KEY"):
-        raise HTTPException(status_code=503, detail="AI interpretation is not configured")
-    try:
-        return interpret_chart(
-            chart=request.chart, language=request.language,
-            focus=request.focus, question=request.question,
-        )
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except AIProviderError as exc:
-        logger.warning("AI interpretation provider request failed: %s", exc.code)
-        raise HTTPException(status_code=502, detail="AI interpretation is temporarily unavailable; your calculated horoscope is unaffected") from exc
-
-
 class AIReportStageRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     chart: dict = Field(...)

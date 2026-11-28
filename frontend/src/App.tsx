@@ -31,7 +31,7 @@ type Horoscope = {
 };
 type Place = { label: string; lat: number; lon: number };
 type AIInterpretation = { provider: string; model: string; language: ReportLanguage; interpretation: {
-  executive_summary: string; chart_foundation: string; personality_and_temperament: string;
+  executive_summary: string; chart_foundation: string; nakshatra_analysis: string; personality_and_temperament: string;\n  divisional_chart_analysis: string; strengths_and_challenges: Array<{theme:string;supporting_factors:string;balancing_factors:string;interpretation:string}>;\n  report_version?: string;
   planetary_analysis: Array<{planet:string;placement:string;interpretation:string}>;
   house_analysis: Array<{house:string;signification:string;interpretation:string;chart_basis:string}>;
   life_areas: Array<{area:string;interpretation:string;chart_basis:string}>;
@@ -284,7 +284,7 @@ export default function App() {
 
           <div className="chart-card ai-card">
             <div className="ai-heading"><div><div className="section-kicker">AI-POWERED JYOTISH INTERPRETATION</div><h3>Understand your chart</h3><p>Groq AI interprets the calculated chart. Your astronomical calculations remain unchanged.</p></div><span className="ai-provider">GROQ · GPT-OSS-120B</span></div>
-            <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy || !aiEnabled || aiStage>=6}>{aiBusy ? <><LoaderCircle className="spin" size={15}/> {aiWaitSeconds>0 ? `Cooldown · ${aiWaitSeconds}s` : `Stage ${Math.min(aiStage+1,6)} of 6 · ${names[aiStage] || "Complete"}`}</> : !aiEnabled ? <><Info size={15}/> Add GROQ_API_KEY in backend settings to enable AI</> : <><Sparkles size={15}/> {aiStage>0 && aiStage<6 ? "Continue comprehensive report" : "Generate comprehensive horoscope report"}</>}</button>\n            {aiBusy && <div className="report-progress"><p>Stage {Math.min(aiStage+1,6)} of 6 · {aiWaitSeconds>0 ? `Waiting ${aiWaitSeconds}s to respect Groq free-tier limits` : "Generating section…"}</p><div className="progress-track"><span style={{width:`${(aiStage/6)*100}%`}}/></div></div>}
+            <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy || !aiEnabled || aiStage>=6}>{aiBusy ? <><LoaderCircle className="spin" size={15}/> {aiWaitSeconds>0 ? `Cooldown · ${aiWaitSeconds}s` : `Stage ${Math.min(aiStage+1,6)} of 6 · ${["Chart foundation","Planetary analysis","12-house analysis","Life areas","Vimshottari Dasha","Final synthesis"][Math.min(aiStage,5)] || "Complete"}`}</> : !aiEnabled ? <><Info size={15}/> Add GROQ_API_KEY in backend settings to enable AI</> : <><Sparkles size={15}/> {aiStage>0 && aiStage<6 ? "Continue comprehensive report" : "Generate comprehensive horoscope report"}</>}</button>\n            {aiBusy && <div className="report-progress"><p>Stage {Math.min(aiStage+1,6)} of 6 · {aiWaitSeconds>0 ? `Waiting ${aiWaitSeconds}s to respect Groq free-tier limits` : "Generating section…"}</p><div className="progress-track"><span style={{width:`${(aiStage/6)*100}%`}}/></div></div>}
             {aiError && <div className="error">{aiError}</div>}
             {aiReport && <div className="ai-report ai-full-report">
               <div className="report-intro"><span>COMPREHENSIVE HOROSCOPE · REPORT 4.0</span><small>Generated in {aiReport.language === "bn" ? "Bengali" : aiReport.language === "both" ? "English + Bengali" : "English"}</small></div>
