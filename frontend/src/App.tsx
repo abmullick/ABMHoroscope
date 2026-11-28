@@ -67,6 +67,7 @@ export default function App() {
   const [placeSelected, setPlaceSelected] = useState(false);
   const [apiStatus, setApiStatus] = useState<"checking" | "online" | "offline">("checking");
   const [apiVersion, setApiVersion] = useState("");
+  const [aiEnabled, setAiEnabled] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiReport, setAiReport] = useState<AIInterpretation | null>(null);
   const [aiError, setAiError] = useState("");
@@ -75,7 +76,7 @@ export default function App() {
     const controller = new AbortController();
     fetch(`${API.replace(/\/$/, "")}/api/v1/metadata`, { signal: controller.signal })
       .then(response => { if (!response.ok) throw new Error("API unavailable"); return response.json(); })
-      .then(data => { setApiStatus("online"); setApiVersion(data.engine_version || ""); })
+      .then(data => { setApiStatus("online"); setApiVersion(data.engine_version || ""); setAiEnabled(Boolean(data.ai_interpretation_enabled)); })
       .catch(() => { if (!controller.signal.aborted) setApiStatus("offline"); });
     return () => controller.abort();
   }, []);
@@ -265,7 +266,7 @@ export default function App() {
 
           <div className="chart-card ai-card">
             <div className="ai-heading"><div><div className="section-kicker">AI-POWERED JYOTISH INTERPRETATION</div><h3>Understand your chart</h3><p>Groq AI interprets the calculated chart. Your astronomical calculations remain unchanged.</p></div><span className="ai-provider">GROQ · GPT-OSS-120B</span></div>
-            <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy}>{aiBusy ? <><LoaderCircle className="spin" size={15}/> Generating interpretation…</> : <><Sparkles size={15}/> Generate AI interpretation</>}</button>
+            <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy || !aiEnabled}>{aiBusy ? <><LoaderCircle className="spin" size={15}/> Generating interpretation…</> : !aiEnabled ? <><Info size={15}/> Add GROQ_API_KEY in backend settings to enable AI</> : <><Sparkles size={15}/> Generate AI interpretation</>}</button>
             {aiError && <div className="error">{aiError}</div>}
             {aiReport && <div className="ai-report">
               <h4>Overview</h4><p>{aiReport.interpretation.overview}</p>
