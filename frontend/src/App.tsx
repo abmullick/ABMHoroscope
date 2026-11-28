@@ -43,8 +43,8 @@ export default function App() {
   const [place, setPlace] = useState("");
   const [lat, setLat] = useState("");
   const [lon, setLon] = useState("");
-  const [nodeType, setNodeType] = useState<"mean" | "true">("mean");
-  const [dashaYearDays, setDashaYearDays] = useState("365.25");
+  const [nodeType, setNodeType] = useState<"" | "mean" | "true">("");
+  const [dashaYearDays, setDashaYearDays] = useState("");
   const [result, setResult] = useState<Horoscope | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -117,7 +117,7 @@ export default function App() {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: name || "Guest", birth_datetime: iso, latitude: Number(lat), longitude: Number(lon),
-          place_name: place, node_type: nodeType, dasha_year_days: Number(dashaYearDays)
+          place_name: place,\n          ...(nodeType ? { node_type: nodeType } : {}),\n          ...(dashaYearDays ? { dasha_year_days: Number(dashaYearDays) } : {})
         })
       });
       const payload = await response.json();
@@ -169,19 +169,19 @@ export default function App() {
           <label>Latitude <input value={lat} onChange={e=>setLat(e.target.value)} inputMode="decimal"/></label>
           <label>Longitude <input value={lon} onChange={e=>setLon(e.target.value)} inputMode="decimal"/></label>
         </div>
-        <button className="settings-toggle" type="button" onClick={()=>setShowSettings(!showSettings)}><Settings2 size={15}/> Calculation settings {showSettings ? <ChevronUp size={14}/> : <ChevronDown size={14}/>}</button>
+        <button className="settings-toggle" type="button" onClick={()=>setShowSettings(!showSettings)}><Settings2 size={15}/> Advanced options <span className="optional-tag">OPTIONAL</span> {showSettings ? <ChevronUp size={14}/> : <ChevronDown size={14}/>}</button>
         {showSettings && <div className="settings-panel">
           <label>Rahu / Ketu calculation
             <select value={nodeType} onChange={e=>setNodeType(e.target.value as "mean" | "true")}>
-              <option value="mean">Mean lunar node</option><option value="true">True lunar node</option>
+              <option value="">Use engine default</option><option value="mean">Mean lunar node</option><option value="true">True lunar node</option>
             </select>
           </label>
           <label>Vimshottari Dasha year
             <select value={dashaYearDays} onChange={e=>setDashaYearDays(e.target.value)}>
-              <option value="365.25">365.25 days</option><option value="360">360 days</option>
+              <option value="">Use engine default</option><option value="365.25">365.25 days</option><option value="360">360 days</option>
             </select>
           </label>
-          <p>Sidereal Lahiri ayanamsa and whole-sign houses are currently used by the engine.</p>
+          <p>You can leave both settings on “Use engine default”. The standard calculation uses Mean lunar node and a 365.25-day Dasha year. These choices are not required to generate a chart.</p>
         </div>}
         <button className="primary" onClick={generate} disabled={busy || apiStatus === "offline"}>
           {busy ? <LoaderCircle className="spin" size={17}/> : <Sparkles size={17}/>}
