@@ -107,7 +107,7 @@ export default function App() {
     if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lon))) {
       setError("Latitude and longitude must be valid numbers."); return;
     }
-    if (!/^[+-](?:0\\d|1[0-4]):[0-5]\\d$/.test(offset) || Math.abs(Number(offset.slice(1, 3))) > 14) {
+    if (!/^[+-](?:0\d|1[0-4]):[0-5]\d$/.test(offset) || Math.abs(Number(offset.slice(1, 3))) > 14) {
       setError("Enter the birth-time UTC offset in ±HH:MM format."); return;
     }
     setBusy(true); setError(""); setResult(null);
@@ -183,7 +183,7 @@ export default function App() {
           </label>
           <p>You can leave both settings on “Use engine default”. The standard calculation uses Mean lunar node and a 365.25-day Dasha year. These choices are not required to generate a chart.</p>
         </div>}
-        <button className="primary" onClick={generate} disabled={busy || apiStatus === "offline"}>
+        <button className="primary" onClick={generate} disabled={busy}>
           {busy ? <LoaderCircle className="spin" size={17}/> : <Sparkles size={17}/>}
           {busy ? "Calculating horoscope…" : "Generate horoscope"}
         </button>
