@@ -30,12 +30,21 @@ type Horoscope = {
   julian_day_ut: number;
 };
 type Place = { label: string; lat: number; lon: number };
+type ReportLanguage = 'en' | 'bn' | 'both';
+const REPORT_BN: Record<string,string> = {"01 / BIRTH DETAILS":"০১ / জন্মের বিবরণ","Build your birth chart":"আপনার জন্মছক তৈরি করুন","Date of birth":"জন্মতারিখ","Birth time":"জন্মসময়","UTC offset at birth":"জন্মস্থানের UTC সময়ের পার্থক্য","Birthplace":"জন্মস্থান","Advanced options":"উন্নত বিকল্প","OPTIONAL":"ঐচ্ছিক","Rahu / Ketu calculation":"রাহু / কেতু গণনা","Use engine default":"ইঞ্জিনের ডিফল্ট ব্যবহার করুন","Mean lunar node":"মধ্যম চন্দ্র নোড","True lunar node":"প্রকৃত চন্দ্র নোড","Vimshottari Dasha year":"বিংশোত্তরী দশার বছর","Generate horoscope":"জন্মপত্রিকা তৈরি করুন","Calculating horoscope…":"জন্মপত্রিকা গণনা হচ্ছে…","Export JSON":"JSON রপ্তানি","02 / YOUR HOROSCOPE":"০২ / আপনার জন্মপত্রিকা","ASCENDANT":"লগ্ন","JANMA NAKSHATRA":"জন্ম নক্ষত্র","VARGA EXPLORER":"বর্গচক্র অনুসন্ধান","Divisional chart placements":"বিভাগীয় চক্রে গ্রহের অবস্থান","GRAHA POSITIONS":"গ্রহের অবস্থান","Planetary details":"গ্রহের বিস্তারিত","Planet":"গ্রহ","Sign":"রাশি","Degree":"ডিগ্রি","Nakshatra":"নক্ষত্র","Motion":"গতি","Retrograde":"বক্রী","Direct":"মার্গী","VIMSHOTTARI TIMELINE":"বিংশোত্তরী দশার সময়রেখা","Mahadasha & Antardasha":"মহাদশা ও অন্তর্দশা","SUB-PERIODS":"উপ-পর্যায়","CALCULATION RECORD":"গণনার নথি","Technical details":"প্রযুক্তিগত বিবরণ","Ayanamsa":"অয়নাংশ","Lunar nodes":"চন্দ্র নোড","Dasha year":"দশা-বছর","Julian day UT":"জুলিয়ান দিবস UT","Your chart awaits":"আপনার জন্মছকের অপেক্ষায়","Ascendant":"লগ্ন","House":"ভাব","Pada":"পদ"};
+const ASTRO_BN: Record<string,string> = {"Sun":"সূর্য","Moon":"চন্দ্র","Mars":"মঙ্গল","Mercury":"বুধ","Jupiter":"বৃহস্পতি","Venus":"শুক্র","Saturn":"শনি","Rahu":"রাহু","Ketu":"কেতু","Aries":"মেষ","Taurus":"বৃষ","Gemini":"মিথুন","Cancer":"কর্কট","Leo":"সিংহ","Virgo":"কন্যা","Libra":"তুলা","Scorpio":"বৃশ্চিক","Sagittarius":"ধনু","Capricorn":"মকর","Aquarius":"কুম্ভ","Pisces":"মীন"};
+const T=(v:string,l:ReportLanguage)=>l==='en'?v:l==='bn'?(REPORT_BN[v]||v):(REPORT_BN[v]?v+' / '+REPORT_BN[v]:v);
+const A=(v:string,l:ReportLanguage)=>l==='en'?v:l==='bn'?(ASTRO_BN[v]||v):(ASTRO_BN[v]?v+' / '+ASTRO_BN[v]:v);
+
 
 const dateLabel = (value?: string) => value
   ? new Date(value).toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" })
   : "—";
 
 export default function App() {
+  const [reportLanguage,setReportLanguage]=useState<ReportLanguage>(()=>{const v=localStorage.getItem("abm-horoscope-report-language");return v==="bn"||v==="both"?v:"en";});
+  useEffect(()=>{localStorage.setItem("abm-horoscope-report-language",reportLanguage);},[reportLanguage]);
+  const t=(v:string)=>T(v,reportLanguage); const a=(v:string)=>A(v,reportLanguage);
   const [name, setName] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
@@ -144,7 +153,7 @@ export default function App() {
   return <main className="shell">
     <header className="topbar">
       <a className="brand" href="#"><span className="brand-mark">ॐ</span><span>ABM <b>HOROSCOPE</b><small>VEDIC ASTROLOGY</small></span></a>
-      <div className="top-status"><span className={`status-dot ${apiStatus}`}/><span>{apiStatus === "online" ? "CALCULATION ENGINE ONLINE" : apiStatus === "checking" ? "CONNECTING TO ENGINE" : "ENGINE UNAVAILABLE"}</span></div>
+      <div className="report-language"><label htmlFor="report-language">REPORT LANGUAGE / প্রতিবেদনের ভাষা</label><select id="report-language" value={reportLanguage} onChange={e=>setReportLanguage(e.target.value as ReportLanguage)}><option value="en">English</option><option value="bn">বাংলা (Bengali)</option><option value="both">English + বাংলা</option></select></div><div className="top-status"><span className={`status-dot ${apiStatus}`}/><span>{apiStatus === "online" ? "CALCULATION ENGINE ONLINE" : apiStatus === "checking" ? "CONNECTING TO ENGINE" : "ENGINE UNAVAILABLE"}</span></div>
     </header>
 
     <section className="hero">
@@ -155,8 +164,8 @@ export default function App() {
 
     <section className="workspace">
       <aside className="form-panel">
-        <div className="section-kicker">01 / BIRTH DETAILS</div>
-        <h2>Build your birth chart</h2>
+        <div className="section-kicker">{t("01 / BIRTH DETAILS")}</div>
+        <h2>{t("Build your birth chart")}</h2>
         <label>Name <input value={name} onChange={e=>setName(e.target.value)} placeholder="Person's name"/></label>
         <div className="two">
           <label><CalendarDays size={14}/> Date of birth <input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>
@@ -167,21 +176,21 @@ export default function App() {
         {geocoding && <div className="geo-hint"><LoaderCircle className="spin" size={13}/> Finding matching places…</div>}
         {places.length > 0 && <div className="place-results"><span>SELECT THE CORRECT LOCATION</span>{places.map((item,index)=><button type="button" key={`${item.label}-${index}`} onClick={()=>choosePlace(item)}><b>{item.label}</b><small>{item.lat.toFixed(4)}, {item.lon.toFixed(4)}</small></button>)}</div>}
         {geoError && <div className="geo-error">{geoError}</div>}
-        {placeSelected && <div className="geo-hint selected"><MapPin size={13}/> Coordinates selected · {lat}, {lon}</div>}
+        {placeSelected && <div className="geo-hint selected"><MapPin size={13}/> {t("Coordinates selected ·")} {lat}, {lon}</div>}
         <div className="two">
-          <label>Latitude <input value={lat} onChange={e=>setLat(e.target.value)} inputMode="decimal"/></label>
-          <label>Longitude <input value={lon} onChange={e=>setLon(e.target.value)} inputMode="decimal"/></label>
+          <label>{t("Latitude")} <input value={lat} onChange={e=>setLat(e.target.value)} inputMode="decimal"/></label>
+          <label>{t("Longitude")} <input value={lon} onChange={e=>setLon(e.target.value)} inputMode="decimal"/></label>
         </div>
-        <button className="settings-toggle" type="button" onClick={()=>setShowSettings(!showSettings)}><Settings2 size={15}/> Advanced options <span className="optional-tag">OPTIONAL</span> {showSettings ? <ChevronUp size={14}/> : <ChevronDown size={14}/>}</button>
+        <button className="settings-toggle" type="button" onClick={()=>setShowSettings(!showSettings)}><Settings2 size={15}/> Advanced options <span className="optional-tag">{t("OPTIONAL")}</span> {showSettings ? <ChevronUp size={14}/> : <ChevronDown size={14}/>}</button>
         {showSettings && <div className="settings-panel">
           <label>Rahu / Ketu calculation
             <select value={nodeType} onChange={e=>setNodeType(e.target.value as "mean" | "true")}>
-              <option value="">Use engine default</option><option value="mean">Mean lunar node</option><option value="true">True lunar node</option>
+              <option value="">{t("Use engine default")}</option><option value="mean">{t("Mean lunar node")}</option><option value="true">{t("True lunar node")}</option>
             </select>
           </label>
           <label>Vimshottari Dasha year
             <select value={dashaYearDays} onChange={e=>setDashaYearDays(e.target.value)}>
-              <option value="">Use engine default</option><option value="365.25">365.25 days</option><option value="360">360 days</option>
+              <option value="">{t("Use engine default")}</option><option value="365.25">365.25 days</option><option value="360">360 days</option>
             </select>
           </label>
           <p>You can leave both settings on “Use engine default”. The standard calculation uses Mean lunar node and a 365.25-day Dasha year. These choices are not required to generate a chart.</p>
@@ -195,42 +204,42 @@ export default function App() {
       </aside>
 
       <section className="results">
-        {!result ? <div className="empty-state"><div className="orbit"><Sun size={34}/><Moon size={19}/></div><h2>Your chart awaits</h2><p>Generate your chart to explore planetary placements, 12 divisional charts and Vimshottari Dasha timelines.</p><div className="capability-chips"><span>D1–D27 Vargas</span><span>Mahadasha</span><span>Antardasha</span></div></div> :
+        {!result ? <div className="empty-state"><div className="orbit"><Sun size={34}/><Moon size={19}/></div><h2>{t("Your chart awaits")}</h2><p>Generate your chart to explore planetary placements, 12 divisional charts and Vimshottari Dasha timelines.</p><div className="capability-chips"><span>D1–D27 Vargas</span><span>Mahadasha</span><span>Antardasha</span></div></div> :
         <>
-          <div className="result-head"><div><div className="section-kicker">02 / YOUR HOROSCOPE</div><h2>{result.birth.name || "Birth chart"}</h2><p>{result.birth.place_name} · {new Date(result.birth.birth_datetime).toLocaleString()}</p></div><button className="icon-button" onClick={downloadJson}><Download size={16}/> Export JSON</button></div>
+          <div className="result-head"><div><div className="section-kicker">{t("02 / YOUR HOROSCOPE")}</div><h2>{result.birth.name || "Birth chart"}</h2><p>{result.birth.place_name} · {new Date(result.birth.birth_datetime).toLocaleString()}</p></div><button className="icon-button" onClick={downloadJson}><Download size={16}/> Export JSON</button></div>
 
           <div className="summary-grid">
-            <div className="metric"><span><Orbit size={12}/> ASCENDANT</span><strong>{result.ascendant.sign}</strong><small>{result.ascendant.degree_in_sign.toFixed(2)}° · {result.ascendant.nakshatra.name}</small></div>
-            <div className="metric"><span><Moon size={12}/> JANMA NAKSHATRA</span><strong>{result.nakshatra.name}</strong><small>Pada {result.nakshatra.pada}</small></div>
+            <div className="metric"><span><Orbit size={12}/> ASCENDANT</span><strong>{a(result.ascendant.sign)}</strong><small>{result.ascendant.degree_in_sign.toFixed(2)}° · {a(result.ascendant.nakshatra.name)}</small></div>
+            <div className="metric"><span><Moon size={12}/> JANMA NAKSHATRA</span><strong>{a(result.nakshatra.name)}</strong><small>Pada {result.nakshatra.pada}</small></div>
             <div className="metric"><span><Activity size={12}/> ENGINE</span><strong>v{result.engine_version}</strong><small>Swiss Ephemeris · Lahiri</small></div>
           </div>
 
           <div className="chart-card">
-            <div className="chart-head"><div><div className="section-kicker">VARGA EXPLORER</div><h3>Divisional chart placements</h3></div><span className="chart-count">{chartKeys.length} charts available</span></div>
+            <div className="chart-head"><div><div className="section-kicker">{t("VARGA EXPLORER")}</div><h3>{t("Divisional chart placements")}</h3></div><span className="chart-count">{chartKeys.length} charts available</span></div>
             <div className="varga-tabs">{chartKeys.map(key=><button key={key} className={chart===key?"active":""} onClick={()=>setChart(key)}>{key}</button>)}</div>
-            {activeChart && <><div className="varga-summary"><span>{activeChart.name} · Ascendant {activeChart.ascendant_sign}</span><span>Whole-sign houses</span></div><div className="placements">{activeChart.placements.map(p=><div className="placement" key={p.planet}><b>{p.planet}</b><span>{p.sign}</span><small>House {p.house}</small></div>)}</div></>}
+            {activeChart && <><div className="varga-summary"><span>{a(activeChart.name)} · {t('Ascendant')} {a(activeChart.ascendant_sign)}</span><span>Whole-sign houses</span></div><div className="placements">{activeChart.placements.map(p=><div className="placement" key={p.planet}><b>{a(p.planet)}</b><span>{a(p.sign)}</span><small>House {p.house}</small></div>)}</div></>}
           </div>
 
           <div className="chart-card">
-            <div className="section-kicker">GRAHA POSITIONS</div><h3>Planetary details</h3>
-            <div className="planet-table"><div className="planet-row planet-header"><b>Planet</b><b>Sign</b><b>Degree</b><b>Nakshatra</b><b>Motion</b></div>
-              {result.planets.map(p=><div className="planet-row" key={p.name}><b>{p.name}</b><span>{p.sign}</span><span>{p.degree_in_sign.toFixed(2)}°</span><span>{p.nakshatra.name} · {p.nakshatra.pada}</span><small>{p.retrograde?"Retrograde":"Direct"}</small></div>)}
+            <div className="section-kicker">{t("GRAHA POSITIONS")}</div><h3>{t("Planetary details")}</h3>
+            <div className="planet-table"><div className="planet-row planet-header"><b>{t("Planet")}</b><b>{t("Sign")}</b><b>{t("Degree")}</b><b>{t("Nakshatra")}</b><b>{t("Motion")}</b></div>
+              {result.planets.map(p=><div className="planet-row" key={p.name}><b>{p.name}</b><span>{p.sign}</span><span>{p.degree_in_sign.toFixed(2)}°</span><span>{a(p.nakshatra.name)} · {t('Pada')} {p.nakshatra.pada}</span><small>{p.retrograde?t("Retrograde"):t("Direct")}</small></div>)}
             </div>
           </div>
 
           <div className="chart-card">
-            <div className="section-kicker">VIMSHOTTARI TIMELINE</div><h3>Mahadasha & Antardasha</h3>
+            <div className="section-kicker">{t("VIMSHOTTARI TIMELINE")}</div><h3>{t("Mahadasha & Antardasha")}</h3>
             <p className="dasha-intro">Birth balance: {result.vimshottari.balance_at_birth_years.toFixed(2)} years · Starting lord: {result.vimshottari.starting_lord}</p>
             <div className="dasha-list">{result.vimshottari.mahadashas.map((d,i)=><button type="button" className={selectedDasha===i?"dasha selected":"dasha"} key={d.lord} onClick={()=>setSelectedDasha(i)}><span>{String(i+1).padStart(2,"0")}</span><b>{d.lord}</b><small>{d.duration_years.toFixed(2)} years</small><small>{dateLabel(d.start_date_utc)} – {dateLabel(d.end_date_utc)}</small></button>)}</div>
-            {activeDasha && <div className="antardasha-panel"><div className="antardasha-title"><div><span className="section-kicker">SUB-PERIODS</span><h4>{activeDasha.lord} Mahadasha</h4></div><span>{activeDasha.antardashas.length} Antardashas</span></div>
+            {activeDasha && <div className="antardasha-panel"><div className="antardasha-title"><div><span className="section-kicker">{t("SUB-PERIODS")}</span><h4>{activeDasha.lord} Mahadasha</h4></div><span>{activeDasha.antardashas.length} Antardashas</span></div>
               <div className="antardasha-list">{activeDasha.antardashas.map((sub,i)=><div className="antardasha-row" key={`${activeDasha.lord}-${sub.lord}`}><span>{String(i+1).padStart(2,"0")}</span><b>{activeDasha.lord} – {sub.lord}</b><small>{sub.duration_years.toFixed(2)} years</small><small>{dateLabel(sub.start_date_utc)} – {dateLabel(sub.end_date_utc)}</small></div>)}</div>
             </div>}
             <p className="disclaimer">{result.vimshottari.note}</p>
           </div>
 
           <div className="chart-card calculation-meta">
-            <div className="section-kicker">CALCULATION RECORD</div><h3>Technical details</h3>
-            <div className="meta-grid"><div><span>Ayanamsa</span><b>{result.settings.ayanamsa} · {result.ayanamsa_degrees.toFixed(6)}°</b></div><div><span>Lunar nodes</span><b>{result.settings.node_type}</b></div><div><span>Dasha year</span><b>{result.settings.dasha_year_days} days</b></div><div><span>Julian day UT</span><b>{result.julian_day_ut.toFixed(5)}</b></div></div>
+            <div className="section-kicker">{t("CALCULATION RECORD")}</div><h3>{t("Technical details")}</h3>
+            <div className="meta-grid"><div><span>{t("Ayanamsa")}</span><b>{result.settings.ayanamsa} · {result.ayanamsa_degrees.toFixed(6)}°</b></div><div><span>{t("Lunar nodes")}</span><b>{result.settings.node_type}</b></div><div><span>{t("Dasha year")}</span><b>{result.settings.dasha_year_days} days</b></div><div><span>{t("Julian day UT")}</span><b>{result.julian_day_ut.toFixed(5)}</b></div></div>
           </div>
         </>}
       </section>
