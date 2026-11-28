@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Sparkles, Compass, CalendarDays, MapPin, Moon, Sun, Download, LoaderCircle } from "lucide-react";
 
-const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+const API = import.meta.env.VITE_API_BASE_URL || "";
 
 type Horoscope = {
   birth: { name: string; place_name: string; birth_datetime: string };
@@ -26,8 +26,36 @@ export default function App() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [chart, setChart] = useState<"D1" | "D9">("D1");
+  const [geocoding, setGeocoding] = useState(false);
+  const [geoError, setGeoError] = useState("");
+  const [places, setPlaces] = useState<Array<{ label: string; lat: number; lon: number }>>([]);
+
+  async function findCoordinates() {
+    const query = place.trim();
+    if (!query) { setGeoError("Enter a birthplace first."); return; }
+    setGeocoding(true); setGeoError(""); setPlaces([]); setLat(""); setLon("");
+    try {
+      const response = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=5`);
+      if (!response.ok) throw new Error("Location search is temporarily unavailable. Please try again.");
+      const data = await response.json();
+      const matches = (data.features || []).map((feature: any) => {
+        const p = feature.properties || {};
+        const coordinates = feature.geometry?.coordinates || [];
+        const label = [p.name, p.city, p.state, p.country].filter((value, index, values) => value && values.indexOf(value) === index).join(", ");
+        return { label, lon: Number(coordinates[0]), lat: Number(coordinates[1]) };
+      }).filter((item: { label: string; lat: number; lon: number }) => item.label && Number.isFinite(item.lat) && Number.isFinite(item.lon));
+      if (!matches.length) setGeoError("No matching place found. Try adding the state or country.");
+      else setPlaces(matches);
+    } catch (e) { setGeoError(e instanceof Error ? e.message : "Unable to search for this birthplace."); }
+    finally { setGeocoding(false); }
+  }
+
+  function choosePlace(item: { label: string; lat: number; lon: number }) {
+    setPlace(item.label); setLat(item.lat.toFixed(6)); setLon(item.lon.toFixed(6)); setPlaces([]); setGeoError("");
+  }
 
   async function generate() {
+    if (!api.trim()) { setError("Enter the deployed ABM Horoscope API URL before generating a chart."); return; }
     if (!date || !time || !lat.trim() || !lon.trim()) {
       setError("Enter birth date, birth time, latitude and longitude.");
       return;
@@ -76,18 +104,21 @@ export default function App() {
           <label>Birth time <input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label>
         </div>
         <label>UTC offset at birth <input value={offset} onChange={e=>setOffset(e.target.value)} placeholder="+05:30"/></label>
-        <label><MapPin size={14}/> Birthplace <input value={place} onChange={e=>setPlace(e.target.value)} placeholder="City, country"/></label>
+        <label><MapPin size={14}/> Birthplace <input value={place} onChange={e=>{setPlace(e.target.value);setLat("");setLon("");setPlaces([]);setGeoError("");}} placeholder="e.g. Kolkata, West Bengal, India"/></label>
+        <button type="button" className="lookup-button" onClick={findCoordinates} disabled={geocoding || !place.trim()}>{geocoding ? <LoaderCircle className="spin" size={15}/> : <Compass size={15}/>} {geocoding ? "Finding location…" : "Find coordinates"}</button>
+        {places.length > 0 && <div className="place-results"><span>Choose the correct location</span>{places.map((item,index)=><button type="button" key={`${item.label}-${index}`} onClick={()=>choosePlace(item)}><b>{item.label}</b><small>{item.lat.toFixed(4)}, {item.lon.toFixed(4)}</small></button>)}</div>}
+        {geoError && <div className="geo-error">{geoError}</div>}
         <div className="two">
           <label>Latitude <input value={lat} onChange={e=>setLat(e.target.value)} inputMode="decimal"/></label>
           <label>Longitude <input value={lon} onChange={e=>setLon(e.target.value)} inputMode="decimal"/></label>
         </div>
-        <label>API endpoint <input value={api} onChange={e=>setApi(e.target.value)} /></label>
+        <label>API endpoint <input value={api} onChange={e=>setApi(e.target.value)} placeholder="https://your-abm-horoscope-api.onrender.com" /></label>
         <button className="primary" onClick={generate} disabled={busy}>
           {busy ? <LoaderCircle className="spin" size={17}/> : <Sparkles size={17}/>}
           {busy ? "Calculating horoscope…" : "Generate horoscope"}
         </button>
         {error && <div className="error">{error}</div>}
-        <p className="privacy">Your birth details are processed in memory and are not saved by this application.</p>
+        <p className="privacy">Your birth details are processed in memory and are not saved by this application. Location search uses OpenStreetMap data via Photon.</p>
       </aside>
       <section className="results">
         {!result ? <div className="empty-state"><div className="orbit"><Sun size={34}/><Moon size={19}/></div><h2>Your chart awaits</h2><p>Enter birth details to calculate the Rashi chart, Navamsa and Vimshottari Mahadasha.</p></div> :
