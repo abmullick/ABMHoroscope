@@ -30,7 +30,15 @@ type Horoscope = {
   julian_day_ut: number;
 };
 type Place = { label: string; lat: number; lon: number };
-type AIInterpretation = { provider: string; model: string; language: ReportLanguage; interpretation: { overview: string; key_themes: Array<{area:string;interpretation:string;chart_factors:string}>; dasha_context: string; practical_guidance: string[]; limitations: string }; disclaimer: string };
+type AIInterpretation = { provider: string; model: string; language: ReportLanguage; interpretation: {
+  executive_summary: string; chart_foundation: string; personality_and_temperament: string;
+  planetary_analysis: Array<{planet:string;placement:string;interpretation:string}>;
+  house_analysis: Array<{house:string;signification:string;interpretation:string;chart_basis:string}>;
+  life_areas: Array<{area:string;interpretation:string;chart_basis:string}>;
+  yoga_observations: string[]; dasha_analysis: string;
+  timing_outlook: Array<{period:string;interpretation:string;dates_basis:string}>;
+  overall_synthesis: string; practical_guidance: string[]; limitations: string;
+}; disclaimer: string };
 type ReportLanguage = 'en' | 'bn' | 'both';
 const REPORT_BN: Record<string,string> = {"01 / BIRTH DETAILS":"০১ / জন্মের বিবরণ","Build your birth chart":"আপনার জন্মছক তৈরি করুন","Date of birth":"জন্মতারিখ","Birth time":"জন্মসময়","UTC offset at birth":"জন্মস্থানের UTC সময়ের পার্থক্য","Birthplace":"জন্মস্থান","Advanced options":"উন্নত বিকল্প","OPTIONAL":"ঐচ্ছিক","Rahu / Ketu calculation":"রাহু / কেতু গণনা","Use engine default":"ইঞ্জিনের ডিফল্ট ব্যবহার করুন","Mean lunar node":"মধ্যম চন্দ্র নোড","True lunar node":"প্রকৃত চন্দ্র নোড","Vimshottari Dasha year":"বিংশোত্তরী দশার বছর","Generate horoscope":"জন্মপত্রিকা তৈরি করুন","Calculating horoscope…":"জন্মপত্রিকা গণনা হচ্ছে…","Export JSON":"JSON রপ্তানি","02 / YOUR HOROSCOPE":"০২ / আপনার জন্মপত্রিকা","ASCENDANT":"লগ্ন","JANMA NAKSHATRA":"জন্ম নক্ষত্র","VARGA EXPLORER":"বর্গচক্র অনুসন্ধান","Divisional chart placements":"বিভাগীয় চক্রে গ্রহের অবস্থান","GRAHA POSITIONS":"গ্রহের অবস্থান","Planetary details":"গ্রহের বিস্তারিত","Planet":"গ্রহ","Sign":"রাশি","Degree":"ডিগ্রি","Nakshatra":"নক্ষত্র","Motion":"গতি","Retrograde":"বক্রী","Direct":"মার্গী","VIMSHOTTARI TIMELINE":"বিংশোত্তরী দশার সময়রেখা","Mahadasha & Antardasha":"মহাদশা ও অন্তর্দশা","SUB-PERIODS":"উপ-পর্যায়","CALCULATION RECORD":"গণনার নথি","Technical details":"প্রযুক্তিগত বিবরণ","Ayanamsa":"অয়নাংশ","Lunar nodes":"চন্দ্র নোড","Dasha year":"দশা-বছর","Julian day UT":"জুলিয়ান দিবস UT","Your chart awaits":"আপনার জন্মছকের অপেক্ষায়","Ascendant":"লগ্ন","House":"ভাব","Pada":"পদ"};
 const ASTRO_BN: Record<string,string> = {"Sun":"সূর্য","Moon":"চন্দ্র","Mars":"মঙ্গল","Mercury":"বুধ","Jupiter":"বৃহস্পতি","Venus":"শুক্র","Saturn":"শনি","Rahu":"রাহু","Ketu":"কেতু","Aries":"মেষ","Taurus":"বৃষ","Gemini":"মিথুন","Cancer":"কর্কট","Leo":"সিংহ","Virgo":"কন্যা","Libra":"তুলা","Scorpio":"বৃশ্চিক","Sagittarius":"ধনু","Capricorn":"মকর","Aquarius":"কুম্ভ","Pisces":"মীন"};
@@ -266,15 +274,30 @@ export default function App() {
 
           <div className="chart-card ai-card">
             <div className="ai-heading"><div><div className="section-kicker">AI-POWERED JYOTISH INTERPRETATION</div><h3>Understand your chart</h3><p>Groq AI interprets the calculated chart. Your astronomical calculations remain unchanged.</p></div><span className="ai-provider">GROQ · GPT-OSS-120B</span></div>
-            <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy || !aiEnabled}>{aiBusy ? <><LoaderCircle className="spin" size={15}/> Generating interpretation…</> : !aiEnabled ? <><Info size={15}/> Add GROQ_API_KEY in backend settings to enable AI</> : <><Sparkles size={15}/> Generate AI interpretation</>}</button>
+            <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy || !aiEnabled}>{aiBusy ? <><LoaderCircle className="spin" size={15}/> Generating interpretation…</> : !aiEnabled ? <><Info size={15}/> Add GROQ_API_KEY in backend settings to enable AI</> : <><Sparkles size={15}/> Generate comprehensive horoscope report</>}</button>
             {aiError && <div className="error">{aiError}</div>}
-            {aiReport && <div className="ai-report">
-              <h4>Overview</h4><p>{aiReport.interpretation.overview}</p>
-              <h4>Key themes</h4>
-              {aiReport.interpretation.key_themes.map((item,index)=><div className="ai-theme" key={index}><b>{item.area}</b><p>{item.interpretation}</p><small>Chart factors: {item.chart_factors}</small></div>)}
-              <h4>Dasha context</h4><p>{aiReport.interpretation.dasha_context}</p>
-              <h4>Practical perspective</h4><ul>{aiReport.interpretation.practical_guidance.map((item,index)=><li key={index}>{item}</li>)}</ul>
-              <h4>Limitations</h4><p>{aiReport.interpretation.limitations}</p>
+            {aiReport && <div className="ai-report ai-full-report">
+              <div className="report-intro"><span>COMPREHENSIVE HOROSCOPE · REPORT 2.0</span><small>Generated in {aiReport.language === "bn" ? "Bengali" : aiReport.language === "both" ? "English + Bengali" : "English"}</small></div>
+              <section className="report-section"><h4>01 · Executive summary</h4><p>{aiReport.interpretation.executive_summary}</p></section>
+              <section className="report-section"><h4>02 · Birth chart foundation</h4><p>{aiReport.interpretation.chart_foundation}</p></section>
+              <section className="report-section"><h4>03 · Personality and temperament</h4><p>{aiReport.interpretation.personality_and_temperament}</p></section>
+              <section className="report-section"><h4>04 · Planet-by-planet interpretation</h4>
+                {aiReport.interpretation.planetary_analysis.map((item,index)=><article className="report-entry" key={index}><h5>{item.planet} · {item.placement}</h5><p>{item.interpretation}</p></article>)}
+              </section>
+              <section className="report-section"><h4>05 · Detailed analysis of all 12 houses</h4>
+                {aiReport.interpretation.house_analysis.map((item,index)=><article className="report-entry" key={index}><h5>{item.house} · {item.signification}</h5><p>{item.interpretation}</p><small>Chart basis: {item.chart_basis}</small></article>)}
+              </section>
+              <section className="report-section"><h4>06 · Major areas of life</h4>
+                {aiReport.interpretation.life_areas.map((item,index)=><article className="report-entry" key={index}><h5>{item.area}</h5><p>{item.interpretation}</p><small>Chart basis: {item.chart_basis}</small></article>)}
+              </section>
+              <section className="report-section"><h4>07 · Yoga observations</h4><ul>{aiReport.interpretation.yoga_observations.map((item,index)=><li key={index}>{item}</li>)}</ul></section>
+              <section className="report-section"><h4>08 · Vimshottari Dasha interpretation</h4><p>{aiReport.interpretation.dasha_analysis}</p></section>
+              <section className="report-section"><h4>09 · Period-wise outlook</h4>
+                {aiReport.interpretation.timing_outlook.map((item,index)=><article className="report-entry" key={index}><h5>{item.period}</h5><p>{item.interpretation}</p><small>Calculated dates: {item.dates_basis}</small></article>)}
+              </section>
+              <section className="report-section"><h4>10 · Overall synthesis</h4><p>{aiReport.interpretation.overall_synthesis}</p></section>
+              <section className="report-section"><h4>11 · Practical guidance</h4><ul>{aiReport.interpretation.practical_guidance.map((item,index)=><li key={index}>{item}</li>)}</ul></section>
+              <section className="report-section"><h4>12 · Scope and limitations</h4><p>{aiReport.interpretation.limitations}</p></section>
               <div className="ai-disclaimer">{aiReport.disclaimer}</div>
             </div>}
           </div>
