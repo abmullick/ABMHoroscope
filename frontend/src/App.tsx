@@ -143,7 +143,28 @@ export default function App() {
     finally { setBusy(false); }
   }
 
-  async function generateAIInterpretation() {\n    if (!result) return;\n    setAiBusy(true); setAiError(""); setAiReport(null);\n    try {\n      const response = await fetch(`${API.replace(/\\/$/, "")}/api/v1/interpretation`, {\n        method: "POST", headers: { "Content-Type": "application/json" },\n        body: JSON.stringify({ chart: result, language: reportLanguage, focus: "general", question: "" })\n      });\n      const payload = await response.json();\n      if (!response.ok) throw new Error(payload.detail || "AI interpretation is unavailable");\n      setAiReport(payload);\n    } catch (e) { setAiError(e instanceof Error ? e.message : "AI interpretation is temporarily unavailable"); }\n    finally { setAiBusy(false); }\n  }\n\n  function downloadJson() {
+  async function generateAIInterpretation() {
+    if (!result) return;
+    setAiBusy(true);
+    setAiError("");
+    setAiReport(null);
+    try {
+      const response = await fetch(`${API.replace(/\/$/, "")}/api/v1/interpretation`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chart: result, language: reportLanguage, focus: "general", question: "" })
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail || "AI interpretation is unavailable");
+      setAiReport(payload);
+    } catch (e) {
+      setAiError(e instanceof Error ? e.message : "AI interpretation is temporarily unavailable");
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  function downloadJson() {
     if (!result) return;
     const blob = new Blob([JSON.stringify(result, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob); const a = document.createElement("a");
