@@ -102,7 +102,10 @@ def interpret_chart(chart: dict[str, Any], language: str = "en",
         "All supplied placements, signs, houses, divisional chart values and Dasha dates are immutable "
         "outputs of a separate Swiss Ephemeris-based calculation engine. Never recalculate, change or invent them. "
         "Write a substantial, detailed, readable personal report, not a short summary. Use the whole-sign house "
-        "list and supplied D1/D9/D10/D2/D7 data. Explain the reasoning and name the chart factors behind each "
+        "list and supplied D1/D9/D10/D2/D7 data. Give a careful reading of the Moon's birth Nakshatra and Pada. "
+        "Explain Navamsa (D9) as a supplementary traditional lens and Dasamsa (D10) as a career-related lens, "
+        "without treating either as a standalone verdict. Compare relevant D1 and divisional placements explicitly. "
+        "Explain the reasoning and name the chart factors behind each "
         "interpretation. Cover all 9 supplied planets, all 12 houses individually, and life areas including career, "
         "finances, relationships/marriage, family, education/learning, health/wellbeing and spiritual interests "
         "where relevant. Do not make deterministic medical, financial, legal or fatalistic claims. "
@@ -110,13 +113,15 @@ def interpret_chart(chart: dict[str, Any], language: str = "en",
         "unless the necessary computed values and rule conditions are explicitly present in the supplied data. "
         "For yoga_observations, list only combinations whose full conditions can be verified from the supplied "
         "placements; otherwise explicitly say that a formal yoga assessment requires additional rules/data. "
+        "For strengths_and_challenges, show supporting and balancing chart factors; do not label a planet strong or weak "
+        "without a formal strength calculation. Include a methodology note describing what was and was not computed. "
         "For timing_outlook, use only the actual supplied Vimshottari period dates; do not predict events or "
         "fabricate dates. Clearly distinguish chart facts, traditional interpretation and uncertainty. "
         "Never invent Sanskrit quotations, scripture references, remedies or citations. Offer practical, non-harmful "
         "reflection rather than expensive rituals or prescriptions. Interpretations are cultural/belief-based, "
         "not scientifically established predictions. If data is insufficient, say so rather than filling gaps. "
-        "Return ONLY valid JSON with keys: executive_summary (string), chart_foundation (string), "
-        "personality_and_temperament (string), planetary_analysis (array of {planet,placement,interpretation}), "
+        "Return ONLY valid JSON with keys: executive_summary (string), chart_foundation (string), nakshatra_analysis (string), "
+        "personality_and_temperament (string), divisional_chart_analysis (string), strengths_and_challenges (array of {theme,supporting_factors,balancing_factors,interpretation}), planetary_analysis (array of {planet,placement,interpretation}), "
         "house_analysis (array of 12 {house,signification,interpretation,chart_basis}), "
         "life_areas (array of {area,interpretation,chart_basis}), yoga_observations (array of strings), "
         "dasha_analysis (string), timing_outlook (array of {period,interpretation,dates_basis}), "
@@ -124,7 +129,7 @@ def interpret_chart(chart: dict[str, Any], language: str = "en",
     )
     user = {"language_instruction": _language_instruction(language), "report_depth": "comprehensive",
             "focus": focus, "user_question": question[:1200], "calculated_chart_facts": facts}
-    payload = {"model": model, "temperature": 0.25, "max_tokens": 7800,
+    payload = {"model": model, "temperature": 0.25, "max_tokens": 10500,
                "response_format": {"type": "json_object"},
                "messages": [{"role": "system", "content": system},
                             {"role": "user", "content": json.dumps(user, ensure_ascii=False)}]}
@@ -148,5 +153,5 @@ def interpret_chart(chart: dict[str, Any], language: str = "en",
     except (KeyError, IndexError, TypeError, json.JSONDecodeError):
         raise AIProviderError("invalid_provider_response") from None
     return {"provider": "Groq", "model": model, "language": language,
-            "report_version": "2.0", "interpretation": report,
+            "report_version": "3.0", "interpretation": report,
             "disclaimer": "Astrological interpretations are traditional and belief-based, not scientifically established predictions."}

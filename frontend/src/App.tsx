@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Sparkles, CalendarDays, MapPin, Moon, Sun, Download, LoaderCircle,
   ChevronDown, ChevronUp, Orbit, ChartNoAxesCombined, Clock3, Settings2,
-  Info, ShieldCheck, Activity, Telescope
+  Info, ShieldCheck, Activity, Telescope, FileText, Printer
 } from "lucide-react";
 
 const API = import.meta.env.VITE_API_BASE_URL || "https://abm-horoscope-api.onrender.com";
@@ -31,13 +31,15 @@ type Horoscope = {
 };
 type Place = { label: string; lat: number; lon: number };
 type AIInterpretation = { provider: string; model: string; language: ReportLanguage; interpretation: {
-  executive_summary: string; chart_foundation: string; personality_and_temperament: string;
+  executive_summary: string; chart_foundation: string; nakshatra_analysis: string; personality_and_temperament: string;
+  divisional_chart_analysis: string; methodology_notes: string;
+  strengths_and_challenges: Array<{theme:string;supporting_factors:string;balancing_factors:string;interpretation:string}>;
   planetary_analysis: Array<{planet:string;placement:string;interpretation:string}>;
   house_analysis: Array<{house:string;signification:string;interpretation:string;chart_basis:string}>;
   life_areas: Array<{area:string;interpretation:string;chart_basis:string}>;
   yoga_observations: string[]; dasha_analysis: string;
   timing_outlook: Array<{period:string;interpretation:string;dates_basis:string}>;
-  overall_synthesis: string; practical_guidance: string[]; limitations: string;
+  overall_synthesis: string; practical_guidance: string[]; questions_for_reflection: string[]; limitations: string;
 }; disclaimer: string };
 type ReportLanguage = 'en' | 'bn' | 'both';
 const REPORT_BN: Record<string,string> = {"01 / BIRTH DETAILS":"০১ / জন্মের বিবরণ","Build your birth chart":"আপনার জন্মছক তৈরি করুন","Date of birth":"জন্মতারিখ","Birth time":"জন্মসময়","UTC offset at birth":"জন্মস্থানের UTC সময়ের পার্থক্য","Birthplace":"জন্মস্থান","Advanced options":"উন্নত বিকল্প","OPTIONAL":"ঐচ্ছিক","Rahu / Ketu calculation":"রাহু / কেতু গণনা","Use engine default":"ইঞ্জিনের ডিফল্ট ব্যবহার করুন","Mean lunar node":"মধ্যম চন্দ্র নোড","True lunar node":"প্রকৃত চন্দ্র নোড","Vimshottari Dasha year":"বিংশোত্তরী দশার বছর","Generate horoscope":"জন্মপত্রিকা তৈরি করুন","Calculating horoscope…":"জন্মপত্রিকা গণনা হচ্ছে…","Export JSON":"JSON রপ্তানি","02 / YOUR HOROSCOPE":"০২ / আপনার জন্মপত্রিকা","ASCENDANT":"লগ্ন","JANMA NAKSHATRA":"জন্ম নক্ষত্র","VARGA EXPLORER":"বর্গচক্র অনুসন্ধান","Divisional chart placements":"বিভাগীয় চক্রে গ্রহের অবস্থান","GRAHA POSITIONS":"গ্রহের অবস্থান","Planetary details":"গ্রহের বিস্তারিত","Planet":"গ্রহ","Sign":"রাশি","Degree":"ডিগ্রি","Nakshatra":"নক্ষত্র","Motion":"গতি","Retrograde":"বক্রী","Direct":"মার্গী","VIMSHOTTARI TIMELINE":"বিংশোত্তরী দশার সময়রেখা","Mahadasha & Antardasha":"মহাদশা ও অন্তর্দশা","SUB-PERIODS":"উপ-পর্যায়","CALCULATION RECORD":"গণনার নথি","Technical details":"প্রযুক্তিগত বিবরণ","Ayanamsa":"অয়নাংশ","Lunar nodes":"চন্দ্র নোড","Dasha year":"দশা-বছর","Julian day UT":"জুলিয়ান দিবস UT","Your chart awaits":"আপনার জন্মছকের অপেক্ষায়","Ascendant":"লগ্ন","House":"ভাব","Pada":"পদ"};
@@ -173,6 +175,46 @@ export default function App() {
     }
   }
 
+  function downloadReport() {
+    if (!aiReport || !result) return;
+    const r = aiReport.interpretation;
+    const lines = [
+      "# ABM Horoscope — Comprehensive Jyotish Report",
+      "",
+      `**Name:** ${result.birth.name || "Guest"}  `,
+      `**Birthplace:** ${result.birth.place_name || "—"}  `,
+      `**Report language:** ${aiReport.language}  `,
+      `**AI model:** ${aiReport.provider} / ${aiReport.model}`,
+      "",
+      "## 01. Executive summary", r.executive_summary,
+      "## 02. Birth chart foundation", r.chart_foundation,
+      "## 03. Birth Nakshatra analysis", r.nakshatra_analysis,
+      "## 04. Personality and temperament", r.personality_and_temperament,
+      "## 05. Planet-by-planet interpretation",
+      ...r.planetary_analysis.flatMap(x => [`### ${x.planet} — ${x.placement}`, x.interpretation, ""]),
+      "## 06. Twelve-house analysis",
+      ...r.house_analysis.flatMap(x => [`### ${x.house} — ${x.signification}`, x.interpretation, `Chart basis: ${x.chart_basis}`, ""]),
+      "## 07. Major life areas",
+      ...r.life_areas.flatMap(x => [`### ${x.area}`, x.interpretation, `Chart basis: ${x.chart_basis}`, ""]),
+      "## 08. Divisional chart synthesis (D9 / D10 and supporting Vargas)", r.divisional_chart_analysis,
+      "## 09. Strengths and balancing factors",
+      ...r.strengths_and_challenges.flatMap(x => [`### ${x.theme}`, `Supporting factors: ${x.supporting_factors}`, `Balancing factors: ${x.balancing_factors}`, x.interpretation, ""]),
+      "## 10. Yoga observations", ...r.yoga_observations,
+      "## 11. Vimshottari Dasha analysis", r.dasha_analysis,
+      "## 12. Period-wise outlook",
+      ...r.timing_outlook.flatMap(x => [`### ${x.period}`, x.interpretation, `Calculated dates: ${x.dates_basis}`, ""]),
+      "## 13. Overall synthesis", r.overall_synthesis,
+      "## 14. Practical guidance", ...r.practical_guidance.map(x => `- ${x}`),
+      "## 15. Questions for reflection", ...r.questions_for_reflection.map(x => `- ${x}`),
+      "## 16. Methodology and limitations", r.methodology_notes, r.limitations,
+      "", aiReport.disclaimer
+    ];
+    const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob); const link = document.createElement("a");
+    link.href = url; link.download = "abm-horoscope-report.md"; link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   function downloadJson() {
     if (!result) return;
     const blob = new Blob([JSON.stringify(result, null, 2)], { type: "application/json" });
@@ -277,27 +319,33 @@ export default function App() {
             <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy || !aiEnabled}>{aiBusy ? <><LoaderCircle className="spin" size={15}/> Generating interpretation…</> : !aiEnabled ? <><Info size={15}/> Add GROQ_API_KEY in backend settings to enable AI</> : <><Sparkles size={15}/> Generate comprehensive horoscope report</>}</button>
             {aiError && <div className="error">{aiError}</div>}
             {aiReport && <div className="ai-report ai-full-report">
-              <div className="report-intro"><span>COMPREHENSIVE HOROSCOPE · REPORT 2.0</span><small>Generated in {aiReport.language === "bn" ? "Bengali" : aiReport.language === "both" ? "English + Bengali" : "English"}</small></div>
+              <div className="report-intro"><div><span>COMPREHENSIVE HOROSCOPE · REPORT 3.0</span><small>Generated in {aiReport.language === "bn" ? "Bengali" : aiReport.language === "both" ? "English + Bengali" : "English"}</small></div><div className="report-actions"><button type="button" onClick={downloadReport}><FileText size={14}/> Download report</button><button type="button" onClick={()=>window.print()}><Printer size={14}/> Print / Save PDF</button></div></div>
               <section className="report-section"><h4>01 · Executive summary</h4><p>{aiReport.interpretation.executive_summary}</p></section>
               <section className="report-section"><h4>02 · Birth chart foundation</h4><p>{aiReport.interpretation.chart_foundation}</p></section>
-              <section className="report-section"><h4>03 · Personality and temperament</h4><p>{aiReport.interpretation.personality_and_temperament}</p></section>
-              <section className="report-section"><h4>04 · Planet-by-planet interpretation</h4>
+              <section className="report-section"><h4>03 · Birth Nakshatra and Pada</h4><p>{aiReport.interpretation.nakshatra_analysis}</p></section>
+              <section className="report-section"><h4>04 · Personality and temperament</h4><p>{aiReport.interpretation.personality_and_temperament}</p></section>
+              <section className="report-section"><h4>05 · Planet-by-planet interpretation</h4>
                 {aiReport.interpretation.planetary_analysis.map((item,index)=><article className="report-entry" key={index}><h5>{item.planet} · {item.placement}</h5><p>{item.interpretation}</p></article>)}
               </section>
-              <section className="report-section"><h4>05 · Detailed analysis of all 12 houses</h4>
+              <section className="report-section"><h4>06 · Detailed analysis of all 12 houses</h4>
                 {aiReport.interpretation.house_analysis.map((item,index)=><article className="report-entry" key={index}><h5>{item.house} · {item.signification}</h5><p>{item.interpretation}</p><small>Chart basis: {item.chart_basis}</small></article>)}
               </section>
-              <section className="report-section"><h4>06 · Major areas of life</h4>
+              <section className="report-section"><h4>07 · Major areas of life</h4>
                 {aiReport.interpretation.life_areas.map((item,index)=><article className="report-entry" key={index}><h5>{item.area}</h5><p>{item.interpretation}</p><small>Chart basis: {item.chart_basis}</small></article>)}
               </section>
-              <section className="report-section"><h4>07 · Yoga observations</h4><ul>{aiReport.interpretation.yoga_observations.map((item,index)=><li key={index}>{item}</li>)}</ul></section>
-              <section className="report-section"><h4>08 · Vimshottari Dasha interpretation</h4><p>{aiReport.interpretation.dasha_analysis}</p></section>
-              <section className="report-section"><h4>09 · Period-wise outlook</h4>
+              <section className="report-section"><h4>08 · Divisional chart synthesis (D9 / D10)</h4><p>{aiReport.interpretation.divisional_chart_analysis}</p></section>
+              <section className="report-section"><h4>09 · Strengths and balancing factors</h4>
+                {aiReport.interpretation.strengths_and_challenges.map((item,index)=><article className="report-entry" key={index}><h5>{item.theme}</h5><p><b>Supporting factors:</b> {item.supporting_factors}</p><p><b>Balancing factors:</b> {item.balancing_factors}</p><p>{item.interpretation}</p></article>)}
+              </section>
+              <section className="report-section"><h4>10 · Yoga observations</h4><ul>{aiReport.interpretation.yoga_observations.map((item,index)=><li key={index}>{item}</li>)}</ul></section>
+              <section className="report-section"><h4>11 · Vimshottari Dasha interpretation</h4><p>{aiReport.interpretation.dasha_analysis}</p></section>
+              <section className="report-section"><h4>12 · Period-wise outlook</h4>
                 {aiReport.interpretation.timing_outlook.map((item,index)=><article className="report-entry" key={index}><h5>{item.period}</h5><p>{item.interpretation}</p><small>Calculated dates: {item.dates_basis}</small></article>)}
               </section>
-              <section className="report-section"><h4>10 · Overall synthesis</h4><p>{aiReport.interpretation.overall_synthesis}</p></section>
-              <section className="report-section"><h4>11 · Practical guidance</h4><ul>{aiReport.interpretation.practical_guidance.map((item,index)=><li key={index}>{item}</li>)}</ul></section>
-              <section className="report-section"><h4>12 · Scope and limitations</h4><p>{aiReport.interpretation.limitations}</p></section>
+              <section className="report-section"><h4>13 · Overall synthesis</h4><p>{aiReport.interpretation.overall_synthesis}</p></section>
+              <section className="report-section"><h4>14 · Practical guidance</h4><ul>{aiReport.interpretation.practical_guidance.map((item,index)=><li key={index}>{item}</li>)}</ul></section>
+              <section className="report-section"><h4>15 · Questions for reflection</h4><ul>{aiReport.interpretation.questions_for_reflection.map((item,index)=><li key={index}>{item}</li>)}</ul></section>
+              <section className="report-section"><h4>16 · Methodology and limitations</h4><p>{aiReport.interpretation.methodology_notes}</p><p>{aiReport.interpretation.limitations}</p></section>
               <div className="ai-disclaimer">{aiReport.disclaimer}</div>
             </div>}
           </div>
