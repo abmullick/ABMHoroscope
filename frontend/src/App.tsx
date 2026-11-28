@@ -169,7 +169,7 @@ export default function App() {
     try {
       for (let i=first;i<stages.length;i++) {
         setAiStage(i); setAiWaitSeconds(0);
-        const response=await fetch(`${API.replace(/\\/$/,"")}/api/v1/interpretation/stage`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chart:result,stage:stages[i],language:reportLanguage,focus:"general",question:""})});
+        const response=await fetch(`${apiBase}/api/v1/interpretation/stage`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chart:result,stage:stages[i],language:reportLanguage,focus:"general",question:""})});
         const payload=await response.json();
         if(!response.ok) throw new Error(payload.detail || `Report stage ${i+1} failed`);
         combined={...combined,provider:payload.provider,model:payload.model,interpretation:{...combined.interpretation,...payload.data}};
