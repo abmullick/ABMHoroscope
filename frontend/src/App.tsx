@@ -117,7 +117,10 @@ export default function App() {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: name || "Guest", birth_datetime: iso, latitude: Number(lat), longitude: Number(lon),
-          place_name: place,\n          ...(nodeType ? { node_type: nodeType } : {}),\n          ...(dashaYearDays ? { dasha_year_days: Number(dashaYearDays) } : {})
+          place_name: place,
+          // Core chart generation always supplies stable engine defaults.
+          node_type: nodeType || "mean",
+          dasha_year_days: Number(dashaYearDays || "365.25")
         })
       });
       const payload = await response.json();
