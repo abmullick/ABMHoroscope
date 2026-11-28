@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Sparkles, Compass, CalendarDays, MapPin, Moon, Sun, Download, LoaderCircle } from "lucide-react";
 
 const API = import.meta.env.VITE_API_BASE_URL || "";
@@ -29,29 +29,49 @@ export default function App() {
   const [geocoding, setGeocoding] = useState(false);
   const [geoError, setGeoError] = useState("");
   const [places, setPlaces] = useState<Array<{ label: string; lat: number; lon: number }>>([]);
+  const [placeSelected, setPlaceSelected] = useState(false);
 
-  async function findCoordinates() {
+  useEffect(() => {
     const query = place.trim();
-    if (!query) { setGeoError("Enter a birthplace first."); return; }
-    setGeocoding(true); setGeoError(""); setPlaces([]); setLat(""); setLon("");
-    try {
-      const response = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=5`);
-      if (!response.ok) throw new Error("Location search is temporarily unavailable. Please try again.");
-      const data = await response.json();
-      const matches = (data.features || []).map((feature: any) => {
-        const p = feature.properties || {};
-        const coordinates = feature.geometry?.coordinates || [];
-        const label = [p.name, p.city, p.state, p.country].filter((value, index, values) => value && values.indexOf(value) === index).join(", ");
-        return { label, lon: Number(coordinates[0]), lat: Number(coordinates[1]) };
-      }).filter((item: { label: string; lat: number; lon: number }) => item.label && Number.isFinite(item.lat) && Number.isFinite(item.lon));
-      if (!matches.length) setGeoError("No matching place found. Try adding the state or country.");
-      else setPlaces(matches);
-    } catch (e) { setGeoError(e instanceof Error ? e.message : "Unable to search for this birthplace."); }
-    finally { setGeocoding(false); }
-  }
+    if (placeSelected || query.length < 2) {
+      setPlaces([]);
+      setGeocoding(false);
+      setGeoError("");
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setGeocoding(true);
+      setGeoError("");
+      try {
+        const response = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=6`, { signal: controller.signal });
+        if (!response.ok) throw new Error("Location search is temporarily unavailable.");
+        const data = await response.json();
+        const matches = (data.features || []).map((feature: any) => {
+          const p = feature.properties || {};
+          const coordinates = feature.geometry?.coordinates || [];
+          const label = [p.name, p.city, p.state, p.country].filter((value, index, values) => value && values.indexOf(value) === index).join(", ");
+          return { label, lon: Number(coordinates[0]), lat: Number(coordinates[1]) };
+        }).filter((item: { label: string; lat: number; lon: number }) => item.label && Number.isFinite(item.lat) && Number.isFinite(item.lon));
+        setPlaces(matches);
+        if (!matches.length) setGeoError("No matching places found. Try adding a state or country.");
+      } catch (e) {
+        if (e instanceof Error && e.name !== "AbortError") setGeoError(e.message || "Unable to search for this birthplace.");
+      } finally {
+        if (!controller.signal.aborted) setGeocoding(false);
+      }
+    }, 350);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [place, placeSelected]);
+
 
   function choosePlace(item: { label: string; lat: number; lon: number }) {
-    setPlace(item.label); setLat(item.lat.toFixed(6)); setLon(item.lon.toFixed(6)); setPlaces([]); setGeoError("");
+    setPlace(item.label); setLat(item.lat.toFixed(6)); setLon(item.lon.toFixed(6)); setPlaces([]); setGeoError(""); setPlaceSelected(true);
   }
 
   async function generate() {
@@ -104,10 +124,11 @@ export default function App() {
           <label>Birth time <input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label>
         </div>
         <label>UTC offset at birth <input value={offset} onChange={e=>setOffset(e.target.value)} placeholder="+05:30"/></label>
-        <label><MapPin size={14}/> Birthplace <input value={place} onChange={e=>{setPlace(e.target.value);setLat("");setLon("");setPlaces([]);setGeoError("");}} placeholder="e.g. Kolkata, West Bengal, India"/></label>
-        <button type="button" className="lookup-button" onClick={findCoordinates} disabled={geocoding || !place.trim()}>{geocoding ? <LoaderCircle className="spin" size={15}/> : <Compass size={15}/>} {geocoding ? "Finding location…" : "Find coordinates"}</button>
-        {places.length > 0 && <div className="place-results"><span>Choose the correct location</span>{places.map((item,index)=><button type="button" key={`${item.label}-${index}`} onClick={()=>choosePlace(item)}><b>{item.label}</b><small>{item.lat.toFixed(4)}, {item.lon.toFixed(4)}</small></button>)}</div>}
+        <label><MapPin size={14}/> Birthplace <input value={place} onChange={e=>{setPlace(e.target.value);setPlaceSelected(false);setLat("");setLon("");setPlaces([]);setGeoError("");}} placeholder="Start typing a city or place…"/></label>
+        {geocoding && <div className="geo-hint"><LoaderCircle className="spin" size={13}/> Searching places…</div>}
+        {places.length > 0 && <div className="place-results"><span>Suggested places · select one</span>{places.map((item,index)=><button type="button" key={`${item.label}-${index}`} onClick={()=>choosePlace(item)}><b>{item.label}</b><small>{item.lat.toFixed(4)}, {item.lon.toFixed(4)}</small></button>)}</div>}
         {geoError && <div className="geo-error">{geoError}</div>}
+        {placeSelected && <div className="geo-hint"><MapPin size={13}/> Coordinates selected</div>}
         <div className="two">
           <label>Latitude <input value={lat} onChange={e=>setLat(e.target.value)} inputMode="decimal"/></label>
           <label>Longitude <input value={lon} onChange={e=>setLon(e.target.value)} inputMode="decimal"/></label>
