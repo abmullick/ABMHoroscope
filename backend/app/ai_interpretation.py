@@ -4,8 +4,7 @@ import json
 import logging
 import os
 from typing import Any
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from groq import Groq, APIStatusError, APIConnectionError, RateLimitError
 
 logger = logging.getLogger("abm_horoscope.ai")
 GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
@@ -129,34 +128,45 @@ def interpret_chart(chart: dict[str, Any], language: str = "en",
     )
     user = {"language_instruction": _language_instruction(language), "report_depth": "comprehensive",
             "focus": focus, "user_question": question[:1200], "calculated_chart_facts": facts}
-    payload = {"model": model, "temperature": 0.25, "max_tokens": 10500,
-               "response_format": {"type": "json_object"},
-               "messages": [{"role": "system", "content": system},
-                            {"role": "user", "content": json.dumps(user, ensure_ascii=False)}]}
-    req = Request(GROQ_ENDPOINT, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-                  headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-                  method="POST")
+    client = Groq(api_key=api_key, timeout=120.0, max_retries=2)
     try:
-        with urlopen(req, timeout=90) as response:
-            result = json.loads(response.read().decode("utf-8"))
-        choice = result["choices"][0]
-        content = choice["message"]["content"]
+        completion = client.chat.completions.create(
+            model=model,
+            messages=[
+                {"role": "system", "content": system},
+                {"role": "user", "content": json.dumps(user, ensure_ascii=False)},
+            ],
+            response_format={"type": "json_object"},
+            max_completion_tokens=10500,
+            temperature=0.25,
+        )
+        choice = completion.choices[0]
+        content = choice.message.content or ""
+        if not content.strip():
+            raise AIProviderError("empty_provider_response")
         report = _validate_report(json.loads(content))
-        finish_reason = choice.get("finish_reason")
-        if finish_reason == "length":
+        if choice.finish_reason == "length":
             raise AIProviderError("report_truncated")
-    except HTTPError as exc:
-        # Log only the provider's human-readable error message; never log request headers or secrets.
+    except RateLimitError as exc:
+        logger.warning("Groq rate limit: status=%s", getattr(exc, "status_code", None))
+        raise AIProviderError("provider_rate_limited") from exc
+    except APIStatusError as exc:
+        # Match the Groq SDK integration used by the retirement planner.
+        # Log only provider response text; never log the API key or request headers.
         try:
-            error_payload = json.loads(exc.read().decode("utf-8", errors="replace"))
-            provider_message = error_payload.get("error", {}).get("message", "No provider message")
-            provider_code = error_payload.get("error", {}).get("code", "unknown")
-        except (ValueError, AttributeError, TypeError):
-            provider_message, provider_code = "Unparseable provider error body", "unknown"
-        logger.warning("Groq returned HTTP %s (code=%s): %s", exc.code, provider_code, str(provider_message)[:500])
+            body = getattr(exc, "body", None)
+            if isinstance(body, dict):
+                detail = body.get("error", {}).get("message") or json.dumps(body, ensure_ascii=False)
+            else:
+                detail = getattr(getattr(exc, "response", None), "text", "") or str(exc)
+        except Exception:
+            detail = "Provider did not return a readable error"
+        logger.warning("Groq SDK rejected request: HTTP %s: %s",
+                       getattr(exc, "status_code", "unknown"), str(detail)[:700])
         raise AIProviderError("provider_http_error") from exc
-    except (URLError, TimeoutError, OSError):
-        raise AIProviderError("provider_unreachable") from None
+    except APIConnectionError as exc:
+        logger.warning("Groq SDK connection failure: %s", type(exc).__name__)
+        raise AIProviderError("provider_unreachable") from exc
     except (KeyError, IndexError, TypeError, json.JSONDecodeError):
         raise AIProviderError("invalid_provider_response") from None
     return {"provider": "Groq", "model": model, "language": language,
