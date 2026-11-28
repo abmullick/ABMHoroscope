@@ -146,7 +146,14 @@ def interpret_chart(chart: dict[str, Any], language: str = "en",
         if finish_reason == "length":
             raise AIProviderError("report_truncated")
     except HTTPError as exc:
-        logger.warning("Groq returned HTTP %s", exc.code)
+        # Log only the provider's human-readable error message; never log request headers or secrets.
+        try:
+            error_payload = json.loads(exc.read().decode("utf-8", errors="replace"))
+            provider_message = error_payload.get("error", {}).get("message", "No provider message")
+            provider_code = error_payload.get("error", {}).get("code", "unknown")
+        except (ValueError, AttributeError, TypeError):
+            provider_message, provider_code = "Unparseable provider error body", "unknown"
+        logger.warning("Groq returned HTTP %s (code=%s): %s", exc.code, provider_code, str(provider_message)[:500])
         raise AIProviderError("provider_http_error") from exc
     except (URLError, TimeoutError, OSError):
         raise AIProviderError("provider_unreachable") from None
