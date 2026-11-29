@@ -60,6 +60,7 @@ class Horoscope:
     charts: dict[str, Any]
     vimshottari: dict[str, Any]
     marriage_analysis: dict[str, Any]
+    remedies: dict[str, Any]
 
     def to_dict(self) -> dict[str, Any]:
         from dataclasses import asdict
