@@ -387,42 +387,35 @@ export default function App() {
 
   async function generateAIInterpretation() {
     if (!result) return;
-    const stages = ["overview","nakshatra","personality","planets_1","planets_2","planets_3","life_areas_1","life_areas_2","dasha","synthesis","houses_1","houses_2","houses_3","houses_4"];
-    const names = ["Executive summary","Birth Nakshatra","Personality","Planets 1–3","Planets 4–6","Planets 7–9","Career, finances and education","Relationships, wellbeing and spirituality","Vimshottari Dasha","Final synthesis","Houses 1–3","Houses 4–6","Houses 7–9","Houses 10–12"];
-    const cooldown = 65;
     const apiBase = API.endsWith("/") ? API.slice(0,-1) : API;
-    setAiBusy(true); setAiError("");
-    const empty = {executive_summary:"",chart_foundation:"",nakshatra_analysis:"",personality_and_temperament:"",divisional_chart_analysis:"",strengths_and_challenges:[],planetary_analysis:[],house_analysis:[],life_areas:[],yoga_observations:[],dasha_analysis:"",timing_outlook:[],overall_synthesis:"",practical_guidance:[],limitations:""};
-    let combined = aiReport || {provider:"Groq",model:"openai/gpt-oss-120b",language:reportLanguage,report_version:"4.0",interpretation:empty,disclaimer:""};
-    const first = aiReport ? aiStage : 0;
-    let failedIndex = first;
-    if (!aiReport) setAiReport(combined);
+    setAiBusy(true); setAiError(""); setAiReport(null); setAiStage(0); setAiWaitSeconds(0);
     try {
-      for (let i=first;i<stages.length;i++) {
-        failedIndex = i;
-        setAiStage(i); setAiWaitSeconds(0);
-        const response=await fetch(`${apiBase}/api/v1/interpretation/stage`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chart:result,stage:stages[i],language:reportLanguage,focus:"general",question:""})});
-        const payload=await response.json();
-        if(!response.ok) throw new Error(payload.detail || `Report stage ${i+1} failed`);
-        if (stages[i].startsWith("houses_") &&
-            (!Array.isArray(payload.data?.house_analysis) || payload.data.house_analysis.length !== 3)) {
-          throw new Error("house_stage_incomplete");
-        }
-        combined={...combined,provider:payload.provider,model:payload.model,interpretation:mergeReportData(combined.interpretation,payload.data)};
-        setAiReport(combined); setAiStage(i+1);
-        if(i<stages.length-1) {
-          for(let sec=cooldown;sec>0;sec--){setAiWaitSeconds(sec);await new Promise(resolve=>window.setTimeout(resolve,1000));}
-          setAiWaitSeconds(0);
-        }
+      const response = await fetch(`${apiBase}/api/v1/interpretation/report`, {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({chart:result, language:reportLanguage, focus:"general", question:""})
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail || "Rule-based report generation failed");
+      if (!payload.data || !Array.isArray(payload.data.planetary_analysis) || payload.data.planetary_analysis.length !== 9 ||
+          !Array.isArray(payload.data.house_analysis) || payload.data.house_analysis.length !== 12) {
+        throw new Error("The interpretation engine returned an incomplete report.");
       }
-      setAiError("");
-    } catch(e) {
-      const raw=e instanceof Error?e.message:"AI report failed";
-      const failedStage=REPORT_STAGE_NAMES[Math.min(failedIndex,13)];
-      const reason=raw.match(/provider_http_error(?:_(\\d+))?/);
-      const detail=reason?.[1]==="400"?reportUi("The AI could not complete valid JSON. The server will retry with a larger output budget; if it still fails, retry this section.","AI সঠিক JSON তৈরি করতে পারেনি। সার্ভার বেশি আউটপুট সীমা দিয়ে আবার চেষ্টা করেছে; তবুও ব্যর্থ হলে এই অংশটি পুনরায় তৈরি করুন।",reportLanguage):reason?.[1]?reportUi("AI provider HTTP "+reason[1],"তথ্য-সরবরাহকারী সংস্থার HTTP ত্রুটি "+reason[1],reportLanguage):raw.includes("provider_rate_limited")?reportUi("The AI service is temporarily rate-limited. Please retry shortly.","AI পরিষেবায় সাময়িক অনুরোধ-সীমা পূর্ণ হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।",reportLanguage):raw.includes("house_stage_incomplete")?reportUi("The AI returned fewer than three houses for this section. Retry this section; completed houses are preserved.","AI এই অংশে তিনটি ভাবের সম্পূর্ণ বিশ্লেষণ দেয়নি। আগের সম্পূর্ণ ভাবগুলি সংরক্ষিত থাকবে; এই অংশটি আবার তৈরি করুন।",reportLanguage):raw.includes("stage_truncated")?reportUi("The AI response was incomplete. Retry this section.","AI-এর উত্তর অসম্পূর্ণ ছিল। এই অংশটি আবার তৈরি করুন।",reportLanguage):reason?reportUi("Provider HTTP error","তথ্য-সরবরাহকারী সংস্থার HTTP ত্রুটি",reportLanguage):raw;
-      setAiError(reportUi("Report section failed: "+failedStage[0]+". "+detail+". Completed sections are retained; continue to retry this section.","প্রতিবেদনের "+failedStage[1]+" অংশটি তৈরি করা যায়নি। "+detail+"। ইতিমধ্যে তৈরি অংশগুলি সংরক্ষিত আছে; চালিয়ে গেলে এই অংশটি আবার তৈরি হবে।",reportLanguage));
-    } finally {setAiBusy(false);}
+      setAiReport({
+        provider: payload.provider || "ABM Rule Engine",
+        model: payload.model || "deterministic-v1",
+        language: reportLanguage,
+        report_version: "5.0",
+        interpretation: payload.data,
+        disclaimer: payload.data.limitations || ""
+      });
+      setAiStage(14);
+    } catch (e) {
+      setAiError(e instanceof Error ? e.message : "Unable to generate the rule-based report.");
+    } finally {
+      setAiBusy(false);
+      setAiWaitSeconds(0);
+    }
   }
 
   function downloadJson() {
