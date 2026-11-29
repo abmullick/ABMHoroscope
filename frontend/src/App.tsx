@@ -434,7 +434,13 @@ export default function App() {
               <summary>{t("Advanced divisional charts · অন্যান্য বিভাগীয় চক্র")}</summary>
               <div className="varga-tabs advanced-varga-tabs">{chartKeys.filter(key=>!["D1","D9","D10"].includes(key)).map(key=><button key={key} className={chart===key?"active":""} onClick={()=>setChart(key)}>{key}</button>)}</div>
             </details>
-            {activeChart && <><div className="varga-summary"><span>{a(activeChart.name)} · {t("Ascendant")} {a(activeChart.ascendant_sign)}</span><span>{t("Whole-sign houses")}</span></div>
+            {chart==="BHAVA" && result ? <div className="bhava-chalit-view">
+              <div className="varga-summary"><span>{reportUi("Bhava Chalit · Sripati Paddhati","ভাবচক্র · শ্রীপতি পদ্ধতি",reportLanguage)}</span><span>{reportUi("Bhava Madhya / Sandhi","ভাবমধ্য / ভাবসন্ধি",reportLanguage)}</span></div>
+              <div className="placements bhava-house-grid">{result.bhava_chalit.houses.map(h=><div className="placement" key={h.house}><b>{reportUi("House","ভাব",reportLanguage)} {h.house}</b><span>{a(h.madhya_sign)} · {formatDMS(h.madhya_degree_in_sign)}</span><small>{reportUi("Span","বিস্তার",reportLanguage)} {h.span_degrees.toFixed(2)}°</small><small>{h.planets.map(a).join(", ")||"—"}</small></div>)}</div>
+              <h4>{reportUi("Graha house positions","গ্রহের ভাবগত অবস্থান",reportLanguage)}</h4>
+              <div className="placements">{result.bhava_chalit.placements.map(p=><div className="placement" key={p.planet}><b>{a(p.planet)}</b><span>{a(p.sign)}</span><small>{reportUi("Bhava","ভাব",reportLanguage)} {p.bhava_house} · {reportUi("Rashi","রাশি",reportLanguage)} {p.whole_sign_house}{p.shifted ? " · "+reportUi("Shifted","ভাব পরিবর্তন",reportLanguage) : ""}</small></div>)}</div>
+              <p className="chart-intro">{reportUi("D1 sign placements remain unchanged. Bhava Chalit changes only house assignments using Sripati house boundaries.","D1 রাশিগত অবস্থান অপরিবর্তিত থাকে। শ্রীপতি ভাবসীমা অনুযায়ী শুধু গ্রহের ভাবগত অবস্থান নির্ধারিত হয়।",reportLanguage)}</p>
+            </div> : activeChart && <><div className="varga-summary"><span>{a(activeChart.name)} · {t("Ascendant")} {a(activeChart.ascendant_sign)}</span><span>{t("Whole-sign houses")}</span></div>
 <div className="kundli-style-tabs"><label className="kundli-style-label">{t("Chart style")}<select value={kundliStyle} onChange={e=>setKundliStyle(e.target.value as "east" | "north")}><option value="east">{t("Eastern Indian · Bengali style")}</option><option value="north">{t("North Indian · Diamond style")}</option></select></label></div>
 {kundliStyle==="east" ? <div className="kundli-frame eastern-kundli"><svg className="kundli-svg eastern-kundli-svg" viewBox="0 0 400 400" role="img" aria-label="Traditional Bengali East Indian Rashi Kundli">
 <rect x="1" y="1" width="398" height="398" fill="#182534" stroke="#c5a66d" strokeWidth="2"/>
