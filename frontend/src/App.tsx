@@ -296,7 +296,7 @@ export default function App() {
   const [selectedAntardasha, setSelectedAntardasha] = useState(0);
   const [dashaFilter, setDashaFilter] = useState<"all" | "past" | "current" | "upcoming">("all");
   const [dashaSearch, setDashaSearch] = useState("");
-  const [showDashaExplorer, setShowDashaExplorer] = useState(true);
+  const [showDashaExplorer, setShowDashaExplorer] = useState(false);
   const [dashaWorkspaceOpen, setDashaWorkspaceOpen] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [geocoding, setGeocoding] = useState(false);
