@@ -121,6 +121,8 @@ const remedyText=(value:string|undefined,l:ReportLanguage)=>{
   .replace(/Om ([A-Za-z]+) Namah/g,(_m,p)=>"ওঁ "+(ASTRO_BN[p]||p)+"ায় নমঃ")
   .replace(/This is timing context, not an affliction\./g,"এটি সময়কাল নির্দেশ করে, কোনো গ্রহদোষ নয়।")
   .replace(/House occupancy alone is not proof of affliction\./g,"শুধু ভাবে অবস্থান করলেই গ্রহদোষ প্রমাণিত হয় না।")
+  .replace(/Review the mahadasha lord's/g,"মহাদশার অধিপতির বিচার করুন")
+  .replace(/Review the antardasha lord's/g,"অন্তর্দশার অধিপতির বিচার করুন")
   .replace(/functional role, dignity, aspects and Navamsha/g,"কার্যকরী শুভাশুভ ভূমিকা, গ্রহবল, দৃষ্টি ও নবাংশ")
   .replace(/before considering any strengthening remedy/g,"কোনো গ্রহকে শক্তিশালী করার প্রতিকার বিবেচনার আগে")
   .replace(/Use this period for measured, practical decisions\./g,"এই সময়ে সংযত ও বাস্তবসম্মত সিদ্ধান্ত নিন।")
