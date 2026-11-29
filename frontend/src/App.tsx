@@ -7,8 +7,8 @@ import {
 
 const API = import.meta.env.VITE_API_BASE_URL || "https://abm-horoscope-api.onrender.com";
 
-type Placement = { planet: string; sign: string; house: number };
-type DivisionalChart = { name: string; division: number; ascendant_sign: string; placements: Placement[] };
+type Placement = { planet: string; sign: string; sign_index: number; house: number };
+type DivisionalChart = { name: string; division: number; ascendant_sign: string; ascendant_sign_index: number; placements: Placement[] };
 type Antardasha = { lord: string; duration_years: number; start_date_utc: string; end_date_utc: string };
 type Mahadasha = {
   lord: string; duration_years: number; remaining_at_birth_years: number | null;
@@ -267,7 +267,24 @@ export default function App() {
             <div className="varga-tabs">{chartKeys.map(key=><button key={key} className={chart===key?"active":""} onClick={()=>setChart(key)}>{key}</button>)}</div>
             {activeChart && <><div className="varga-summary"><span>{a(activeChart.name)} · {t("Ascendant")} {a(activeChart.ascendant_sign)}</span><span>Whole-sign houses</span></div>
 <div className="kundli-style-tabs"><button className={chartStyle==="bengali"?"active":""} onClick={()=>setChartStyle("bengali")}>Bengali</button><button className={chartStyle==="north"?"active":""} onClick={()=>setChartStyle("north")}>North Indian</button><button className={chartStyle==="south"?"active":""} onClick={()=>setChartStyle("south")}>South Indian</button></div>
-<div className="kundli-frame"><svg className="kundli-svg" viewBox="0 0 400 340" role="img" aria-label="Traditional birth chart"><rect x="1" y="1" width="398" height="338" fill="#182534" stroke="#b89b65" strokeWidth="2"/>{chartStyle==="north"?<path d="M0 0L400 340 M400 0L0 340 M200 0L0 170L200 340L400 170Z" stroke="#b89b65" fill="none"/>:chartStyle==="south"?<><path d="M100 0V340 M200 0V340 M300 0V340 M0 85H400 M0 170H400 M0 255H400" stroke="#b89b65" fill="none"/><rect x="100" y="85" width="200" height="170" fill="#111c29" stroke="#b89b65"/></>:<><path d="M100 0V85 M200 0V85 M300 0V85 M100 255V340 M200 255V340 M300 255V340 M0 85H100 M0 170H100 M0 255H100 M300 85H400 M300 170H400 M300 255H400" stroke="#b89b65" fill="none"/><rect x="100" y="85" width="200" height="170" fill="#111c29" stroke="#b89b65"/></>}{activeChart.placements.map(p=>{const pts=[[50,43],[150,43],[250,43],[350,43],[350,128],[350,213],[350,298],[250,298],[150,298],[50,298],[50,213],[50,128]];const pt=pts[(p.house-1)%12];return <g key={p.planet}><text x={pt[0]} y={pt[1]} fill="#f0dfb9" fontSize="12" textAnchor="middle">{p.planet.slice(0,2)}</text><text x={pt[0]-38} y={pt[1]-17} fill="#c8ad78" fontSize="8">{p.house}</text></g>;})}<text x="200" y="164" fill="#d8bd84" fontSize="13" textAnchor="middle">{activeChart.name}</text><text x="200" y="183" fill="#91a0af" fontSize="10" textAnchor="middle">Ascendant · {activeChart.ascendant_sign}</text></svg></div>
+<div className="kundli-frame eastern-kundli"><svg className="kundli-svg eastern-kundli-svg" viewBox="0 0 400 340" role="img" aria-label="Eastern Indian Bengali Rashi Kundli">
+<rect x="1" y="1" width="398" height="338" fill="#182534" stroke="#c5a66d" strokeWidth="2"/>
+<path d="M100 0V85 M200 0V85 M300 0V85 M100 255V340 M200 255V340 M300 255V340 M0 85H100 M0 170H100 M0 255H100 M300 85H400 M300 170H400 M300 255H400 M100 85H300V255H100Z" stroke="#b89b65" strokeWidth="1.35" fill="none"/>
+<path d="M0 0L100 85 M300 0L400 85 M0 340L100 255 M300 255L400 340" stroke="#b89b65" strokeWidth="1.35" fill="none"/>
+{[{sign:0,x:200,y:34},{sign:1,x:350,y:22},{sign:2,x:350,y:63},{sign:3,x:350,y:128},{sign:4,x:350,y:277},{sign:5,x:350,y:319},{sign:6,x:200,y:306},{sign:7,x:50,y:319},{sign:8,x:50,y:277},{sign:9,x:50,y:212},{sign:10,x:50,y:63},{sign:11,x:50,y:22}].map(cell=>{
+const members=activeChart.placements.filter(p=>p.sign_index===cell.sign);
+const asc=activeChart.ascendant_sign_index===cell.sign;
+const house=((cell.sign-activeChart.ascendant_sign_index+12)%12)+1;
+return <g key={cell.sign} className={`eastern-sign-cell ${asc?"is-ascendant":""}`}>
+<text x={cell.x} y={cell.y-12} className="eastern-sign-number" textAnchor="middle">{cell.sign+1}</text>
+{asc&&<text x={cell.x} y={cell.y+1} className="eastern-lagna" textAnchor="middle">লগ্ন</text>}
+<text x={cell.x} y={cell.y+(asc?14:3)} className="eastern-planets" textAnchor="middle">{members.map(p=>({Sun:"Su",Moon:"Mo",Mars:"Ma",Mercury:"Me",Jupiter:"Ju",Venus:"Ve",Saturn:"Sa",Rahu:"Ra",Ketu:"Ke"}[p.planet]||p.planet)).join(" ")}</text>
+<text x={cell.x} y={cell.y+27} className="eastern-house-number" textAnchor="middle">ভাব {house}</text></g>;
+})}
+<text x="200" y="157" className="eastern-center-title" textAnchor="middle">{activeChart.name} · রাশিচক্র</text>
+<text x="200" y="178" className="eastern-center-subtitle" textAnchor="middle">Eastern Indian · Bengali Style</text>
+<text x="200" y="197" className="eastern-center-subtitle" textAnchor="middle">লগ্ন · {a(activeChart.ascendant_sign)}</text>
+</svg></div>>
 <div className="placements">{activeChart.placements.map(p=><div className="placement" key={p.planet}><b>{a(p.planet)}</b><span>{a(p.sign)}</span><small>House {p.house}</small></div>)}</div></>}
           </div>
 
