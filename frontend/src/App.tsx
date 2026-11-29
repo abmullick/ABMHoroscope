@@ -284,9 +284,6 @@ export default function App() {
   const [apiStatus, setApiStatus] = useState<"checking" | "online" | "offline">("checking");
   const [apiVersion, setApiVersion] = useState("");
   const [aiEnabled, setAiEnabled] = useState(false);
-  const [aiBusy, setAiBusy] = useState(false);
-  const [aiReport, setAiReport] = useState<AIInterpretation | null>(null);
-  const [aiError, setAiError] = useState("");
   const [topicAI, setTopicAI] = useState<Record<string,string>>({});
   const [topicAIBusy, setTopicAIBusy] = useState<string | null>(null);
   const [topicAIErrors, setTopicAIErrors] = useState<Record<string,string>>({});
@@ -391,40 +388,6 @@ export default function App() {
     } finally { setTopicAIBusy(null); }
   }
 
-  async function generateAIInterpretation() {
-    if (!result?.predictions) {
-      setAiError(reportUi("Deterministic prediction results are missing. Generate the birth chart again.","নিয়মভিত্তিক পূর্বাভাসের ফল পাওয়া যায়নি। আবার জন্মছক তৈরি করুন।",reportLanguage));
-      return;
-    }
-    const apiBase = API.endsWith("/") ? API.slice(0,-1) : API;
-    setAiBusy(true); setAiError(""); setAiReport(null);
-    try {
-      // Only prediction_outlook.py output is sent to AI, never the raw birth chart.
-      const response = await fetch(`${apiBase}/api/v1/interpretation/predictions`, {
-        method:"POST", headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({predictions:result.predictions,language:reportLanguage})
-      });
-      const payload = await response.json().catch(()=>({}));
-      if (!response.ok) {
-        const detail = String(payload.detail || "");
-        if (detail.includes("provider_rate_limited") || detail.includes("provider_http_error_429")) {
-          throw new Error(reportUi("The explanation service is temporarily busy. Please try again shortly.","এই মুহূর্তে ব্যাখ্যা পরিষেবায় অতিরিক্ত চাপ রয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।",reportLanguage));
-        }
-        if (detail.includes("provider_http_error_413")) {
-          throw new Error(reportUi("The explanation request was too large. Please generate the chart again and retry.","ব্যাখ্যার অনুরোধটি গ্রহণ করা যায়নি। অনুগ্রহ করে আবার জন্মছক তৈরি করে চেষ্টা করুন।",reportLanguage));
-        }
-        throw new Error(reportUi("The explanation could not be generated right now. Please try again later.","এই মুহূর্তে ব্যাখ্যা তৈরি করা যায়নি। পরে আবার চেষ্টা করুন।",reportLanguage));
-      }
-      if (!Array.isArray(payload.topic_interpretations) || payload.topic_interpretations.length !== result.predictions.life_areas.length ||
-          !Array.isArray(payload.horizon_interpretations) || payload.horizon_interpretations.length !== result.predictions.timing_outlook.length) {
-        throw new Error("AI response did not match the deterministic prediction results.");
-      }
-      setAiReport(payload as AIInterpretation);
-    } catch (e) {
-      setAiError(e instanceof Error ? e.message : "Unable to interpret deterministic predictions.");
-    } finally { setAiBusy(false); }
-  }
-
   function downloadJson() {
     if (!result) return;
     const blob = new Blob([JSON.stringify(result, null, 2)], { type: "application/json" });
@@ -450,7 +413,7 @@ export default function App() {
   return <main className="shell">
     <header className="topbar">
       <a className="brand" href="#"><span className="brand-mark">ॐ</span><span>ABM <b>HOROSCOPE</b><small>{t("VEDIC ASTROLOGY")}</small></span></a>
-      <div className="report-language"><label htmlFor="report-language">{t("REPORT LANGUAGE / প্রতিবেদনের ভাষা")}</label><select id="report-language" value={reportLanguage} onChange={e=>{const next=e.target.value as ReportLanguage;setReportLanguage(next);if(aiReport&&aiReport.language!==next){setAiReport(null);setAiStage(0);setAiError("");}}}><option value="en">{t("English")}</option><option value="bn">বাংলা</option><option value="both">{t("English + Bengali")}</option></select></div><div className="top-status"><span className={`status-dot ${apiStatus}`}/><span>{t(apiStatus === "online" ? "CALCULATION ENGINE ONLINE" : apiStatus === "checking" ? "CONNECTING TO ENGINE" : "ENGINE UNAVAILABLE")}</span></div>
+      <div className="report-language"><label htmlFor="report-language">{t("REPORT LANGUAGE / প্রতিবেদনের ভাষা")}</label><select id="report-language" value={reportLanguage} onChange={e=>{const next=e.target.value as ReportLanguage;setReportLanguage(next);}}><option value="en">{t("English")}</option><option value="bn">বাংলা</option><option value="both">{t("English + Bengali")}</option></select></div><div className="top-status"><span className={`status-dot ${apiStatus}`}/><span>{t(apiStatus === "online" ? "CALCULATION ENGINE ONLINE" : apiStatus === "checking" ? "CONNECTING TO ENGINE" : "ENGINE UNAVAILABLE")}</span></div>
     </header>
 
     <section className="hero">
@@ -693,9 +656,9 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
           </div>
 
           {result.predictions && <div className="chart-card prediction-outlook-card">
-            <div className="section-kicker">{reportUi("RULE-BASED · NO AI REQUIRED","নিয়মভিত্তিক বিশ্লেষণ · AI-এর প্রয়োজন নেই",reportLanguage)}</div>
+            <div className="section-kicker">{reportUi("CALCULATED PREDICTIONS","গণনাভিত্তিক পূর্বাভাস",reportLanguage)}</div>
             <h3>{reportUi("Detailed topic-wise predictions","বিষয়ভিত্তিক বিস্তারিত ভবিষ্যৎ বিশ্লেষণ",reportLanguage)}</h3>
-            <p className="prediction-section-intro">{reportUi("Calculated directly from your birth chart and Vimshottari periods. Available immediately; no AI request or waiting is involved.","জন্মছক ও বিংশোত্তরী দশার গণনা থেকে সরাসরি তৈরি। সঙ্গে সঙ্গেই পাওয়া যায়; AI অনুরোধ বা অপেক্ষার প্রয়োজন নেই।",reportLanguage)}</p>
+            <p className="prediction-section-intro">{reportUi("Calculated from your birth chart and planetary periods.","জন্মছক ও গ্রহদশার গণনার ভিত্তিতে তৈরি।",reportLanguage)}</p>
             <div className="prediction-topic-grid">
               {result.predictions.life_areas.map((item,index)=>{
                 const assessment=item.assessment==="supportive"?"supportive":item.assessment==="requires_attention"?"attention":"mixed";
