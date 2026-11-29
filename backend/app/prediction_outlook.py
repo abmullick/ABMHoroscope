@@ -230,10 +230,10 @@ def add_prediction_outlook(chart, report, language="en"):
                 "connection_basis":"Only explicit natal house lordship and listed natural-significator links are counted; these links do not by themselves establish a favourable result."
             })
         period_text="; ".join(unique[:8]) if unique else ("দশার তথ্য অনুপলব্ধ" if is_bn else "Dasha data unavailable")
-        # Preserve chronological order and show up to eight actual period pairs.
-        # Do not discard periods simply because a lord has no direct topic link:
-        # an explicit absence of a connection is useful evidence for the interpreter.
-        compact_period_evidence=period_evidence[:8]
+        # Preserve every calculated period pair in the requested horizon.
+        # Periods without a direct topic link are retained so the interpreter can
+        # distinguish missing evidence from a positive connection.
+        compact_period_evidence=period_evidence
         if is_bn:
             title=f"আগামী {years} বছরের সময়চিত্র"
             interpretation=f"এই সময়সীমায় গণনাকৃত মহাদশা–অন্তর্দশার ক্রম: {period_text}। প্রতিটি সময়পর্বের ফল সংশ্লিষ্ট দুই দশাপতির লগ্নভিত্তিক ভাব-অধিপত্য, জন্মছকে অবস্থান, গ্রহমর্যাদা এবং আলোচ্য জীবনক্ষেত্রের সঙ্গে প্রত্যক্ষ সংযোগ মিলিয়ে বিচার করতে হবে। কেবল দশার নাম বা প্রাকৃতিক কারকত্ব অনুকূল ফল প্রমাণ করে না; সংযোগ অপর্যাপ্ত হলে সিদ্ধান্ত অনির্দিষ্ট থাকবে।"
