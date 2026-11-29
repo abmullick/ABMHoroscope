@@ -15,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 from jyotish_engine import ENGINE_VERSION, AstrologySettings, BirthDetails, JyotishCalculator
 from .ai_interpretation import AIProviderError, generate_report_stage
+from .rule_interpretation import generate_rule_report
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger("abm_horoscope")
@@ -81,7 +82,9 @@ def metadata():
         "divisional_charts": ["D1", "D2", "D3", "D4", "D7", "D9", "D10", "D12", "D16", "D20", "D24", "D27"],
         "dasha_systems": ["Vimshottari Mahadasha", "Vimshottari Antardasha"],
         "ephemeris": "Swiss Ephemeris",
-        "ai_interpretation_enabled": bool(os.getenv("GROQ_API_KEY")),
+        "ai_interpretation_enabled": True,
+        "rule_interpretation_enabled": True,
+        "interpretation_provider": "ABM Rule Engine",
         "ai_provider": "Groq" if os.getenv("GROQ_API_KEY") else None,
         "ai_model": os.getenv("GROQ_MODEL", "openai/gpt-oss-120b") if os.getenv("GROQ_API_KEY") else None,
         "ai_fallback_model": os.getenv("GROQ_FALLBACK_MODEL", "openai/gpt-oss-20b") if os.getenv("GROQ_API_KEY") else None,
@@ -138,3 +141,15 @@ def generate_interpretation_stage(request: AIReportStageRequest):
     except AIProviderError as exc:
         logger.warning("AI report stage %s failed: %s", request.stage, exc.code)
         raise HTTPException(status_code=502, detail=f"Report stage {request.stage} failed ({exc.code})") from exc
+
+
+@app.post("/api/v1/interpretation/report")
+def generate_rule_interpretation(request: AIInterpretationRequest):
+    """Generate a complete deterministic interpretation without external AI."""
+    try:
+        return generate_rule_report(request.chart, request.language)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception:
+        logger.exception("Rule-based interpretation failed")
+        raise HTTPException(status_code=500, detail="Rule-based interpretation failed; check server logs")
