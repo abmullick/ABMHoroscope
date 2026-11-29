@@ -42,10 +42,12 @@ type AIInterpretation = { provider: string; model: string; language: ReportLangu
   overall_synthesis: string; practical_guidance: string[]; limitations: string;
 }; disclaimer: string };
 type ReportLanguage = 'en' | 'bn' | 'both';
-const REPORT_BN: Record<string,string> = {"01 / BIRTH DETAILS":"০১ / জন্মের বিবরণ","Build your birth chart":"আপনার জন্মছক তৈরি করুন","Date of birth":"জন্মতারিখ","Birth time":"জন্মসময়","UTC offset at birth":"জন্মস্থানের UTC সময়ের পার্থক্য","Birthplace":"জন্মস্থান","Advanced options":"উন্নত বিকল্প","OPTIONAL":"ঐচ্ছিক","Rahu / Ketu calculation":"রাহু / কেতু গণনা","Use engine default":"ইঞ্জিনের ডিফল্ট ব্যবহার করুন","Mean lunar node":"মধ্যম চন্দ্র নোড","True lunar node":"প্রকৃত চন্দ্র নোড","Vimshottari Dasha year":"বিংশোত্তরী দশার বছর","Generate horoscope":"জন্মপত্রিকা তৈরি করুন","Calculating horoscope…":"জন্মপত্রিকা গণনা হচ্ছে…","Export JSON":"JSON রপ্তানি","02 / YOUR HOROSCOPE":"০২ / আপনার জন্মপত্রিকা","ASCENDANT":"লগ্ন","JANMA NAKSHATRA":"জন্ম নক্ষত্র","VARGA EXPLORER":"বর্গচক্র অনুসন্ধান","Divisional chart placements":"বিভাগীয় চক্রে গ্রহের অবস্থান","GRAHA POSITIONS":"গ্রহের অবস্থান","Planetary details":"গ্রহের বিস্তারিত","Planet":"গ্রহ","Sign":"রাশি","Degree":"ডিগ্রি","Nakshatra":"নক্ষত্র","Motion":"গতি","Retrograde":"বক্রী","Direct":"মার্গী","VIMSHOTTARI TIMELINE":"বিংশোত্তরী দশার সময়রেখা","Mahadasha & Antardasha":"মহাদশা ও অন্তর্দশা","SUB-PERIODS":"উপ-পর্যায়","CALCULATION RECORD":"গণনার নথি","Technical details":"প্রযুক্তিগত বিবরণ","Ayanamsa":"অয়নাংশ","Lunar nodes":"চন্দ্র নোড","Dasha year":"দশা-বছর","Julian day UT":"জুলিয়ান দিবস UT","Your chart awaits":"আপনার জন্মছকের অপেক্ষায়","Ascendant":"লগ্ন","House":"ভাব","Pada":"পদ"};
-const ASTRO_BN: Record<string,string> = {"Sun":"সূর্য","Moon":"চন্দ্র","Mars":"মঙ্গল","Mercury":"বুধ","Jupiter":"বৃহস্পতি","Venus":"শুক্র","Saturn":"শনি","Rahu":"রাহু","Ketu":"কেতু","Aries":"মেষ","Taurus":"বৃষ","Gemini":"মিথুন","Cancer":"কর্কট","Leo":"সিংহ","Virgo":"কন্যা","Libra":"তুলা","Scorpio":"বৃশ্চিক","Sagittarius":"ধনু","Capricorn":"মকর","Aquarius":"কুম্ভ","Pisces":"মীন"};
-const T=(v:string,l:ReportLanguage)=>l==='en'?v:l==='bn'?(REPORT_BN[v]||v):(REPORT_BN[v]?v+' / '+REPORT_BN[v]:v);
-const A=(v:string,l:ReportLanguage)=>l==='en'?v:l==='bn'?(ASTRO_BN[v]||v):(ASTRO_BN[v]?v+' / '+ASTRO_BN[v]:v);
+const REPORT_BN: Record<string,string> = {
+"01 / BIRTH DETAILS":"০১ / জন্মের বিবরণ","Build your birth chart":"জন্মছক তৈরি করুন","Date of birth":"জন্মতারিখ","Birth time":"জন্মসময়","UTC offset at birth":"জন্মসময়ের UTC পার্থক্য","Birthplace":"জন্মস্থান","Advanced options":"উন্নত বিকল্প","OPTIONAL":"ঐচ্ছিক","Rahu / Ketu calculation":"রাহু / কেতু গণনা","Use engine default":"ইঞ্জিনের পূর্বনির্ধারিত মান","Mean lunar node":"মধ্যম চন্দ্রনোড","True lunar node":"প্রকৃত চন্দ্রনোড","Vimshottari Dasha year":"বিংশোত্তরী দশাবর্ষ","Generate horoscope":"জন্মপত্রিকা তৈরি করুন","Calculating horoscope…":"জন্মপত্রিকা গণনা হচ্ছে…","Export JSON":"JSON রপ্তানি","02 / YOUR HOROSCOPE":"০২ / আপনার জন্মপত্রিকা","ASCENDANT":"লগ্ন","JANMA NAKSHATRA":"জন্মনক্ষত্র","VARGA EXPLORER":"বর্গচক্র অনুসন্ধান","Divisional chart placements":"বিভাগীয় চক্রে গ্রহের অবস্থান","GRAHA POSITIONS":"গ্রহের অবস্থান","Planetary details":"গ্রহের বিস্তারিত","Planet":"গ্রহ","Sign":"রাশি","Degree":"ডিগ্রি","Nakshatra":"নক্ষত্র","Motion":"গতি","Retrograde":"বক্রী","Direct":"মার্গী","VIMSHOTTARI TIMELINE":"বিংশোত্তরী দশার সময়রেখা","Mahadasha & Antardasha":"মহাদশা ও অন্তর্দশা","SUB-PERIODS":"অন্তর্দশা","CALCULATION RECORD":"গণনার নথি","Technical details":"গণনার বিবরণ","Ayanamsa":"অয়নাংশ","Lunar nodes":"চন্দ্রনোড","Dasha year":"দশাবর্ষ","Julian day UT":"জুলিয়ান দিবস (UT)","Your chart awaits":"আপনার জন্মছকের অপেক্ষায়","Ascendant":"লগ্ন","House":"ভাব","Pada":"পদ","Name":"নাম","Latitude":"অক্ষাংশ","Longitude":"দ্রাঘিমাংশ","Coordinates selected ·":"নির্বাচিত স্থানাঙ্ক ·","Finding matching places…":"স্থান খোঁজা হচ্ছে…","SELECT THE CORRECT LOCATION":"সঠিক জন্মস্থানটি নির্বাচন করুন","Start typing a city or place…":"শহর বা স্থানের নাম লিখুন…","Birth balance":"জন্মকালীন অবশিষ্ট দশা","Starting lord":"দশাপতি","Mahadasha":"মহাদশা","Antardasha":"অন্তর্দশা","Antardashas":"টি অন্তর্দশা","years":"বছর","days":"দিন","Whole-sign houses":"পূর্ণরাশি ভাবপদ্ধতি","Eastern Indian · Bengali style":"পূর্ব ভারতীয় পদ্ধতি · বাংলা রীতি","Eastern Indian · Bengali Style":"পূর্ব ভারতীয় পদ্ধতি · বাংলা রীতি","Advanced divisional charts · অন্যান্য বিভাগীয় চক্র":"উন্নত বিভাগীয় চক্র · অন্যান্য বিভাগীয় চক্র","ANCIENT WISDOM · PRECISION CALCULATIONS":"প্রাচীন জ্যোতিষজ্ঞান · নির্ভুল জ্যোতির্বৈজ্ঞানিক গণনা","Your cosmic blueprint,":"আপনার জন্মছকের মহাজাগতিক নকশা,","beautifully revealed.":"সুন্দরভাবে প্রকাশিত।","A comprehensive Parashari chart workspace, calculated with Swiss Ephemeris.":"সুইস এফেমেরিসের সাহায্যে গণনা করা পূর্ণাঙ্গ পারাশরীয় জন্মছক।","REPORT LANGUAGE / প্রতিবেদনের ভাষা":"প্রতিবেদনের ভাষা","Birth details are processed in memory and are not saved by this application.":"জন্মতথ্য সাময়িকভাবে প্রক্রিয়া করা হয়; এই অ্যাপ সেগুলি সংরক্ষণ করে না।","Generate your chart to explore planetary placements, 12 divisional charts and Vimshottari Dasha timelines.":"গ্রহের অবস্থান, ১২টি বিভাগীয় চক্র এবং বিংশোত্তরী দশার সময়রেখা দেখতে জন্মছক তৈরি করুন।","LAGNA · লগ্ন":"লগ্ন","JANMA RASHI · জন্মরাশি":"জন্মরাশি","JANMA NAKSHATRA · জন্মনক্ষত্র":"জন্মনক্ষত্র","চন্দ্রের অবস্থান অনুযায়ী · Moon sign":"চন্দ্রের অবস্থান অনুযায়ী","PRIMARY BIRTH CHART · মূল জন্মছক":"প্রধান জন্মছক · মূল জন্মছক","D1–D27 Vargas":"D1–D27 বিভাগীয় চক্র","COMPREHENSIVE HOROSCOPE · REPORT 4.0":"পূর্ণাঙ্গ জন্মপত্রিকা · প্রতিবেদন ৪.০","Bengali":"বাংলা","English + Bengali":"বাংলা ও ইংরেজি","Traditional Jyotish calculations · For informational and cultural use":"প্রচলিত জ্যোতিষশাস্ত্রীয় গণনা · তথ্য ও সাংস্কৃতিক চর্চার উদ্দেশ্যে","Person's name":"জাতক/জাতিকার নাম","Birth chart":"জন্মছক","ENGINE":"গণনাযন্ত্র","VEDIC ASTROLOGY":"বৈদিক জ্যোতিষ","CALCULATION ENGINE ONLINE":"গণনাযন্ত্র সচল","CONNECTING TO ENGINE":"গণনাযন্ত্রের সঙ্গে সংযোগ হচ্ছে","ENGINE UNAVAILABLE":"গণনাযন্ত্র অনুপলব্ধ","No matching places found. Try adding a state or country.":"কোনও স্থান মেলেনি। রাজ্য বা দেশের নাম যোগ করে দেখুন।","Location search is temporarily unavailable.":"এই মুহূর্তে স্থান অনুসন্ধান করা যাচ্ছে না।","Unable to search for this birthplace.":"জন্মস্থান খোঁজা যাচ্ছে না।","Complete the birth date, birth time and select a birthplace from the suggestions.":"জন্মতারিখ, জন্মসময় পূরণ করুন এবং তালিকা থেকে জন্মস্থান নির্বাচন করুন।","Latitude and longitude must be valid numbers.":"অক্ষাংশ ও দ্রাঘিমাংশের মান সঠিক সংখ্যা হতে হবে।","Enter the birth-time UTC offset in ±HH:MM format.":"জন্মসময়ের UTC পার্থক্য ±HH:MM বিন্যাসে লিখুন।","Calculation request failed":"গণনার অনুরোধ ব্যর্থ হয়েছে","Unable to reach the calculation service":"গণনা পরিষেবার সঙ্গে সংযোগ করা যাচ্ছে না"
+};
+const ASTRO_BN: Record<string,string> = {"Sun":"সূর্য","Moon":"চন্দ্র","Mars":"মঙ্গল","Mercury":"বুধ","Jupiter":"বৃহস্পতি","Venus":"শুক্র","Saturn":"শনি","Rahu":"রাহু","Ketu":"কেতু","Aries":"মেষ","Taurus":"বৃষ","Gemini":"মিথুন","Cancer":"কর্কট","Leo":"সিংহ","Virgo":"কন্যা","Libra":"তুলা","Scorpio":"বৃশ্চিক","Sagittarius":"ধনু","Capricorn":"মকর","Aquarius":"কুম্ভ","Pisces":"মীন","Ashwini":"অশ্বিনী","Bharani":"ভরণী","Krittika":"কৃত্তিকা","Rohini":"রোহিণী","Mrigashira":"মৃগশিরা","Ardra":"আর্দ্রা","Punarvasu":"পুনর্বসু","Pushya":"পুষ্যা","Ashlesha":"অশ্লেষা","Magha":"মঘা","Purva Phalguni":"পূর্বফাল্গুনী","Uttara Phalguni":"উত্তরফাল্গুনী","Hasta":"হস্তা","Chitra":"চিত্রা","Swati":"স্বাতী","Vishakha":"বিশাখা","Anuradha":"অনুরাধা","Jyeshtha":"জ্যেষ্ঠা","Mula":"মূলা","Purva Ashadha":"পূর্বাষাঢ়া","Uttara Ashadha":"উত্তরাষাঢ়া","Shravana":"শ্রবণা","Dhanishta":"ধনিষ্ঠা","Shatabhisha":"শতভিষা","Purva Bhadrapada":"পূর্বভাদ্রপদ","Uttara Bhadrapada":"উত্তরভাদ্রপদ","Revati":"রেবতী"};
+const T=(v:string,l:ReportLanguage)=>l==='en'?v:l==='bn'?(REPORT_BN[v]||ASTRO_BN[v]||v):(REPORT_BN[v]?v+' / '+REPORT_BN[v]:ASTRO_BN[v]?v+' / '+ASTRO_BN[v]:v);
+const A=(v:string,l:ReportLanguage)=>l==='en'?v:l==='bn'?(ASTRO_BN[v]||REPORT_BN[v]||v):(ASTRO_BN[v]?v+' / '+ASTRO_BN[v]:v);
 
 
 const dateLabel = (value?: string) => value
@@ -213,13 +215,13 @@ export default function App() {
       <aside className="form-panel">
         <div className="section-kicker">{t("01 / BIRTH DETAILS")}</div>
         <h2>{t("Build your birth chart")}</h2>
-        <label>Name <input value={name} onChange={e=>setName(e.target.value)} placeholder="Person's name"/></label>
+        <label>{t("Name")} <input value={name} onChange={e=>setName(e.target.value)} placeholder="Person's name"/></label>
         <div className="two">
           <label><CalendarDays size={14}/> Date of birth <input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>
-          <label>Birth time <input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label>
+          <label>{t("Birth time")} <input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label>
         </div>
-        <label>UTC offset at birth <input value={offset} onChange={e=>setOffset(e.target.value)} placeholder="+05:30"/></label>
-        <label><MapPin size={14}/> Birthplace <input value={place} onChange={e=>{setPlace(e.target.value);setPlaceSelected(false);setLat("");setLon("");setPlaces([]);setGeoError("");}} placeholder="Start typing a city or place…"/></label>
+        <label>{t("UTC offset at birth")} <input value={offset} onChange={e=>setOffset(e.target.value)} placeholder="+05:30"/></label>
+        <label><MapPin size={14}/> {t("Birthplace")} <input value={place} onChange={e=>{setPlace(e.target.value);setPlaceSelected(false);setLat("");setLon("");setPlaces([]);setGeoError("");}} placeholder="Start typing a city or place…"/></label>
         {geocoding && <div className="geo-hint"><LoaderCircle className="spin" size={13}/> Finding matching places…</div>}
         {places.length > 0 && <div className="place-results"><span>SELECT THE CORRECT LOCATION</span>{places.map((item,index)=><button type="button" key={`${item.label}-${index}`} onClick={()=>choosePlace(item)}><b>{item.label}</b><small>{item.lat.toFixed(4)}, {item.lon.toFixed(4)}</small></button>)}</div>}
         {geoError && <div className="geo-error">{geoError}</div>}
@@ -228,14 +230,14 @@ export default function App() {
           <label>{t("Latitude")} <input value={lat} onChange={e=>setLat(e.target.value)} inputMode="decimal"/></label>
           <label>{t("Longitude")} <input value={lon} onChange={e=>setLon(e.target.value)} inputMode="decimal"/></label>
         </div>
-        <button className="settings-toggle" type="button" onClick={()=>setShowSettings(!showSettings)}><Settings2 size={15}/> Advanced options <span className="optional-tag">{t("OPTIONAL")}</span> {showSettings ? <ChevronUp size={14}/> : <ChevronDown size={14}/>}</button>
+        <button className="settings-toggle" type="button" onClick={()=>setShowSettings(!showSettings)}><Settings2 size={15}/> {t("Advanced options")} <span className="optional-tag">{t("OPTIONAL")}</span> {showSettings ? <ChevronUp size={14}/> : <ChevronDown size={14}/>}</button>
         {showSettings && <div className="settings-panel">
-          <label>Rahu / Ketu calculation
+          <label>{t("Rahu / Ketu calculation")}
             <select value={nodeType} onChange={e=>setNodeType(e.target.value as "mean" | "true")}>
               <option value="">{t("Use engine default")}</option><option value="mean">{t("Mean lunar node")}</option><option value="true">{t("True lunar node")}</option>
             </select>
           </label>
-          <label>Vimshottari Dasha year
+          <label>{t("Vimshottari Dasha year")}
             <select value={dashaYearDays} onChange={e=>setDashaYearDays(e.target.value)}>
               <option value="">{t("Use engine default")}</option><option value="365.25">365.25 days</option><option value="360">360 days</option>
             </select>
@@ -272,8 +274,8 @@ export default function App() {
               <summary>Advanced divisional charts · অন্যান্য বিভাগীয় চক্র</summary>
               <div className="varga-tabs advanced-varga-tabs">{chartKeys.filter(key=>!["D1","D9","D10"].includes(key)).map(key=><button key={key} className={chart===key?"active":""} onClick={()=>setChart(key)}>{key}</button>)}</div>
             </details>
-            {activeChart && <><div className="varga-summary"><span>{a(activeChart.name)} · {t("Ascendant")} {a(activeChart.ascendant_sign)}</span><span>Whole-sign houses</span></div>
-<div className="kundli-style-tabs"><span className="active">Eastern Indian · Bengali style</span></div>
+            {activeChart && <><div className="varga-summary"><span>{a(activeChart.name)} · {t("Ascendant")} {a(activeChart.ascendant_sign)}</span><span>{t("Whole-sign houses")}</span></div>
+<div className="kundli-style-tabs"><span className="active">{t("Eastern Indian · Bengali style")}</span></div>
 <div className="kundli-frame eastern-kundli"><svg className="kundli-svg eastern-kundli-svg" viewBox="0 0 400 400" role="img" aria-label="Traditional Bengali East Indian Rashi Kundli">
 <rect x="1" y="1" width="398" height="398" fill="#182534" stroke="#c5a66d" strokeWidth="2"/>
 <path d="M133.33 0V133.33 M266.67 0V133.33 M133.33 266.67V400 M266.67 266.67V400 M0 133.33H133.33 M0 266.67H133.33 M266.67 133.33H400 M266.67 266.67H400 M133.33 133.33H266.67V266.67H133.33Z" stroke="#b89b65" strokeWidth="1.5" fill="none"/>
@@ -291,25 +293,25 @@ return <g key={cell.sign} className={`eastern-sign-cell ${asc?"is-ascendant":""}
 </g>;
 })}
 <text x="200" y="191" className="eastern-center-title" textAnchor="middle">{activeChart.name} · রাশিচক্র</text>
-<text x="200" y="211" className="eastern-center-subtitle" textAnchor="middle">Eastern Indian · Bengali Style</text>
+<text x="200" y="211" className="eastern-center-subtitle" textAnchor="middle">{t("Eastern Indian · Bengali Style")}</text>
 <text x="200" y="229" className="eastern-center-subtitle" textAnchor="middle">লগ্ন · {a(activeChart.ascendant_sign)}</text>
 </svg></div>
-<div className="placements">{activeChart.placements.map(p=><div className="placement" key={p.planet}><b>{a(p.planet)}</b><span>{a(p.sign)}</span><small>House {p.house}</small></div>)}</div></>}
+<div className="placements">{activeChart.placements.map(p=><div className="placement" key={p.planet}><b>{a(p.planet)}</b><span>{a(p.sign)}</span><small>{t("House")} {p.house}</small></div>)}</div></>}
           </div>
 
           <div className="chart-card">
             <div className="section-kicker">{t("GRAHA POSITIONS")}</div><h3>{t("Planetary details")}</h3>
             <div className="planet-table"><div className="planet-row planet-header"><b>{t("Planet")}</b><b>{t("Sign")}</b><b>{t("Degree")}</b><b>{t("Nakshatra")}</b><b>{t("Motion")}</b></div>
-              {result.planets.map(p=><div className="planet-row" key={p.name}><b>{p.name}</b><span>{p.sign}</span><span>{p.degree_in_sign.toFixed(2)}°</span><span>{a(p.nakshatra.name)} · {t('Pada')} {p.nakshatra.pada}</span><small>{p.retrograde?t("Retrograde"):t("Direct")}</small></div>)}
+              {result.planets.map(p=><div className="planet-row" key={p.name}><b>{a(p.name)}</b><span>{a(p.sign)}</span><span>{p.degree_in_sign.toFixed(2)}°</span><span>{a(p.nakshatra.name)} · {t('Pada')} {p.nakshatra.pada}</span><small>{p.retrograde?t("Retrograde"):t("Direct")}</small></div>)}
             </div>
           </div>
 
           <div className="chart-card">
             <div className="section-kicker">{t("VIMSHOTTARI TIMELINE")}</div><h3>{t("Mahadasha & Antardasha")}</h3>
-            <p className="dasha-intro">Birth balance: {result.vimshottari.balance_at_birth_years.toFixed(2)} years · Starting lord: {result.vimshottari.starting_lord}</p>
-            <div className="dasha-list">{result.vimshottari.mahadashas.map((d,i)=><button type="button" className={selectedDasha===i?"dasha selected":"dasha"} key={d.lord} onClick={()=>setSelectedDasha(i)}><span>{String(i+1).padStart(2,"0")}</span><b>{d.lord}</b><small>{d.duration_years.toFixed(2)} years</small><small>{dateLabel(d.start_date_utc)} – {dateLabel(d.end_date_utc)}</small></button>)}</div>
-            {activeDasha && <div className="antardasha-panel"><div className="antardasha-title"><div><span className="section-kicker">{t("SUB-PERIODS")}</span><h4>{activeDasha.lord} Mahadasha</h4></div><span>{activeDasha.antardashas.length} Antardashas</span></div>
-              <div className="antardasha-list">{activeDasha.antardashas.map((sub,i)=><div className="antardasha-row" key={`${activeDasha.lord}-${sub.lord}`}><span>{String(i+1).padStart(2,"0")}</span><b>{activeDasha.lord} – {sub.lord}</b><small>{sub.duration_years.toFixed(2)} years</small><small>{dateLabel(sub.start_date_utc)} – {dateLabel(sub.end_date_utc)}</small></div>)}</div>
+            <p className="dasha-intro">{t("Birth balance")}: {result.vimshottari.balance_at_birth_years.toFixed(2)} {t("years")} · {t("Starting lord")}: {a(result.vimshottari.starting_lord)}</p>
+            <div className="dasha-list">{result.vimshottari.mahadashas.map((d,i)=><button type="button" className={selectedDasha===i?"dasha selected":"dasha"} key={d.lord} onClick={()=>setSelectedDasha(i)}><span>{String(i+1).padStart(2,"0")}</span><b>{a(d.lord)}</b><small>{d.duration_years.toFixed(2)} {t("years")}</small><small>{dateLabel(d.start_date_utc,reportLanguage)} – {dateLabel(d.end_date_utc,reportLanguage)}</small></button>)}</div>
+            {activeDasha && <div className="antardasha-panel"><div className="antardasha-title"><div><span className="section-kicker">{t("SUB-PERIODS")}</span><h4>{a(activeDasha.lord)} {t("Mahadasha")}</h4></div><span>{activeDasha.antardashas.length} {t("Antardashas")}</span></div>
+              <div className="antardasha-list">{activeDasha.antardashas.map((sub,i)=><div className="antardasha-row" key={`${activeDasha.lord}-${sub.lord}`}><span>{String(i+1).padStart(2,"0")}</span><b>{a(activeDasha.lord)} – {a(sub.lord)}</b><small>{sub.duration_years.toFixed(2)} {t("years")}</small><small>{dateLabel(sub.start_date_utc,reportLanguage)} – {dateLabel(sub.end_date_utc,reportLanguage)}</small></div>)}</div>
             </div>}
             <p className="disclaimer">{result.vimshottari.note}</p>
           </div>
