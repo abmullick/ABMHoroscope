@@ -6,7 +6,7 @@ from groq import Groq, APIStatusError, APIConnectionError, RateLimitError
 logger=logging.getLogger("abm_horoscope.ai")
 DEFAULT_MODEL="openai/gpt-oss-120b"
 DEFAULT_FALLBACK_MODEL="openai/gpt-oss-20b"
-STAGES=("overview","nakshatra","personality","planets_1","planets_2","planets_3","houses_1","houses_2","houses_3","houses_4","life_areas_1","life_areas_2","dasha","synthesis")
+STAGES=("overview","nakshatra","personality","planets_1","planets_2","planets_3","life_areas_1","life_areas_2","dasha","synthesis","houses_1","houses_2","houses_3","houses_4")
 # Budgets include reasoning and visible JSON tokens. The former 950-token
 # ceiling was too small for GPT-OSS to finish even compact JSON responses.
 TOKENS={
