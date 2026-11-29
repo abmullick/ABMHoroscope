@@ -30,6 +30,8 @@ TOPICS = [
  ("competition",[6,10],["Mars","Saturn","Mercury"],"প্রতিযোগিতা, মামলা ও ঋণ মোকাবিলা","competition, disputes and debt management"),
  ("inheritance",[8,9],["Saturn","Mars","Ketu"],"উত্তরাধিকার, আকস্মিক পরিবর্তন ও যৌথ সম্পদ","inheritance, sudden change and shared assets"),
  ("spirituality",[9,12],["Jupiter","Ketu","Saturn"],"আধ্যাত্মিকতা, সাধনা ও অন্তর্মুখী বিকাশ","spirituality, practice and inner development"),
+ ("health",[6,8,12],["Sun","Mars","Saturn"],"স্বাস্থ্য, সুস্থতা ও স্বাস্থ্যসচেতনতা","health, wellbeing and health awareness"),
+ ("children",[5],["Jupiter"],"সন্তান, সন্তানলাভ ও সন্তানসংক্রান্ত বিষয়","children, progeny and child-related matters"),
 ]
 
 def _date(value):
