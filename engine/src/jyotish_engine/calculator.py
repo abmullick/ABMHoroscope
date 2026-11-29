@@ -230,75 +230,80 @@ def _jd_iso(jd: float) -> str:
 
 def _rule_based_remedies(asc_sign: int, planets: list[dict[str, Any]],
                          bhava_chalit: dict[str, Any], dasha: dict[str, Any]) -> dict[str, Any]:
-    """Deterministic, conservative traditional-remedy indicators.
+    """Deterministic, chart-grounded traditional remedy reference candidates.
 
-    This first ruleset does not prescribe gemstones or botanical roots:
-    those require a separately curated, lineage-specific and botanically
-    verified catalogue. No strength/affliction metric is inferred here.
+    Gemstone/root pairs are cultural associations, not personalised prescriptions.
+    Active Dasha is a timing context, never proof of affliction.
     """
     by_name = {p["name"]: p for p in planets}
     placements = {p["planet"]: p for p in bhava_chalit.get("placements", [])}
     current = dasha.get("current", {})
+    catalogue = {
+        "Sun": ("Ruby", "বেলমূল", "Aegle marmelos"),
+        "Moon": ("Natural pearl", "ক্ষীরিণী মূল", "Manilkara hexandra"),
+        "Mars": ("Red coral", "অনন্তমূল", "Hemidesmus indicus"),
+        "Mercury": ("Emerald", "বৃদ্ধদারক / বিধারা মূল", "Argyreia speciosa"),
+        "Jupiter": ("Yellow sapphire", "হলুদের মূল", "Curcuma longa"),
+        "Venus": ("Diamond", "খস / ভেটিভার মূল", "Chrysopogon zizanioides"),
+        "Saturn": ("Blue sapphire", "শমী মূল", "Prosopis cineraria"),
+        "Rahu": ("Hessonite garnet", "দূর্বামূল", "Cynodon dactylon"),
+        "Ketu": ("Cat's eye chrysoberyl", "কুশমূল", "Desmostachya bipinnata"),
+    }
+    bengali_planets = {"Sun":"সূর্য","Moon":"চন্দ্র","Mars":"মঙ্গল","Mercury":"বুধ",
+        "Jupiter":"বৃহস্পতি","Venus":"শুক্র","Saturn":"শনি","Rahu":"রাহু","Ketu":"কেতু"}
     findings: list[dict[str, Any]] = []
-
-    # Current Dasha is a timing context only, not evidence of a defect.
-    active_lords = [current.get("mahadasha"), current.get("antardasha")]
-    for lord in active_lords:
-        if lord and lord in by_name:
-            p = by_name[lord]
-            bhava = placements.get(lord, {}).get("bhava_house")
-            findings.append({
-                "priority": len(findings) + 1,
-                "category": "dasha_focus",
-                "planet": lord,
-                "issue": "Current period focus",
-                "chart_basis": f"Current Vimshottari period: {lord}; sign {p['sign']}" + (f", Bhava {bhava}" if bhava else ""),
-                "recommended_focus": "Use this period as a prompt for reflection and steady, practical decisions; this is not a prediction of an adverse event.",
-                "gemstone": None,
-                "plant_root": None,
-                "mantra": f"Om {lord} Namah (optional traditional nama-mantra; pronunciation and lineage practice may vary)",
-                "simple_alternative": "A brief daily reflection and one constructive action related to the period's traditional themes.",
-                "caution": "No gemstone or plant root is prescribed by this ruleset.",
-                "confidence": "High for period identification; interpretive for remedy relevance",
-            })
-
-    # Highlight planets occupying dusthana houses in the Sripati Bhava Chalit.
-    # Occupancy alone is not labelled as a defect and does not justify strengthening.
+    active_periods = (
+        ("mahadasha", current.get("mahadasha"), "Mahadasha"),
+        ("antardasha", current.get("antardasha"), "Antardasha"),
+    )
+    seen: set[str] = set()
+    for period_type, lord, period_label in active_periods:
+        if not lord or lord not in by_name or lord in seen:
+            continue
+        seen.add(lord)
+        planet = by_name[lord]
+        bhava = placements.get(lord, {}).get("bhava_house")
+        gemstone, root_name, botanical_name = catalogue[lord]
+        findings.append({
+            "priority": len(findings) + 1, "category": "dasha_focus",
+            "planet": lord, "period_type": period_type,
+            "issue": f"{period_label} focus: {lord} ({bengali_planets[lord]})",
+            "chart_basis": f"Current Vimshottari {period_label}: {lord}; sign {planet['sign']}"
+                + (f", Sripati Bhava {bhava}" if bhava else "")
+                + ". This is timing context, not an affliction.",
+            "recommended_focus": f"Review the {period_label.lower()} lord's functional role, dignity, aspects and Navamsha before considering any strengthening remedy. Use this period for measured, practical decisions.",
+            "gemstone": f"{gemstone} (traditional association only; not a prescription to wear)",
+            "plant_root": f"{root_name} ({botanical_name}; traditional association only)",
+            "mantra": f"Om {lord} Namah (optional traditional nama-mantra; pronunciation and lineage practice may vary)",
+            "simple_alternative": "A brief daily reflection and one constructive action; no gemstone or root is required.",
+            "caution": "Do not wear this gemstone solely because its planet rules the current period. Confirm functional beneficence, strength, affliction and divisional-chart support with a qualified practitioner. Plant identification and ritual practice vary by region; never ingest or apply a root medicinally based on this display.",
+            "confidence": "High for current period calculation; traditional association only for gemstone/root",
+        })
     for planet_name, place in placements.items():
         house = place.get("bhava_house")
         if house not in {6, 8, 12} or planet_name not in by_name:
             continue
         if any(x.get("planet") == planet_name and x.get("category") == "bhava_observation" for x in findings):
             continue
-        p = by_name[planet_name]
+        planet = by_name[planet_name]
         findings.append({
-            "priority": len(findings) + 1,
-            "category": "bhava_observation",
-            "planet": planet_name,
-            "issue": f"Bhava {house} placement to review",
-            "chart_basis": f"{planet_name} is placed in Sripati Bhava {house}; sign {p['sign']}. House occupancy alone is not proof of affliction.",
-            "recommended_focus": "Review the house lord, dignity, aspects and D9 context before selecting any remedial measure.",
-            "gemstone": None,
-            "plant_root": None,
-            "mantra": "",
-            "simple_alternative": "No-cost reflective or charitable practice may be chosen voluntarily; no specific ritual is required by this result.",
+            "priority": len(findings) + 1, "category": "bhava_observation",
+            "planet": planet_name, "issue": f"Bhava {house} placement to review",
+            "chart_basis": f"{planet_name} is placed in Sripati Bhava {house}; sign {planet['sign']}. House occupancy alone is not proof of affliction.",
+            "recommended_focus": "Review the house lord, planetary dignity, aspects, functional role and Navamsha before selecting any remedial measure.",
+            "gemstone": None, "plant_root": None, "mantra": "",
+            "simple_alternative": "Optional no-cost reflective or charitable practice; no specific ritual is required.",
             "caution": "Do not strengthen this planet with a gemstone solely because it occupies this house.",
-            "confidence": "High for calculated house placement; low for any adverse interpretation without further rules",
+            "confidence": "High for calculated house placement; interpretive significance requires further review",
         })
-
     findings = findings[:5]
     for index, item in enumerate(findings, 1):
         item["priority"] = index
     return {
-        "method": "deterministic_rules_v1",
-        "status": "preliminary_conservative_rules",
+        "method": "deterministic_rules_v2",
+        "status": "traditional_reference_candidates",
         "remedies": findings,
-        "overall_note": (
-            "Recommendations are generated by fixed rules, not AI. This initial ruleset identifies current Dasha context "
-            "and Sripati house placements only. Gemstone and plant-root recommendations remain disabled until a reviewed, "
-            "source-documented and botanically verified tradition catalogue is added. Jyotish remedies are cultural beliefs, "
-            "not scientifically established interventions."
-        ),
+        "overall_note": "This section is generated by fixed rules, not AI. The first entries identify the active Vimshottari Mahadasha and Antardasha; lower entries flag selected Sripati placements for review. Gemstone and plant-root names are traditional planetary associations, not personalised prescriptions. Regional and lineage catalogues vary. A full functional-benefic, dignity, aspect and divisional-chart review is required before wearing anything. Jyotish remedies are cultural beliefs, not scientifically established interventions.",
     }
 
 
