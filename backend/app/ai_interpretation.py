@@ -51,7 +51,7 @@ def _facts(chart:dict[str,Any],stage:str)->dict[str,Any]:
     if stage=="synthesis": return {**base,"planets":planets,"divisional_charts":{k:charts.get(k,{}) for k in ("D1","D9","D10")},"vimshottari":{"starting_lord":dasha.get("starting_lord"),"balance_at_birth_years":dasha.get("balance_at_birth_years"),"mahadashas":dasha.get("mahadashas",[])[:3]}}
     raise ValueError("unknown report stage")
 def _prompt(stage:str)->str:
-    common=("You are a careful traditional Vedic Jyotish interpreter. Use only supplied calculated facts; never recalculate or invent placements, dates, aspects, Shadbala, Ashtakavarga, yogas or other calculations. Do not make deterministic medical, financial, legal or fatalistic claims. No invented scripture quotes, citations or remedies. Astrology is cultural and belief-based, not scientifically established. Follow the requested output language for EVERY JSON string value, not merely the main paragraphs. Return ONLY valid JSON. ")
+    common=("You are a careful traditional Vedic Jyotish interpreter. Use only supplied calculated facts; never recalculate or invent placements, dates, aspects, Shadbala, Ashtakavarga, yogas or other calculations. Do not make deterministic medical, financial, legal or fatalistic claims. No invented scripture quotes, citations or remedies. Follow the requested output language for EVERY JSON string value, not merely the main paragraphs. Return ONLY valid JSON. ")
     prompts={
     "overview":'Write a concise executive summary and chart foundation only. JSON keys executive_summary, chart_foundation.',
     "nakshatra":'Interpret birth Nakshatra and Moon only. JSON keys nakshatra_analysis.',
