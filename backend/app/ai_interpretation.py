@@ -77,7 +77,7 @@ def generate_report_stage(chart:dict[str,Any],stage:str,language:str="en",focus:
     model=os.getenv("GROQ_MODEL",DEFAULT_MODEL).strip() or DEFAULT_MODEL
     fallback_model=os.getenv("GROQ_FALLBACK_MODEL",DEFAULT_FALLBACK_MODEL).strip() or DEFAULT_FALLBACK_MODEL
     user={"language_instruction":_lang(language),"focus":focus,"question":question[:800],"stage":stage,"calculated_facts":_facts(chart,stage)}
-    client=Groq(api_key=key,timeout=120.0,max_retries=1)
+    client=Groq(api_key=key,timeout=120.0,max_retries=2)
     messages=[
         {"role":"system","content":_prompt(stage)+" "+_lang(language)+" Keep every requested field concise but complete. Do not add keys."},
         {"role":"user","content":json.dumps(user,ensure_ascii=False,separators=(",",":"))},
