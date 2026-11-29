@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, use
+              <section className="report-section"><h4>{reportUi("15 · Detailed analysis of all 12 houses","১৫ · বারোটি ভাবের বিস্তারিত বিশ্লেষণ",reportLanguage)}</h4>
+                {aiReport.interpretation.house_analysis.map((item,index)=><article className="report-entry" key={index}><h5>{item.house} · {item.signification}</h5><p>{item.interpretation}</p><small>{reportUi("Chart basis:","জন্মছকের ভিত্তি:",reportLanguage)} {item.chart_basis}</small></article>)}
+              </section>Memo, useState } from "react";
 import {
   Sparkles, CalendarDays, MapPin, Moon, Sun, Download, LoaderCircle,
   ChevronDown, ChevronUp, Orbit, ChartNoAxesCombined, Clock3, Settings2,
@@ -261,8 +264,8 @@ export default function App() {
 
   async function generateAIInterpretation() {
     if (!result) return;
-    const stages = ["overview","nakshatra","personality","planets_1","planets_2","planets_3","houses_1","houses_2","houses_3","houses_4","life_areas_1","life_areas_2","dasha","synthesis"];
-    const names = ["Executive summary","Birth Nakshatra","Personality","Planets 1–3","Planets 4–6","Planets 7–9","Houses 1–3","Houses 4–6","Houses 7–9","Houses 10–12","Career, finances and education","Relationships, wellbeing and spirituality","Vimshottari Dasha","Final synthesis"];
+    const stages = ["overview","nakshatra","personality","planets_1","planets_2","planets_3","life_areas_1","life_areas_2","dasha","synthesis","houses_1","houses_2","houses_3","houses_4"];
+    const names = ["Executive summary","Birth Nakshatra","Personality","Planets 1–3","Planets 4–6","Planets 7–9","Career, finances and education","Relationships, wellbeing and spirituality","Vimshottari Dasha","Final synthesis","Houses 1–3","Houses 4–6","Houses 7–9","Houses 10–12"];
     const cooldown = 65;
     const apiBase = API.endsWith("/") ? API.slice(0,-1) : API;
     setAiBusy(true); setAiError("");
@@ -462,20 +465,18 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
               <section className="report-section"><h4>{reportUi("07 · Planet-by-planet interpretation","০৭ · প্রতিটি গ্রহের বিশ্লেষণ",reportLanguage)}</h4>
                 {aiReport.interpretation.planetary_analysis.map((item,index)=><article className="report-entry" key={index}><h5>{a(item.planet)} · {item.placement}</h5><p>{item.interpretation}</p></article>)}
               </section>
-              <section className="report-section"><h4>{reportUi("08 · Detailed analysis of all 12 houses","০৮ · বারোটি ভাবের বিস্তারিত বিশ্লেষণ",reportLanguage)}</h4>
-                {aiReport.interpretation.house_analysis.map((item,index)=><article className="report-entry" key={index}><h5>{item.house} · {item.signification}</h5><p>{item.interpretation}</p><small>{reportUi("Chart basis:","জন্মছকের ভিত্তি:",reportLanguage)} {item.chart_basis}</small></article>)}
-              </section>
-              <section className="report-section"><h4>{reportUi("09 · Major areas of life","০৯ · জীবনের গুরুত্বপূর্ণ ক্ষেত্র",reportLanguage)}</h4>
+
+              <section className="report-section"><h4>{reportUi("08 · Major areas of life","০৮ · জীবনের গুরুত্বপূর্ণ ক্ষেত্র",reportLanguage)}</h4>
                 {aiReport.interpretation.life_areas.map((item,index)=><article className="report-entry" key={index}><h5>{item.area}</h5><p>{item.interpretation}</p><small>{reportUi("Chart basis:","জন্মছকের ভিত্তি:",reportLanguage)} {item.chart_basis}</small></article>)}
               </section>
-              <section className="report-section"><h4>{reportUi("10 · Yoga observations","১০ · যোগ-সংক্রান্ত পর্যবেক্ষণ",reportLanguage)}</h4><ul>{aiReport.interpretation.yoga_observations.map((item,index)=><li key={index}>{item}</li>)}</ul></section>
-              <section className="report-section"><h4>{reportUi("11 · Vimshottari Dasha interpretation","১১ · বিংশোত্তরী দশার বিশ্লেষণ",reportLanguage)}</h4><p>{aiReport.interpretation.dasha_analysis}</p></section>
-              <section className="report-section"><h4>{reportUi("12 · Period-wise outlook","১২ · সময়কালভিত্তিক সম্ভাবনার বিশ্লেষণ",reportLanguage)}</h4>
+              <section className="report-section"><h4>{reportUi("09 · Yoga observations","০৯ · যোগ-সংক্রান্ত পর্যবেক্ষণ",reportLanguage)}</h4><ul>{aiReport.interpretation.yoga_observations.map((item,index)=><li key={index}>{item}</li>)}</ul></section>
+              <section className="report-section"><h4>{reportUi("10 · Vimshottari Dasha interpretation","১০ · বিংশোত্তরী দশার বিশ্লেষণ",reportLanguage)}</h4><p>{aiReport.interpretation.dasha_analysis}</p></section>
+              <section className="report-section"><h4>{reportUi("11 · Period-wise outlook","১১ · সময়কালভিত্তিক সম্ভাবনার বিশ্লেষণ",reportLanguage)}</h4>
                 {aiReport.interpretation.timing_outlook.map((item,index)=><article className="report-entry" key={index}><h5>{item.period}</h5><p>{item.interpretation}</p><small>{reportUi("Calculated dates:","গণনাকৃত সময়সীমা:",reportLanguage)} {item.dates_basis}</small></article>)}
               </section>
-              <section className="report-section"><h4>{reportUi("13 · Overall synthesis","১৩ · সামগ্রিক মূল্যায়ন",reportLanguage)}</h4><p>{aiReport.interpretation.overall_synthesis}</p></section>
-              <section className="report-section"><h4>{reportUi("14 · Practical guidance","১৪ · বাস্তবসম্মত পরামর্শ",reportLanguage)}</h4><ul>{aiReport.interpretation.practical_guidance.map((item,index)=><li key={index}>{item}</li>)}</ul></section>
-              <section className="report-section"><h4>{reportUi("15 · Scope and limitations","১৫ · বিশ্লেষণের পরিধি ও সীমাবদ্ধতা",reportLanguage)}</h4><p>{aiReport.interpretation.limitations}</p></section>
+              <section className="report-section"><h4>{reportUi("12 · Overall synthesis","১২ · সামগ্রিক মূল্যায়ন",reportLanguage)}</h4><p>{aiReport.interpretation.overall_synthesis}</p></section>
+              <section className="report-section"><h4>{reportUi("13 · Practical guidance","১৩ · বাস্তবসম্মত পরামর্শ",reportLanguage)}</h4><ul>{aiReport.interpretation.practical_guidance.map((item,index)=><li key={index}>{item}</li>)}</ul></section>
+              <section className="report-section"><h4>{reportUi("14 · Scope and limitations","১৪ · বিশ্লেষণের পরিধি ও সীমাবদ্ধতা",reportLanguage)}</h4><p>{aiReport.interpretation.limitations}</p></section>
               {aiReport.disclaimer?.trim() && <div className="ai-disclaimer">{aiReport.disclaimer}</div>}
             </div>}
           </div>
