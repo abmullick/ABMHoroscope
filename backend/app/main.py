@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 from jyotish_engine import ENGINE_VERSION, AstrologySettings, BirthDetails, JyotishCalculator
 from .ai_interpretation import AIProviderError, generate_report_stage
-from .rule_interpretation import generate_rule_report
+from .advanced_rule_interpretation import generate_complete_report
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger("abm_horoscope")
@@ -147,7 +147,7 @@ def generate_interpretation_stage(request: AIReportStageRequest):
 def generate_rule_interpretation(request: AIInterpretationRequest):
     """Generate a complete deterministic interpretation without external AI."""
     try:
-        return generate_rule_report(request.chart, request.language)
+        return generate_complete_report(request.chart, request.language)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception:
