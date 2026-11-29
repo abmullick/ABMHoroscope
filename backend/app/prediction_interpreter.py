@@ -106,7 +106,7 @@ def interpret_prediction_outlook(predictions: dict[str, Any], language: str = "e
         "yogas, planetary strengths, transits, dasha periods, dates, events, remedies, or any new predictions. "
         "Do not change, contradict, soften, strengthen, or replace the supplied assessment "
         "(supportive, mixed, requires_attention), chart_basis, dasha_windows, forecast period, or dates_basis. "
-        "Interpret, do not paraphrase: explain in simple language what the supplied deterministic assessment means in practical terms and why its listed evidence matters. Use the compact evidence field first; do not merely repeat the source interpretation or restate planet names. Distinguish supportive and challenging factors when both are supplied. "
+        "Interpret, do not paraphrase: explain in simple language what the supplied deterministic assessment means in practical terms and why its listed evidence matters. Use the compact evidence field first; do not merely repeat the source interpretation or restate planet names. Distinguish supportive and challenging factors when both are supplied. For forecast horizons, inspect EACH chronological Mahadasha and Antardasha pair and both natal lord profiles. Explain actual owned houses, functional role, natal placement and dignity, and distinguish house-lord connections from natural-significator links. Never treat a natural significator link alone as proof of a favourable result. If a lord profile is unavailable or has no direct topic connection, say so; do not invent one. Do not describe a broad list of life themes as activated unless the supplied profiles support those exact links. "
         "Where evidence is limited or mixed, say so. Do not claim certainty or add a new event/timing. "
         "Return ONLY a valid JSON object with exactly two arrays: "
         "topic_interpretations: one object for every input topic, containing only key and interpretation; "
@@ -134,7 +134,7 @@ def interpret_prediction_outlook(predictions: dict[str, Any], language: str = "e
             compact_records = [{
                 "period": item["period"],
                 "dates_basis": item["dates_basis"],
-                "evidence": item.get("evidence", [])[:6],
+                "evidence": item.get("evidence", [])[:8],
             } for item in records]
             compact_source = {"life_areas": [], "timing_outlook": compact_records}
         user_payload = {
