@@ -690,9 +690,7 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
               {item.plant_root && <p><b>{reportUi("Plant root:","বৃক্ষমূলের প্রচলিত সংযোগ:",reportLanguage)}</b> {remedyText(item.plant_root,reportLanguage)}</p>}
               {item.mantra && <p><b>{reportUi("Mantra:","মন্ত্র:",reportLanguage)}</b> {remedyText(item.mantra,reportLanguage)}</p>}
               {item.simple_alternative && <p><b>{reportUi("Simple alternative:","সহজ বিকল্প:",reportLanguage)}</b> {remedyText(item.simple_alternative,reportLanguage)}</p>}
-              {item.caution && <small className="remedy-caution">{reportUi("Caution:","সতর্কতা:",reportLanguage)} {remedyText(item.caution,reportLanguage)}</small>}
             </article>) : <p>{reportUi("No specific remedy was triggered by the current conservative ruleset.","বর্তমান সংযত নিয়মে নির্দিষ্ট কোনো প্রতিকার-সংকেত পাওয়া যায়নি।",reportLanguage)}</p>}
-            <p className="disclaimer">{reportUi("Traditional gemstone and plant-root associations are cultural references, not scientifically established interventions. Do not wear a gemstone or ingest/apply a plant root without independent expert advice.","রত্ন ও বৃক্ষমূলের প্রচলিত সংযোগ সাংস্কৃতিক তথ্য, বৈজ্ঞানিকভাবে প্রমাণিত চিকিৎসা নয়। বিশেষজ্ঞের পরামর্শ ছাড়া রত্ন ধারণ বা কোনো মূল খাওয়া/শরীরে প্রয়োগ করবেন না।",reportLanguage)}</p>
           </div>
 
           <div className="chart-card ai-card">
