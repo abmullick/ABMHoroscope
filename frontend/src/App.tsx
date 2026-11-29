@@ -9,7 +9,8 @@ const API = import.meta.env.VITE_API_BASE_URL || "https://abm-horoscope-api.onre
 
 type Placement = { planet: string; sign: string; sign_index: number; house: number };
 type DivisionalChart = { name: string; division: number; ascendant_sign: string; ascendant_sign_index: number; placements: Placement[] };
-type Antardasha = { lord: string; duration_years: number; start_date_utc: string; end_date_utc: string };
+type Pratyantardasha = { lord: string; duration_years: number; start_date_utc: string; end_date_utc: string };
+type Antardasha = { lord: string; duration_years: number; start_date_utc: string; end_date_utc: string; pratyantardashas: Pratyantardasha[] };
 type Mahadasha = {
   lord: string; duration_years: number; remaining_at_birth_years: number | null;
   start_date_utc: string; end_date_utc: string; antardashas: Antardasha[];
@@ -26,7 +27,7 @@ type Horoscope = {
     daily_motion_degrees: number | null; nakshatra: { name: string; pada: number; longitude_within_nakshatra_degrees: number };
   }>;
   charts: Record<string, DivisionalChart>;
-  vimshottari: { starting_lord: string; balance_at_birth_years: number; mahadashas: Mahadasha[]; note: string };
+  vimshottari: { starting_lord: string; balance_at_birth_years: number; elapsed_fraction_percent: number; mahadashas: Mahadasha[]; current: {as_of_utc:string;mahadasha:string|null;antardasha:string|null;pratyantardasha:string|null;mahadasha_end_utc:string|null}; dasha_sandhi: Array<{from_lord:string;to_lord:string;transition_date_utc:string}>; note: string };
   marriage_analysis: {
     score: number; assessment: "supportive" | "mixed" | "challenging";
     seventh_house: { sign_index: number; lord: string; occupants: string[] };
@@ -178,6 +179,7 @@ export default function App() {
   const [kundliStyle, setKundliStyle] = useState<"east" | "north">(()=>{const v=localStorage.getItem("abm-horoscope-kundli-style");return v==="north"?"north":"east";});
   useEffect(()=>{localStorage.setItem("abm-horoscope-kundli-style",kundliStyle);},[kundliStyle]);
   const [selectedDasha, setSelectedDasha] = useState(0);
+  const [selectedAntardasha, setSelectedAntardasha] = useState(0);
   const [showSettings, setShowSettings] = useState(false);
   const [geocoding, setGeocoding] = useState(false);
   const [geoError, setGeoError] = useState("");
@@ -260,7 +262,7 @@ export default function App() {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail || "Calculation request failed");
-      setResult(payload); setChart("D1"); setSelectedDasha(0); setAiReport(null); setAiStage(0); setAiWaitSeconds(0);
+      setResult(payload); setChart("D1"); setSelectedDasha(Math.max(0, payload.vimshottari.mahadashas.findIndex((d:Mahadasha)=>d.lord===payload.vimshottari.current?.mahadasha))); setSelectedAntardasha(0); setAiReport(null); setAiStage(0); setAiWaitSeconds(0);
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to reach the calculation service"); }
     finally { setBusy(false); }
   }
@@ -315,6 +317,7 @@ export default function App() {
   const chartKeys = useMemo(() => result ? Object.keys(result.charts).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))) : [], [result]);
   const activeChart = result ? result.charts[chart] || result.charts.D1 : undefined;
   const activeDasha = result?.vimshottari.mahadashas[selectedDasha];
+  const activeAntardasha = activeDasha?.antardashas[selectedAntardasha];
   const northCells = [{house:1,points:"200,0 300,100 200,200 100,100",x:200,y:72},{house:2,points:"0,0 100,100 200,0",x:100,y:28},{house:3,points:"0,0 0,200 100,100",x:28,y:100},{house:4,points:"0,200 100,100 200,200 100,300",x:100,y:200},{house:5,points:"0,200 0,400 100,300",x:28,y:300},{house:6,points:"0,400 100,300 200,400",x:100,y:372},{house:7,points:"100,300 200,200 300,300 200,400",x:200,y:328},{house:8,points:"200,400 300,300 400,400",x:300,y:372},{house:9,points:"300,300 400,200 400,400",x:372,y:300},{house:10,points:"200,200 300,100 400,200 300,300",x:300,y:200},{house:11,points:"300,100 400,0 400,200",x:372,y:100},{house:12,points:"200,0 300,100 400,0",x:300,y:28}];
 
   return <main className="shell">
@@ -445,12 +448,16 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
 
           <div className="chart-card">
             <div className="section-kicker">{t("VIMSHOTTARI TIMELINE")}</div><h3>{t("Mahadasha & Antardasha")}</h3>
-            <p className="dasha-intro">{t("Birth balance")}: {result.vimshottari.balance_at_birth_years.toFixed(2)} {t("years")} · {t("Starting lord")}: {a(result.vimshottari.starting_lord)}</p>
+            <p className="dasha-intro">{t("Birth balance")}: {result.vimshottari.balance_at_birth_years.toFixed(2)} {t("years")} · {t("Starting lord")}: {a(result.vimshottari.starting_lord)} · {reportUi("Nakshatra elapsed","নক্ষত্রে অতিক্রান্ত",reportLanguage)}: {result.vimshottari.elapsed_fraction_percent.toFixed(3)}%</p>
+            <div className="current-dasha"><span className="section-kicker">{reportUi("CURRENTLY RUNNING","বর্তমান দশা",reportLanguage)}</span><strong>{a(result.vimshottari.current.mahadasha || "—")} → {a(result.vimshottari.current.antardasha || "—")} → {a(result.vimshottari.current.pratyantardasha || "—")}</strong><small>{reportUi("As of","হিসাবে",reportLanguage)} {dateLabel(result.vimshottari.current.as_of_utc,reportLanguage)} · {reportUi("Mahadasha ends","মহাদশা শেষ",reportLanguage)}: {dateLabel(result.vimshottari.current.mahadasha_end_utc || undefined,reportLanguage)}</small></div>
+            <div className="dasha-timeline">{result.vimshottari.mahadashas.map((d,i)=><button type="button" key={d.lord} className={`dasha-segment ${selectedDasha===i?"selected":""} ${result.vimshottari.current.mahadasha===d.lord?"running":""}`} style={{flexGrow:d.duration_years,flexBasis:0}} onClick={()=>{setSelectedDasha(i);setSelectedAntardasha(0);}}><b>{a(d.lord)}</b><small>{d.duration_years}y</small></button>)}</div>
             <div className="dasha-list">{result.vimshottari.mahadashas.map((d,i)=><button type="button" className={selectedDasha===i?"dasha selected":"dasha"} key={d.lord} onClick={()=>setSelectedDasha(i)}><span>{String(i+1).padStart(2,"0")}</span><b>{a(d.lord)}</b><small>{d.duration_years.toFixed(2)} {t("years")}</small><small>{dateLabel(d.start_date_utc,reportLanguage)} – {dateLabel(d.end_date_utc,reportLanguage)}</small></button>)}</div>
             {activeDasha && <div className="antardasha-panel"><div className="antardasha-title"><div><span className="section-kicker">{t("SUB-PERIODS")}</span><h4>{a(activeDasha.lord)} {t("Mahadasha")}</h4></div><span>{activeDasha.antardashas.length} {t("Antardashas")}</span></div>
-              <div className="antardasha-list">{activeDasha.antardashas.map((sub,i)=><div className="antardasha-row" key={`${activeDasha.lord}-${sub.lord}`}><span>{String(i+1).padStart(2,"0")}</span><b>{a(activeDasha.lord)} – {a(sub.lord)}</b><small>{sub.duration_years.toFixed(2)} {t("years")}</small><small>{dateLabel(sub.start_date_utc,reportLanguage)} – {dateLabel(sub.end_date_utc,reportLanguage)}</small></div>)}</div>
+              <div className="antardasha-list">{activeDasha.antardashas.map((sub,i)=><button type="button" className={`antardasha-row selectable ${selectedAntardasha===i?"active":""}`} key={`${activeDasha.lord}-${sub.lord}`} onClick={()=>setSelectedAntardasha(i)}><span>{String(i+1).padStart(2,"0")}</span><b>{a(activeDasha.lord)} – {a(sub.lord)}</b><small>{sub.duration_years.toFixed(3)} {t("years")}</small><small>{dateLabel(sub.start_date_utc,reportLanguage)} – {dateLabel(sub.end_date_utc,reportLanguage)}</small></button>)}</div>
+              {activeAntardasha && <div className="pratyantar-panel"><div className="section-kicker">{reportUi("PRATYANTARDASHA","প্রত্যন্তর দশা",reportLanguage)} · {a(activeAntardasha.lord)}</div>{activeAntardasha.pratyantardashas.map((p,i)=><div className="pratyantar-row" key={i}><b>{a(activeDasha.lord)} – {a(activeAntardasha.lord)} – {a(p.lord)}</b><small>{dateLabel(p.start_date_utc,reportLanguage)} – {dateLabel(p.end_date_utc,reportLanguage)}</small></div>)}</div>}
             </div>}
-            <p className="disclaimer">{reportLanguage === "bn" ? "মহাদশা ও অন্তর্দশার সময়কাল জ্যোতির্বৈজ্ঞানিক গণনার ভিত্তিতে নির্ধারিত; এখানে ব্যাখ্যামূলক ভবিষ্যদ্বাণী দেওয়া হয়নি।" : result.vimshottari.note}</p>
+            <div className="dasha-sandhi"><span className="section-kicker">{reportUi("DASHA SANDHI · MAHADASHA TRANSITIONS","দশা-সন্ধি · মহাদশা পরিবর্তন",reportLanguage)}</span>{result.vimshottari.dasha_sandhi.map((s,i)=><div key={i}><b>{a(s.from_lord)} → {a(s.to_lord)}</b><small>{dateLabel(s.transition_date_utc,reportLanguage)}</small></div>)}</div>
+            <p className="disclaimer">{reportUi("Periods use the configured Dasha-year length. Current periods are evaluated at report-generation time; astrological interpretations are not scientific predictions.","নির্বাচিত দশাবর্ষ অনুসারে সময়কাল গণনা করা হয়েছে। বর্তমান দশা প্রতিবেদন তৈরির সময় অনুযায়ী নির্ণীত; জ্যোতিষীয় ব্যাখ্যা বৈজ্ঞানিক ভবিষ্যদ্বাণী নয়।",reportLanguage)}</p>
           </div>
 
 
