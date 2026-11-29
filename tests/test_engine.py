@@ -60,7 +60,7 @@ def test_settings_validation():
 
 
 def test_ai_chart_context_excludes_personal_birth_details():
-    from backend.app.ai_interpretation import _chart_facts
+    from backend.app.ai_interpretation import _facts
 
     chart = {
         "birth": {"name": "Private Name", "birth_datetime": "1983-01-18T00:00:00+05:30", "latitude": 22.5, "longitude": 88.3},
@@ -70,7 +70,7 @@ def test_ai_chart_context_excludes_personal_birth_details():
         "charts": {"D1": {"placements": []}, "D9": {"placements": []}, "D10": {"placements": []}},
         "vimshottari": {"system": "Vimshottari", "mahadashas": []},
     }
-    facts = _chart_facts(chart)
+    facts = _facts(chart, "overview")
     serialized = str(facts)
     assert "Private Name" not in serialized
     assert "birth_datetime" not in serialized
@@ -82,4 +82,4 @@ def test_ai_chart_context_requires_core_facts():
     from backend.app.ai_interpretation import _chart_facts
 
     with pytest.raises(ValueError, match="essential"):
-        _chart_facts({"ascendant": {}, "planets": [], "houses": [], "charts": {}})
+        _facts({"ascendant": {}, "planets": [], "houses": [], "charts": {}}, "overview")
