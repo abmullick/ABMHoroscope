@@ -24,7 +24,30 @@ def sample_predictions():
             for key in TOPIC_KEYS
         ],
         "timing_outlook": [
-            {"period": f"Next {years}-year outlook", "interpretation": "Calculated period", "dates_basis": "Exact dates"}
+            {
+                "period": f"Next {years}-year outlook",
+                "interpretation": "Calculated period",
+                "dates_basis": "Exact dates",
+                "evidence": [{
+                    "mahadasha": "Jupiter", "antardasha": "Saturn",
+                    "start_date_utc": "2026-01-01T00:00:00Z",
+                    "end_date_utc": "2027-01-01T00:00:00Z",
+                    "connected_topics": ["career_growth"],
+                    "mahadasha_lord_profile": {
+                        "planet": "Jupiter", "available": True, "owned_houses": [9, 12],
+                        "functional_role": "trikona_lord", "placement_house": 4,
+                        "dignity": "ordinary", "direct_topic_connections": [],
+                        "natural_significator_for": ["education"],
+                    },
+                    "antardasha_lord_profile": {
+                        "planet": "Saturn", "available": True, "owned_houses": [10, 11],
+                        "functional_role": "mixed_or_kendra_lord", "placement_house": 6,
+                        "dignity": "ordinary",
+                        "direct_topic_connections": [{"topic": "career_growth", "connection": "house_lordship", "houses": [10, 11]}],
+                        "natural_significator_for": ["career_growth"],
+                    },
+                }],
+            }
             for years in (1, 3, 5, 10)
         ],
         "method_note": "Rule-based source",
@@ -64,3 +87,15 @@ def test_prediction_interpreter_rejects_unknown_assessment():
 def test_prediction_interpreter_does_not_accept_raw_chart_as_source():
     with pytest.raises(ValueError):
         _validate_predictions({"planets": [], "houses": []})
+
+
+def test_prediction_interpreter_rejects_horizon_without_natal_lord_profiles():
+    predictions = sample_predictions()
+    predictions["timing_outlook"][0]["evidence"] = [{
+        "mahadasha": "Jupiter", "antardasha": "Saturn",
+        "start_date_utc": "2026-01-01T00:00:00Z",
+        "end_date_utc": "2027-01-01T00:00:00Z",
+        "connected_topics": ["career_growth"],
+    }]
+    with pytest.raises(ValueError, match="natal dasha-lord evidence"):
+        _validate_predictions(predictions)
