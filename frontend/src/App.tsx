@@ -286,7 +286,7 @@ return <g key={cell.sign} className={`eastern-sign-cell ${asc?"is-ascendant":""}
 <text x="200" y="191" className="eastern-center-title" textAnchor="middle">{activeChart.name} · রাশিচক্র</text>
 <text x="200" y="211" className="eastern-center-subtitle" textAnchor="middle">Eastern Indian · Bengali Style</text>
 <text x="200" y="229" className="eastern-center-subtitle" textAnchor="middle">লগ্ন · {a(activeChart.ascendant_sign)}</text>
-</svg></div>>
+</svg></div>
 <div className="placements">{activeChart.placements.map(p=><div className="placement" key={p.planet}><b>{a(p.planet)}</b><span>{a(p.sign)}</span><small>House {p.house}</small></div>)}</div></>}
           </div>
 
