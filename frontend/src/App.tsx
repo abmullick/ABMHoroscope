@@ -416,9 +416,6 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
               <section className="report-section"><h4>{reportUi("07 · Planet-by-planet interpretation","০৭ · প্রতিটি গ্রহের বিশ্লেষণ",reportLanguage)}</h4>
                 {aiReport.interpretation.planetary_analysis.map((item,index)=><article className="report-entry" key={index}><h5>{a(item.planet)} · {item.placement}</h5><p>{item.interpretation}</p></article>)}
               </section>
-              <section className="report-section"><h4>{reportUi("08 · Detailed analysis of all 12 houses","০৮ · বারোটি ভাবের বিস্তারিত বিশ্লেষণ",reportLanguage)}</h4>
-                {aiReport.interpretation.house_analysis.map((item,index)=><article className="report-entry" key={index}><h5>{item.house} · {item.signification}</h5><p>{item.interpretation}</p><small>{reportUi("Chart basis:","জন্মছকের ভিত্তি:",reportLanguage)} {item.chart_basis}</small></article>)}
-              </section>
               <section className="report-section"><h4>{reportUi("09 · Major areas of life","০৯ · জীবনের গুরুত্বপূর্ণ ক্ষেত্র",reportLanguage)}</h4>
                 {aiReport.interpretation.life_areas.map((item,index)=><article className="report-entry" key={index}><h5>{item.area}</h5><p>{item.interpretation}</p><small>{reportUi("Chart basis:","জন্মছকের ভিত্তি:",reportLanguage)} {item.chart_basis}</small></article>)}
               </section>
@@ -430,6 +427,9 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
               <section className="report-section"><h4>{reportUi("13 · Overall synthesis","১৩ · সামগ্রিক মূল্যায়ন",reportLanguage)}</h4><p>{aiReport.interpretation.overall_synthesis}</p></section>
               <section className="report-section"><h4>{reportUi("14 · Practical guidance","১৪ · বাস্তবসম্মত পরামর্শ",reportLanguage)}</h4><ul>{aiReport.interpretation.practical_guidance.map((item,index)=><li key={index}>{item}</li>)}</ul></section>
               <section className="report-section"><h4>{reportUi("15 · Scope and limitations","১৫ · বিশ্লেষণের পরিধি ও সীমাবদ্ধতা",reportLanguage)}</h4><p>{aiReport.interpretation.limitations}</p></section>
+              <section className="report-section"><h4>{reportUi("15 · Detailed analysis of all 12 houses","১৫ · বারোটি ভাবের বিস্তারিত বিশ্লেষণ",reportLanguage)}</h4>
+                {aiReport.interpretation.house_analysis.map((item,index)=><article className="report-entry" key={index}><h5>{item.house} · {item.signification}</h5><p>{item.interpretation}</p><small>{reportUi("Chart basis:","জন্মছকের ভিত্তি:",reportLanguage)} {item.chart_basis}</small></article>)}
+              </section>
               <div className="ai-disclaimer">{aiReport.disclaimer}</div>
             </div>}
           </div>
