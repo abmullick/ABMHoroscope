@@ -149,6 +149,8 @@ const remedyText=(value:string|undefined,l:ReportLanguage)=>{
  "Do not strengthen this planet with a gemstone solely because it occupies this house.":"শুধু এই ভাবে অবস্থান করছে বলে রত্ন ধারণের মাধ্যমে গ্রহটিকে শক্তিশালী করার চেষ্টা করবেন না।"
  };
  if(exact[out])out=exact[out];
+ const mantraNames:Record<string,string>={Sun:"ওঁ সূর্যায় নমঃ",Moon:"ওঁ সোমায় নমঃ",Mars:"ওঁ অঙ্গারকায় নমঃ",Mercury:"ওঁ বুধায় নমঃ",Jupiter:"ওঁ বৃহস্পতয়ে নমঃ",Venus:"ওঁ শুক্রায় নমঃ",Saturn:"ওঁ শনৈশ্চরায় নমঃ",Rahu:"ওঁ রাহবে নমঃ",Ketu:"ওঁ কেতবে নমঃ"};
+ if(/^Om (Sun|Moon|Mars|Mercury|Jupiter|Venus|Saturn|Rahu|Ketu) Namah$/.test(out))out=mantraNames[out.split(" ")[1]];
  const gemstone=out.match(/^(.+?) \\(traditional association only; not a prescription to wear\\)$/);
  if(gemstone)out=gemstone[1]+" (প্রচলিত ঐতিহ্যগত সংযোগ; ধারণের নির্দেশ নয়)";
  const root=out.match(/^(.+?) \\(([A-Z][A-Za-z]+ [a-z]+); traditional association only\\)$/);
@@ -156,11 +158,7 @@ const remedyText=(value:string|undefined,l:ReportLanguage)=>{
  for(const [en,bn] of Object.entries(ASTRO_BN))out=out.replace(new RegExp("\\b"+en+"\\b","g"),bn);
  for(const [en,bn] of Object.entries(REMEDY_BN))if(out.includes(en))out=out.replaceAll(en,bn);
  out=out
-  .replace(/^Om (Sun|Moon|Mars|Mercury|Jupiter|Venus|Saturn|Rahu|Ketu) Namah$/,(_m,p)=>({
-   Sun:"ওঁ সূর্যায় নমঃ",Moon:"ওঁ সোমায় নমঃ",Mars:"ওঁ অঙ্গারকায় নমঃ",
-   Mercury:"ওঁ বুধায় নমঃ",Jupiter:"ওঁ বৃহস্পতয়ে নমঃ",Venus:"ওঁ শুক্রায় নমঃ",
-   Saturn:"ওঁ শনৈশ্চরায় নমঃ",Rahu:"ওঁ রাহবে নমঃ",Ketu:"ওঁ কেতবে নমঃ"
-  } as Record<string,string>)[p]||"")
+
   .replace(/Mahadasha focus:/g,"মহাদশার প্রেক্ষিত:")
   .replace(/Antardasha focus:/g,"অন্তর্দশার প্রেক্ষিত:")
   .replace(/sign ([A-Za-z]+)/g,(_m,p)=>"রাশি "+sign(p))
@@ -422,13 +420,13 @@ export default function App() {
     const matchesSearch=!dashaSearch.trim()||period.lord.toLowerCase().includes(dashaSearch.trim().toLowerCase())||period.antardashas.some(x=>x.lord.toLowerCase().includes(dashaSearch.trim().toLowerCase()));
     return matchesFilter&&matchesSearch;
   }) : [];
-  const exactUtc=(value:string)=>new Date(value).toLocaleString(reportLanguage==="bn"?"bn-BD":"en-GB",{timeZone:"UTC",year:"numeric",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false})+(reportLanguage==="bn"?" ইউটিসি":" UTC");
+  const exactUtc=(value:string)=>{const en=new Date(value).toLocaleString("en-GB",{timeZone:"UTC",year:"numeric",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false})+" UTC";const bn=new Date(value).toLocaleString("bn-BD",{timeZone:"UTC",year:"numeric",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false})+" ইউটিসি";return reportLanguage==="bn"?bn:reportLanguage==="both"?en+" / "+bn:en;};
   const northCells = [{house:1,points:"200,0 300,100 200,200 100,100",x:200,y:72},{house:2,points:"0,0 100,100 200,0",x:100,y:28},{house:3,points:"0,0 0,200 100,100",x:28,y:100},{house:4,points:"0,200 100,100 200,200 100,300",x:100,y:200},{house:5,points:"0,200 0,400 100,300",x:28,y:300},{house:6,points:"0,400 100,300 200,400",x:100,y:372},{house:7,points:"100,300 200,200 300,300 200,400",x:200,y:328},{house:8,points:"200,400 300,300 400,400",x:300,y:372},{house:9,points:"300,300 400,200 400,400",x:372,y:300},{house:10,points:"200,200 300,100 400,200 300,300",x:300,y:200},{house:11,points:"300,100 400,0 400,200",x:372,y:100},{house:12,points:"200,0 300,100 400,0",x:300,y:28}];
 
   return <main className="shell">
     <header className="topbar">
       <a className="brand" href="#"><span className="brand-mark">ॐ</span><span>ABM <b>HOROSCOPE</b><small>{t("VEDIC ASTROLOGY")}</small></span></a>
-      <div className="report-language"><label htmlFor="report-language">{t("REPORT LANGUAGE / প্রতিবেদনের ভাষা")}</label><select id="report-language" value={reportLanguage} onChange={e=>setReportLanguage(e.target.value as ReportLanguage)}><option value="en">English</option><option value="bn">বাংলা</option><option value="both">বাংলা ও ইংরেজি</option></select></div><div className="top-status"><span className={`status-dot ${apiStatus}`}/><span>{t(apiStatus === "online" ? "CALCULATION ENGINE ONLINE" : apiStatus === "checking" ? "CONNECTING TO ENGINE" : "ENGINE UNAVAILABLE")}</span></div>
+      <div className="report-language"><label htmlFor="report-language">{t("REPORT LANGUAGE / প্রতিবেদনের ভাষা")}</label><select id="report-language" value={reportLanguage} onChange={e=>{const next=e.target.value as ReportLanguage;setReportLanguage(next);if(aiReport&&aiReport.language!==next){setAiReport(null);setAiStage(0);setAiError("");}}}><option value="en">ইংরেজি</option><option value="bn">বাংলা</option><option value="both">বাংলা ও ইংরেজি</option></select></div><div className="top-status"><span className={`status-dot ${apiStatus}`}/><span>{t(apiStatus === "online" ? "CALCULATION ENGINE ONLINE" : apiStatus === "checking" ? "CONNECTING TO ENGINE" : "ENGINE UNAVAILABLE")}</span></div>
     </header>
 
     <section className="hero">
