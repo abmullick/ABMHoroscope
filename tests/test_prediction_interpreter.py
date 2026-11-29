@@ -4,19 +4,24 @@ import pytest
 
 from backend.app.prediction_interpreter import _validate_predictions
 
+TOPIC_KEYS = [
+    "education", "career_growth", "business", "foreign_travel", "investment",
+    "property", "relationships", "family", "competition", "inheritance", "spirituality",
+]
+
 
 def sample_predictions():
     return {
         "life_areas": [
             {
-                "key": f"topic_{index}",
-                "area": f"Topic {index}",
+                "key": key,
+                "area": key.replace("_", " ").title(),
                 "interpretation": "Deterministic result",
                 "chart_basis": "Calculated basis",
                 "assessment": "mixed",
                 "dasha_windows": [],
             }
-            for index in range(11)
+            for key in TOPIC_KEYS
         ],
         "timing_outlook": [
             {"period": f"Next {years}-year outlook", "interpretation": "Calculated period", "dates_basis": "Exact dates"}
@@ -38,6 +43,13 @@ def test_prediction_interpreter_accepts_exact_engine_output_without_rewriting():
 def test_prediction_interpreter_rejects_incomplete_engine_output(field):
     predictions = sample_predictions()
     predictions[field] = predictions[field][:-1]
+    with pytest.raises(ValueError):
+        _validate_predictions(predictions)
+
+
+def test_prediction_interpreter_rejects_duplicate_or_unknown_topic_keys():
+    predictions = sample_predictions()
+    predictions["life_areas"][-1]["key"] = predictions["life_areas"][0]["key"]
     with pytest.raises(ValueError):
         _validate_predictions(predictions)
 
