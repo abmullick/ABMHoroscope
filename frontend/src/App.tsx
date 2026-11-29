@@ -542,7 +542,7 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
             <h3>{reportUi("Detailed topic-wise predictions","বিষয়ভিত্তিক বিস্তারিত ভবিষ্যৎ বিশ্লেষণ",reportLanguage)}</h3>
             <p className="prediction-section-intro">{reportUi("Calculated directly from your birth chart and Vimshottari periods. Available immediately; no AI request or waiting is involved.","জন্মছক ও বিংশোত্তরী দশার গণনা থেকে সরাসরি তৈরি। সঙ্গে সঙ্গেই পাওয়া যায়; AI অনুরোধ বা অপেক্ষার প্রয়োজন নেই।",reportLanguage)}</p>
             <div className="prediction-topic-grid">
-              {result.predictions.life_areas.map((item,index)=>{
+              {(result.predictions?.life_areas ?? []).map((item,index)=>{
                 const assessment=item.assessment==="supportive"?"supportive":item.assessment==="requires_attention"?"attention":"mixed";
                 const assessmentLabel=assessment==="supportive"?reportUi("Supportive indications","অনুকূল নির্দেশক",reportLanguage):assessment==="attention"?reportUi("Needs attention","সতর্কতা প্রয়োজন",reportLanguage):reportUi("Mixed indications","মিশ্র নির্দেশক",reportLanguage);
                 return <details className="prediction-topic-card" key={item.key||index}>
@@ -591,7 +591,7 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
               </section>
               <section className="report-section">
                 <h4>{reportUi("1, 3, 5 and 10-year timeline","১, ৩, ৫ ও ১০ বছরের সময়রেখা",reportLanguage)}</h4>
-                {result.predictions.timing_outlook.map((item,index)=>{
+                {(result.predictions?.timing_outlook ?? []).map((item,index)=>{
                   const explanation=aiReport.horizon_interpretations.find(entry=>entry.period===item.period)?.interpretation;
                   return <article className="report-entry" key={item.period}>
                     <h5>{item.period}</h5>
