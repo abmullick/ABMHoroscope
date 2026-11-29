@@ -53,6 +53,7 @@ class Horoscope:
     ascendant: dict[str, Any]
     planets: list[dict[str, Any]]
     houses: list[dict[str, Any]]
+    bhava_chalit: dict[str, Any]
     nakshatra: dict[str, Any]
     panchanga: dict[str, Any]
     bengali_calendar: dict[str, Any]
