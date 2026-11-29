@@ -244,9 +244,10 @@ class JyotishCalculator:
         elif debilitated.get(seventh_lord) == lord["sign_index"]:
             score -= 12
             evidence.append({"factor": "Seventh lord debilitated", "effect": "challenging", "detail": seventh_lord})
-        if lord["house"] in {1, 4, 5, 7, 9, 10}:
+        lord_house = ((lord["sign_index"] - asc_sign) % 12) + 1
+        if lord_house in {1, 4, 5, 7, 9, 10}:
             score += 7
-            evidence.append({"factor": "Seventh lord in a kendra/trikona", "effect": "supportive", "detail": f'House {lord["house"]}'})
+            evidence.append({"factor": "Seventh lord in a kendra/trikona", "effect": "supportive", "detail": f"House {lord_house}"})
         for p in occupants:
             if p["name"] in {"Jupiter", "Venus", "Mercury", "Moon"}:
                 score += 7
@@ -314,10 +315,9 @@ class JyotishCalculator:
             "seventh_house": {"sign_index": seventh_sign, "lord": seventh_lord,
                               "occupants": [p["name"] for p in occupants]},
             "seventh_lord": {"planet": seventh_lord, "sign": lord["sign"],
-                             "house": lord["house"], "degree_in_sign": lord["degree_in_sign"]},
-            "venus": {"sign": venus["sign"], "house": venus["house"]},
-            "navamsa": {"seventh_sign": navamsa["placements"][0]["sign"] if False else
-                        next((s for s in ("Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces") if False), None),
+                             "house": lord_house, "degree_in_sign": lord["degree_in_sign"]},
+            "venus": {"sign": venus["sign"], "house": ((venus["sign_index"] - asc_sign) % 12) + 1},
+            "navamsa": {"seventh_sign": ("Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces")[d9_seventh_sign],
                         "seventh_lord": d9_lord, "seventh_lord_house": d9_lord_placement["house"],
                         "seventh_house_occupants": [p["planet"] for p in d9_occupants]},
             "evidence": evidence,
