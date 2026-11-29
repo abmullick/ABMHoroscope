@@ -149,12 +149,32 @@ const remedyText=(value:string|undefined,l:ReportLanguage)=>{
  "Do not strengthen this planet with a gemstone solely because it occupies this house.":"শুধু এই ভাবে অবস্থান করছে বলে রত্ন ধারণের মাধ্যমে গ্রহটিকে শক্তিশালী করার চেষ্টা করবেন না।"
  };
  if(exact[out])out=exact[out];
- const mantraNames:Record<string,string>={Sun:"ওঁ সূর্যায় নমঃ",Moon:"ওঁ সোমায় নমঃ",Mars:"ওঁ অঙ্গারকায় নমঃ",Mercury:"ওঁ বুধায় নমঃ",Jupiter:"ওঁ বৃহস্পতয়ে নমঃ",Venus:"ওঁ শুক্রায় নমঃ",Saturn:"ওঁ শনৈশ্চরায় নমঃ",Rahu:"ওঁ রাহবে নমঃ",Ketu:"ওঁ কেতবে নমঃ"};
- if(/^Om (Sun|Moon|Mars|Mercury|Jupiter|Venus|Saturn|Rahu|Ketu) Namah$/.test(out))out=mantraNames[out.split(" ")[1]];
+ const mantraNames:Record<string,string>={
+  Sun:"ওঁ সূর্যায় নমঃ",Moon:"ওঁ সোমায় নমঃ",Mars:"ওঁ অঙ্গারকায় নমঃ",
+  Mercury:"ওঁ বুধায় নমঃ",Jupiter:"ওঁ বৃহস্পতয়ে নমঃ",Venus:"ওঁ শুক্রায় নমঃ",
+  Saturn:"ওঁ শনৈশ্চরায় নমঃ",Rahu:"ওঁ রাহবে নমঃ",Ketu:"ওঁ কেতবে নমঃ",
+  "सूर्य":"ওঁ সূর্যায় নমঃ","चंद्र":"ওঁ সোমায় নমঃ","चन्द्र":"ওঁ সোমায় নমঃ",
+  "मंगल":"ওঁ অঙ্গারকায় নমঃ","बुध":"ওঁ বুধায় নমঃ","गुरु":"ওঁ বৃহস্পতয়ে নমঃ",
+  "बृहस्पति":"ওঁ বৃহস্পতয়ে নমঃ","शुक्र":"ওঁ শুক্রায় নমঃ","शनि":"ওঁ শনৈশ্চরায় নমঃ",
+  "राहु":"ওঁ রাহবে নমঃ","केतु":"ওঁ কেতবে নমঃ",
+  "সূর্য":"ওঁ সূর্যায় নমঃ","চন্দ্র":"ওঁ সোমায় নমঃ","মঙ্গল":"ওঁ অঙ্গারকায় নমঃ",
+  "বুধ":"ওঁ বুধায় নমঃ","বৃহস্পতি":"ওঁ বৃহস্পতয়ে নমঃ","শুক্র":"ওঁ শুক্রায় নমঃ",
+  "শনি":"ওঁ শনৈশ্চরায় নমঃ","রাহু":"ওঁ রাহবে নমঃ","কেতু":"ওঁ কেতবে নমঃ"
+ };
+ const mantra=out.match(/^Om\\s+(.+?)\\s+Namah(?:\\s*\\((.*?)\\))?$/i);
+ if(mantra){
+  const invocation=mantraNames[mantra[1]]||("ওঁ "+mantra[1]+" নমঃ");
+  const note=mantra[2];
+  const noteBn=note==="optional traditional nama-mantra; pronunciation and lineage practice may vary"
+   ?"ঐচ্ছিক প্রচলিত নামমন্ত্র; উচ্চারণ ও পরম্পরাভেদে পদ্ধতি ভিন্ন হতে পারে"
+   :note==="optional traditional nama-mantra"?"ঐচ্ছিক প্রচলিত নামমন্ত্র"
+   :note?note.replace(/optional/g,"ঐচ্ছিক").replace(/traditional/g,"প্রচলিত").replace(/pronunciation/g,"উচ্চারণ").replace(/lineage/g,"পরম্পরা").replace(/practice/g,"পদ্ধতি").replace(/may vary/g,"ভিন্ন হতে পারে"): "";
+  out=invocation+(noteBn?" ("+noteBn+")":"");
+ }
  const gemstone=out.match(/^(.+?) \\(traditional association only; not a prescription to wear\\)$/);
- if(gemstone)out=gemstone[1]+" (প্রচলিত ঐতিহ্যগত সংযোগ; ধারণের নির্দেশ নয়)";
- const root=out.match(/^(.+?) \\(([A-Z][A-Za-z]+ [a-z]+); traditional association only\\)$/);
- if(root)out=root[1]+" (বৈজ্ঞানিক নাম: "+root[2]+"; প্রচলিত ঐতিহ্যগত সংযোগ)";
+ if(gemstone)out=gemstone[1]+" (কেবল প্রচলিত ঐতিহ্যগত সংযোগ; ধারণের নির্দেশ নয়)";
+ const root=out.match(/^(.+?) \\(([A-Z][A-Za-z]+(?: [a-z]+)+); traditional association only\\)$/);
+ if(root)out=root[1]+" (বৈজ্ঞানিক নাম: "+root[2]+"; কেবল প্রচলিত ঐতিহ্যগত সংযোগ)";
  for(const [en,bn] of Object.entries(ASTRO_BN))out=out.replace(new RegExp("\\b"+en+"\\b","g"),bn);
  for(const [en,bn] of Object.entries(REMEDY_BN))if(out.includes(en))out=out.replaceAll(en,bn);
  out=out
