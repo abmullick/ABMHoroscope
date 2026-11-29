@@ -5,9 +5,16 @@ from typing import Any
 from groq import Groq, APIStatusError, APIConnectionError, RateLimitError
 logger=logging.getLogger("abm_horoscope.ai")
 DEFAULT_MODEL="openai/gpt-oss-120b"
+DEFAULT_FALLBACK_MODEL="openai/gpt-oss-20b"
 STAGES=("overview","nakshatra","personality","planets_1","planets_2","planets_3","houses_1","houses_2","houses_3","houses_4","life_areas_1","life_areas_2","dasha","synthesis")
-TOKENS={s:950 for s in STAGES}
-TOKENS["dasha"]=1200
+# Budgets include reasoning and visible JSON tokens. The former 950-token
+# ceiling was too small for GPT-OSS to finish even compact JSON responses.
+TOKENS={
+    "overview":2400, "nakshatra":1800, "personality":2800,
+    "planets_1":1800, "planets_2":1800, "planets_3":1800,
+    "houses_1":2200, "houses_2":2200, "houses_3":2200, "houses_4":2200,
+    "life_areas_1":2400, "life_areas_2":2400, "dasha":2800, "synthesis":2200,
+}
 class AIProviderError(RuntimeError):
     def __init__(self,code:str): super().__init__(code); self.code=code
 def _lang(language:str)->str:
@@ -70,14 +77,40 @@ def generate_report_stage(chart:dict[str,Any],stage:str,language:str="en",focus:
     model=os.getenv("GROQ_MODEL",DEFAULT_MODEL).strip() or DEFAULT_MODEL
     user={"language_instruction":_lang(language),"focus":focus,"question":question[:800],"stage":stage,"calculated_facts":_facts(chart,stage)}
     client=Groq(api_key=key,timeout=120.0,max_retries=1)
+    messages=[
+        {"role":"system","content":_prompt(stage)+" "+_lang(language)+" Keep every requested field concise but complete. Do not add keys."},
+        {"role":"user","content":json.dumps(user,ensure_ascii=False,separators=(",",":"))},
+    ]
     try:
-        completion=client.chat.completions.create(model=model,messages=[{"role":"system","content":_prompt(stage)+" "+_lang(language)},{"role":"user","content":json.dumps(user,ensure_ascii=False,separators=(",",":"))}],response_format={"type":"json_object"},max_completion_tokens=TOKENS[stage],temperature=0.2)
-        choice=completion.choices[0]; content=choice.message.content or ""
-        if not content.strip(): raise AIProviderError("empty_provider_response")
-        if choice.finish_reason=="length": raise AIProviderError("stage_truncated")
+        try:
+            completion=client.chat.completions.create(
+                model=model,messages=messages,response_format={"type":"json_object"},
+                max_completion_tokens=TOKENS[stage],reasoning_effort="low",temperature=0.2,
+            )
+        except APIStatusError as exc:
+            body=str(getattr(exc,"message","") or exc)
+            if getattr(exc,"status_code",None)!=400 or not any(
+                marker in body.lower() for marker in ("json_validate_failed","max completion tokens","failed to generate json")
+            ):
+                raise
+            logger.warning("JSON/token validation retry stage=%s model=%s budget=%s",stage,model,TOKENS[stage])
+            retry_messages=[
+                {"role":"system","content":_prompt(stage)+" "+_lang(language)+" Output compact valid JSON only. Keep each interpretation to 2-4 concise sentences, use short strings, include every required key and array item, and do not add keys."},
+                {"role":"user","content":json.dumps(user,ensure_ascii=False,separators=(",",":"))},
+            ]
+            completion=client.chat.completions.create(
+                model=model,messages=retry_messages,response_format={"type":"json_object"},
+                max_completion_tokens=min(TOKENS[stage]*2,5200),reasoning_effort="low",temperature=0.1,
+            )
+        choice=completion.choices[0]
+        content=choice.message.content or ""
+        if not content.strip() or choice.finish_reason=="length":
+            raise AIProviderError("stage_truncated")
         data=json.loads(content)
-        if not isinstance(data,dict): raise AIProviderError("invalid_model_schema")
+        if not isinstance(data,dict):
+            raise AIProviderError("invalid_model_schema")
         return {"stage":stage,"data":data,"provider":"Groq","model":model}
+
     except RateLimitError as exc:
         logger.warning("Groq rate limit in %s",stage); raise AIProviderError("provider_rate_limited") from exc
     except APIStatusError as exc:
