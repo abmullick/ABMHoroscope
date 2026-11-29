@@ -275,8 +275,8 @@ export default function App() {
 
   async function generateAIInterpretation() {
     if (!result) return;
-    const stages = ["overview","nakshatra","personality","planets_1","planets_2","planets_3","life_areas_1","life_areas_2","dasha","synthesis","houses_1","houses_2","houses_3","houses_4";
-    const names = ["Executive summary","Birth Nakshatra","Personality","Planets 1–3","Planets 4–6","Planets 7–9","Career, finances and education","Relationships, wellbeing and spirituality","Vimshottari Dasha","Final synthesis","Houses 1–3","Houses 4–6","Houses 7–9","Houses 10–12";
+    const stages = ["overview","nakshatra","personality","planets_1","planets_2","planets_3","life_areas_1","life_areas_2","dasha","synthesis","houses_1","houses_2","houses_3","houses_4"];
+    const names = ["Executive summary","Birth Nakshatra","Personality","Planets 1–3","Planets 4–6","Planets 7–9","Career, finances and education","Relationships, wellbeing and spirituality","Vimshottari Dasha","Final synthesis","Houses 1–3","Houses 4–6","Houses 7–9","Houses 10–12"];
     const cooldown = 65;
     const apiBase = API.endsWith("/") ? API.slice(0,-1) : API;
     setAiBusy(true); setAiError("");
