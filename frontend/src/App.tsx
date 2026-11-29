@@ -50,8 +50,8 @@ const T=(v:string,l:ReportLanguage)=>l==='en'?v:l==='bn'?(REPORT_BN[v]||ASTRO_BN
 const A=(v:string,l:ReportLanguage)=>l==='en'?v:l==='bn'?(ASTRO_BN[v]||REPORT_BN[v]||v):(ASTRO_BN[v]?v+' / '+ASTRO_BN[v]:v);
 
 
-const dateLabel = (value?: string) => value
-  ? new Date(value).toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" })
+const dateLabel = (value?: string, language: ReportLanguage = "en") => value
+  ? new Date(value).toLocaleDateString(language === "bn" ? "bn-BD" : "en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" })
   : "—";
 
 export default function App() {
