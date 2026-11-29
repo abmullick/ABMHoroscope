@@ -70,6 +70,26 @@ def test_phase_two_chart_shape_and_dasha_balance():
     assert remaining_days == pytest.approx(expected_days, abs=1e-5)
 
 
+
+def test_rule_based_remedies_are_deterministic_and_do_not_invent_gemstones_or_roots():
+    birth = BirthDetails(
+        name="Test",
+        birth_datetime=datetime.fromisoformat("2000-01-01T12:00:00+05:30"),
+        latitude=22.5726,
+        longitude=88.3639,
+        place_name="Kolkata, India",
+    )
+    calculator = JyotishCalculator(AstrologySettings())
+    first = calculator.generate_horoscope(birth).to_dict()["remedies"]
+    second = calculator.generate_horoscope(birth).to_dict()["remedies"]
+    assert first == second
+    assert first["method"] == "deterministic_rules_v1"
+    assert all(item["gemstone"] is None and item["plant_root"] is None
+               for item in first["remedies"])
+    assert [item["priority"] for item in first["remedies"]] == list(
+        range(1, len(first["remedies"]) + 1)
+    )
+
 def test_varga_mapping_returns_valid_signs():
     for division in (1, 2, 3, 4, 7, 9, 10, 12, 16, 20, 24, 27):
         for sign in range(12):
