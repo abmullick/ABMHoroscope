@@ -372,7 +372,8 @@ class JyotishCalculator:
             jd, birth.latitude, birth.longitude, birth.birth_datetime.tzinfo
         ))
         dasha = self._vimshottari(longitudes["Moon"], jd)
-        marriage = self._marriage_analysis(planet_rows, asc_sign, charts["D9"], dasha)\n        remedies = _rule_based_remedies(asc_sign, planet_rows, bhava_chalit, dasha)
+        marriage = self._marriage_analysis(planet_rows, asc_sign, charts["D9"], dasha)
+        remedies = _rule_based_remedies(asc_sign, planet_rows, bhava_chalit, dasha)
 
         return Horoscope(
             birth={"name": birth.name, "birth_datetime": birth.birth_datetime.isoformat(),
