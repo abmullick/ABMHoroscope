@@ -91,14 +91,14 @@ const REMEDY_BN: Record<string,string> = {
 "Ruby":"চুনি","Natural pearl":"মুক্তা","Red coral":"প্রবাল","Emerald":"পান্না","Yellow sapphire":"পোখরাজ","Diamond":"হীরা","Blue sapphire":"নীলম","Hessonite garnet":"গোমেদ","Cat's eye chrysoberyl":"বৈদূর্য / লহসুনিয়া",
 "traditional association only":"কেবল প্রচলিত ঐতিহ্যগত সংযোগ","not a prescription to wear":"ধারণের নির্দেশ নয়",
 "Aegle marmelos":"Aegle marmelos","Manilkara hexandra":"Manilkara hexandra","Hemidesmus indicus":"Hemidesmus indicus","Argyreia speciosa":"Argyreia speciosa","Curcuma longa":"Curcuma longa","Chrysopogon zizanioides":"Chrysopogon zizanioides","Prosopis cineraria":"Prosopis cineraria","Cynodon dactylon":"Cynodon dactylon","Desmostachya bipinnata":"Desmostachya bipinnata",
-"Do not wear this gemstone solely because its planet rules the current period.":"শুধু চলমান দশার অধিপতি বলে এই রত্ন ধারণ করবেন না।",
+"শুধু চলমান দশার অধিপতি বলে এই রত্ন ধারণ করবেন না।":"শুধু চলমান দশার অধিপতি বলে এই রত্ন ধারণ করবেন না।",
 "House occupancy alone is not proof of affliction.":"শুধু ভাবে অবস্থান করলেই গ্রহদোষ প্রমাণিত হয় না।",
 "This is timing context, not an affliction.":"এটি সময়কাল নির্দেশ করে, কোনো গ্রহদোষ নয়।",
 "Jyotish remedies are cultural beliefs":"জ্যোতিষীয় প্রতিকার সাংস্কৃতিক বিশ্বাস",
 "Current Vimshottari Mahadasha:":"চলমান বিংশোত্তরী মহাদশা:","Current Vimshottari Antardasha:":"চলমান বিংশোত্তরী অন্তর্দশা:",
-"Mahadasha focus:":"মহাদশার প্রেক্ষিত:","Antardasha focus:":"অন্তর্দশার প্রেক্ষিত:","Mahadasha":"মহাদশা","Antardasha":"অন্তর্দশা",
-"Review the ":"পর্যালোচনা করুন: ","before considering any strengthening remedy":"কোনো গ্রহকে শক্তিশালী করার প্রতিকার বিবেচনার আগে",
-"Use this period for measured, practical decisions.":"এই সময়ে সংযত ও বাস্তবসম্মত সিদ্ধান্ত নিন।",
+"মহাদশার প্রেক্ষিত:":"মহাদশার প্রেক্ষিত:","অন্তর্দশার প্রেক্ষিত:":"অন্তর্দশার প্রেক্ষিত:","Mahadasha":"মহাদশা","Antardasha":"অন্তর্দশা",
+"Review the ":"পর্যালোচনা করুন: ","কোনো গ্রহকে শক্তিশালী করার প্রতিকার বিবেচনার আগে":"কোনো গ্রহকে শক্তিশালী করার প্রতিকার বিবেচনার আগে",
+"এই সময়ে সংযত ও বাস্তবসম্মত সিদ্ধান্ত নিন।":"এই সময়ে সংযত ও বাস্তবসম্মত সিদ্ধান্ত নিন।",
 "A brief daily reflection and one constructive action; no gemstone or root is required.":"প্রতিদিন অল্প সময় আত্মসমীক্ষা ও একটি গঠনমূলক কাজ; কোনো রত্ন বা মূল ধারণ আবশ্যক নয়।",
 "qualified practitioner":"যোগ্য জ্যোতিষ-পরামর্শদাতা"
 };
