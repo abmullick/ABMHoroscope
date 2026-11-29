@@ -28,9 +28,16 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-origins = [value.strip() for value in os.getenv(
+configured_origins = [value.strip() for value in os.getenv(
     "CORS_ORIGINS", "https://abm-horoscope-frontend.onrender.com,http://localhost:5173"
 ).split(",") if value.strip()]
+# The production frontend is also served from this custom Render domain.
+# Keep it allowed even when CORS_ORIGINS is set to a narrower legacy list.
+origins = list(dict.fromkeys(configured_origins + [
+    "https://abmhoroscope.onrender.com",
+    "https://abm-horoscope-frontend.onrender.com",
+    "http://localhost:5173",
+]))
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
