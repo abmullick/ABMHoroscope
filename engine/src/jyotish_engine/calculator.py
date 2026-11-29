@@ -166,6 +166,7 @@ class JyotishCalculator:
                   for division in VARGAS}
         moon_nak = _nakshatra(longitudes["Moon"])
         dasha = self._vimshottari(longitudes["Moon"], jd)
+        marriage = self._marriage_analysis(planet_rows, asc_sign, charts["D9"], dasha)
 
         return Horoscope(
             birth={"name": birth.name, "birth_datetime": birth.birth_datetime.isoformat(),
@@ -180,7 +181,7 @@ class JyotishCalculator:
                        "sign": SIGNS[asc_sign], "degree_in_sign": round(asc_degree, 8),
                        "nakshatra": _nakshatra(asc_longitude)},
             planets=planet_rows, houses=houses, nakshatra=moon_nak,
-            charts=charts, vimshottari=dasha,
+            charts=charts, vimshottari=dasha, marriage_analysis=marriage,
         )
 
     @staticmethod
@@ -197,6 +198,133 @@ class JyotishCalculator:
         return {"name": f"D{division}", "division": division,
                 "ascendant_sign_index": asc_sign, "ascendant_sign": SIGNS[asc_sign],
                 "placements": placements}
+
+
+    @staticmethod
+    def _marriage_analysis(planets: list[dict[str, Any]], asc_sign: int,
+                           navamsa: dict[str, Any], dasha: dict[str, Any]) -> dict[str, Any]:
+        """Rule-based marriage indicators; descriptive tradition, not certainty."""
+        sign_lords = {
+            0: "Mars", 1: "Venus", 2: "Mercury", 3: "Moon",
+            4: "Sun", 5: "Mercury", 6: "Venus", 7: "Mars",
+            8: "Jupiter", 9: "Saturn", 10: "Saturn", 11: "Jupiter",
+        }
+        own_signs = {
+            "Sun": {4}, "Moon": {3}, "Mars": {0, 7},
+            "Mercury": {2, 5}, "Jupiter": {8, 11},
+            "Venus": {1, 6}, "Saturn": {9, 10},
+        }
+        exalted = {"Sun": 0, "Moon": 1, "Mars": 9, "Mercury": 5,
+                   "Jupiter": 3, "Venus": 11, "Saturn": 6}
+        debilitated = {"Sun": 6, "Moon": 7, "Mars": 3, "Mercury": 11,
+                       "Jupiter": 9, "Venus": 5, "Saturn": 0}
+        by_name = {p["name"]: p for p in planets}
+        seventh_sign = (asc_sign + 6) % 12
+        seventh_lord = sign_lords[seventh_sign]
+        lord = by_name[seventh_lord]
+        occupants = [p for p in planets if p["sign_index"] == seventh_sign]
+        aspects: list[dict[str, str]] = []
+        aspect_houses = {
+            "Mars": {4, 7, 8}, "Jupiter": {5, 7, 9},
+            "Saturn": {3, 7, 10},
+        }
+        for planet in planets:
+            distance = ((seventh_sign - planet["sign_index"]) % 12) + 1
+            houses_aspected = aspect_houses.get(planet["name"], {7})
+            if distance in houses_aspected:
+                aspects.append({"planet": planet["name"], "kind": "aspect"})
+        score = 50
+        evidence: list[dict[str, str]] = []
+        if lord["sign_index"] in own_signs.get(seventh_lord, set()):
+            score += 12
+            evidence.append({"factor": "Seventh lord in own sign", "effect": "supportive", "detail": seventh_lord})
+        elif exalted.get(seventh_lord) == lord["sign_index"]:
+            score += 14
+            evidence.append({"factor": "Seventh lord exalted", "effect": "supportive", "detail": seventh_lord})
+        elif debilitated.get(seventh_lord) == lord["sign_index"]:
+            score -= 12
+            evidence.append({"factor": "Seventh lord debilitated", "effect": "challenging", "detail": seventh_lord})
+        if lord["house"] in {1, 4, 5, 7, 9, 10}:
+            score += 7
+            evidence.append({"factor": "Seventh lord in a kendra/trikona", "effect": "supportive", "detail": f'House {lord["house"]}'})
+        for p in occupants:
+            if p["name"] in {"Jupiter", "Venus", "Mercury", "Moon"}:
+                score += 7
+                effect = "supportive"
+            else:
+                score -= 7
+                effect = "challenging"
+            evidence.append({"factor": "Planet occupying seventh house", "effect": effect, "detail": p["name"]})
+        for item in aspects:
+            name = item["planet"]
+            if name in {"Jupiter", "Venus", "Mercury", "Moon"}:
+                score += 6
+                effect = "supportive"
+            elif name in {"Saturn", "Mars", "Rahu", "Ketu", "Sun"}:
+                score -= 5
+                effect = "challenging"
+            else:
+                continue
+            evidence.append({"factor": "Planetary aspect on seventh house", "effect": effect, "detail": name})
+        venus = by_name["Venus"]
+        if venus["sign_index"] in own_signs["Venus"] or exalted["Venus"] == venus["sign_index"]:
+            score += 6
+            evidence.append({"factor": "Venus in own/exalted sign", "effect": "supportive", "detail": venus["sign"]})
+        elif debilitated["Venus"] == venus["sign_index"]:
+            score -= 6
+            evidence.append({"factor": "Venus debilitated", "effect": "challenging", "detail": venus["sign"]})
+        d9_seventh_sign = (navamsa["ascendant_sign_index"] + 6) % 12
+        d9_occupants = [p for p in navamsa["placements"] if p["sign_index"] == d9_seventh_sign]
+        d9_lord = sign_lords[d9_seventh_sign]
+        d9_lord_placement = next(p for p in navamsa["placements"] if p["planet"] == d9_lord)
+        if d9_lord_placement["house"] in {1, 4, 5, 7, 9, 10}:
+            score += 7
+            evidence.append({"factor": "Navamsa seventh lord in kendra/trikona", "effect": "supportive", "detail": d9_lord})
+        else:
+            evidence.append({"factor": "Navamsa seventh lord placement", "effect": "mixed", "detail": f'{d9_lord} in house {d9_lord_placement["house"]}'})
+        if any(p["planet"] in {"Jupiter", "Venus", "Mercury", "Moon"} for p in d9_occupants):
+            score += 5
+            evidence.append({"factor": "Benefic influence in Navamsa seventh house", "effect": "supportive", "detail": ", ".join(p["planet"] for p in d9_occupants)})
+        if any(p["planet"] in {"Saturn", "Mars", "Rahu", "Ketu"} for p in d9_occupants):
+            score -= 5
+            evidence.append({"factor": "Malefic influence in Navamsa seventh house", "effect": "challenging", "detail": ", ".join(p["planet"] for p in d9_occupants)})
+        score = max(0, min(100, score))
+        category = "supportive" if score >= 62 else "mixed" if score >= 42 else "challenging"
+
+        significators = {seventh_lord, "Venus", "Jupiter"}
+        significators.update(p["name"] for p in occupants)
+        significators.update(item["planet"] for item in aspects)
+        # Include planets joined to the seventh lord by sign.
+        significators.update(p["name"] for p in planets if p["sign_index"] == lord["sign_index"])
+        windows = []
+        for maha in dasha.get("mahadashas", []):
+            for antar in maha.get("antardashas", []):
+                active = [name for name in (maha["lord"], antar["lord"]) if name in significators]
+                if active:
+                    windows.append({
+                        "mahadasha": maha["lord"], "antardasha": antar["lord"],
+                        "start_date_utc": antar["start_date_utc"],
+                        "end_date_utc": antar["end_date_utc"],
+                        "duration_years": antar["duration_years"],
+                        "significators": active,
+                    })
+        return {
+            "method": "Parashari rule-based indicators",
+            "score": score, "assessment": category,
+            "seventh_house": {"sign_index": seventh_sign, "lord": seventh_lord,
+                              "occupants": [p["name"] for p in occupants]},
+            "seventh_lord": {"planet": seventh_lord, "sign": lord["sign"],
+                             "house": lord["house"], "degree_in_sign": lord["degree_in_sign"]},
+            "venus": {"sign": venus["sign"], "house": venus["house"]},
+            "navamsa": {"seventh_sign": navamsa["placements"][0]["sign"] if False else
+                        next((s for s in ("Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces") if False), None),
+                        "seventh_lord": d9_lord, "seventh_lord_house": d9_lord_placement["house"],
+                        "seventh_house_occupants": [p["planet"] for p in d9_occupants]},
+            "evidence": evidence,
+            "timing_windows": windows[:24],
+            "timing_basis": "Vimshottari Mahadasha–Antardasha periods of the seventh lord, Venus, Jupiter and planets connected with the seventh house.",
+            "limitations": "Traditional astrological indicators only; not a scientifically validated prediction. Dasha windows are candidate periods, not guaranteed marriage dates. Transit confirmation and birth-time accuracy require separate assessment.",
+        }
 
     def _vimshottari(self, moon_longitude: float, jd: float) -> dict[str, Any]:
         span = 360.0 / 27.0
