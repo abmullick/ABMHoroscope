@@ -689,7 +689,6 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
               {item.gemstone && <p><b>{reportUi("Gemstone:","রত্নের প্রচলিত সংযোগ:",reportLanguage)}</b> {remedyText(item.gemstone,reportLanguage)}</p>}
               {item.plant_root && <p><b>{reportUi("Plant root:","বৃক্ষমূলের প্রচলিত সংযোগ:",reportLanguage)}</b> {remedyText(item.plant_root,reportLanguage)}</p>}
               {item.mantra && <p><b>{reportUi("Mantra:","মন্ত্র:",reportLanguage)}</b> {remedyText(item.mantra,reportLanguage)}</p>}
-              {item.simple_alternative && <p><b>{reportUi("Simple alternative:","সহজ বিকল্প:",reportLanguage)}</b> {remedyText(item.simple_alternative,reportLanguage)}</p>}
             </article>) : <p>{reportUi("No specific remedy was triggered by the current conservative ruleset.","বর্তমান সংযত নিয়মে নির্দিষ্ট কোনো প্রতিকার-সংকেত পাওয়া যায়নি।",reportLanguage)}</p>}
           </div>
 
