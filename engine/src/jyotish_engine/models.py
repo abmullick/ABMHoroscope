@@ -28,6 +28,7 @@ class AstrologySettings:
     house_system: str = "whole_sign"
     ephemeris: str = "swisseph"
     dasha_year_days: float = 365.25
+    calendar_method: str = "drik"
 
     def __post_init__(self) -> None:
         if self.ayanamsa.lower() != "lahiri":
@@ -36,6 +37,8 @@ class AstrologySettings:
             raise ValueError("node_type must be 'mean' or 'true'")
         if self.house_system != "whole_sign":
             raise ValueError("Phase 1 currently supports whole-sign houses only")
+        if self.calendar_method not in {"drik", "surya_siddhanta"}:
+            raise ValueError("calendar_method must be drik or surya_siddhanta")
         if self.dasha_year_days <= 0:
             raise ValueError("dasha_year_days must be positive")
 
@@ -52,6 +55,7 @@ class Horoscope:
     houses: list[dict[str, Any]]
     nakshatra: dict[str, Any]
     panchanga: dict[str, Any]
+    bengali_calendar: dict[str, Any]
     charts: dict[str, Any]
     vimshottari: dict[str, Any]
     marriage_analysis: dict[str, Any]
