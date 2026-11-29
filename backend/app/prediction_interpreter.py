@@ -73,10 +73,15 @@ def _validate_predictions(predictions: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def interpret_prediction_outlook(predictions: dict[str, Any], language: str = "en") -> dict[str, Any]:
+def interpret_prediction_outlook(predictions: dict[str, Any], language: str = "en", selected_topic_key: str | None = None) -> dict[str, Any]:
     if language not in {"en", "bn", "both"}:
         raise ValueError("invalid report language")
     source = _validate_predictions(predictions)
+    if selected_topic_key is not None:
+        matches = [item for item in source["life_areas"] if item["key"] == selected_topic_key]
+        if len(matches) != 1:
+            raise ValueError("Unknown deterministic topic key")
+        source = {"life_areas": matches, "timing_outlook": [], "method_note": source["method_note"]}
     serialized = json.dumps(source, ensure_ascii=False, separators=(",", ":"))
     if len(serialized) > 50000:
         raise ValueError("Deterministic prediction payload is unexpectedly large")
@@ -158,7 +163,7 @@ def interpret_prediction_outlook(predictions: dict[str, Any], language: str = "e
         # Three topics per request; no source fields are dropped or summarized.
         for offset in range(0, len(source["life_areas"]), 3):
             topic_results.extend(explain_batch("topics", source["life_areas"][offset:offset + 3]))
-        horizon_results = explain_batch("horizons", source["timing_outlook"])
+        horizon_results = explain_batch("horizons", source["timing_outlook"]) if source["timing_outlook"] else []
         return {
             "provider": "Groq",
             "model": model,
@@ -166,7 +171,7 @@ def interpret_prediction_outlook(predictions: dict[str, Any], language: str = "e
             "topic_interpretations": topic_results,
             "horizon_interpretations": horizon_results,
             "source": "prediction_outlook.py",
-            "source_is_immutable": True,
+            "source_is_immutable": True,\n            "selected_topic_key": selected_topic_key,
         }
     except PredictionInterpretationError:
         raise
