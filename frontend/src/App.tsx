@@ -384,6 +384,14 @@ export default function App() {
             <div className="metric"><span><Activity size={12}/> ENGINE</span><strong>v{result.engine_version}</strong><small>Swiss Ephemeris · Lahiri</small></div>
           </div>
 
+          <section className="chart-card bengali-calendar-card">
+            <div className="section-kicker">{reportUi("BENGALI DATE","বাংলা তারিখ",reportLanguage)}</div>
+            <h3>{result.bengali_calendar.day} {a(result.bengali_calendar.month)} · {result.bengali_calendar.bangabda_year}</h3>
+            <p>{result.bengali_calendar.method === "drik" ? "দৃক্‌ সিদ্ধান্ত" : "সূর্য সিদ্ধান্ত"}</p>
+            <small>{result.bengali_calendar.calculation_scope}</small>
+            <small>{result.bengali_calendar.boundary_rule}</small>
+          </section>
+
           <section className="chart-card panchanga-card">
             <div className="section-kicker">{reportUi("BIRTH PANCHANGA","জন্ম পঞ্জিকা",reportLanguage)}</div>
             <h3>{reportUi("Panchanga at birth","জন্মমুহূর্তের পঞ্জিকা",reportLanguage)}</h3>
