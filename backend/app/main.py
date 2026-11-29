@@ -77,7 +77,7 @@ def metadata():
         "ayanamsa_options": ["lahiri"],
         "bengali_calendar_methods": ["drik", "surya_siddhanta"],
         "node_options": ["mean", "true"],
-        "house_systems": ["whole_sign"],
+        "house_systems": ["whole_sign", "sripati"],
         "divisional_charts": ["D1", "D2", "D3", "D4", "D7", "D9", "D10", "D12", "D16", "D20", "D24", "D27"],
         "dasha_systems": ["Vimshottari Mahadasha", "Vimshottari Antardasha"],
         "ephemeris": "Swiss Ephemeris",
