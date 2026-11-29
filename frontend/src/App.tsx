@@ -119,7 +119,7 @@ function mergeReportData(existing: Record<string, any>, incoming: Record<string,
       const bengaliDigits: Record<string, string> = { "০":"0","১":"1","২":"2","৩":"3","৪":"4","৫":"5","৬":"6","৭":"7","৮":"8","৯":"9" };
       const houseNumber = (item: any) => {
         const label = String(item?.house ?? "").replace(/[০-৯]/g, digit => bengaliDigits[digit]);
-        const match = label.match(/\\d+/);
+        const match = label.match(/\d+/);
         return match ? Number(match[0]) : Number.MAX_SAFE_INTEGER;
       };
       current.sort((a: any, b: any) => houseNumber(a) - houseNumber(b));
