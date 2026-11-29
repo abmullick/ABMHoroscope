@@ -38,7 +38,7 @@ def _validate_predictions(predictions: dict[str, Any]) -> dict[str, Any]:
     horizons = predictions.get("timing_outlook")
     expected_keys = {
         "education", "career_growth", "business", "foreign_travel", "investment",
-        "property", "relationships", "family", "competition", "inheritance", "spirituality",
+        "property", "relationships", "family", "competition", "inheritance", "spirituality", "health", "children",
     }
     expected_periods = {
         "আগামী 1 বছরের সময়চিত্র", "আগামী 3 বছরের সময়চিত্র",
@@ -46,8 +46,8 @@ def _validate_predictions(predictions: dict[str, Any]) -> dict[str, Any]:
         "Next 1-year outlook", "Next 3-year outlook",
         "Next 5-year outlook", "Next 10-year outlook",
     }
-    if not isinstance(topics, list) or len(topics) != 11:
-        raise ValueError("Expected all 11 deterministic topic predictions")
+    if not isinstance(topics, list) or len(topics) != 13:
+        raise ValueError("Expected all 13 deterministic topic predictions")
     if {str(x.get("key")) for x in topics if isinstance(x, dict)} != expected_keys:
         raise ValueError("Deterministic topic keys are incomplete or duplicated")
     if not isinstance(horizons, list) or len(horizons) != 4:
