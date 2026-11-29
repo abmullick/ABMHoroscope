@@ -376,7 +376,16 @@ export default function App() {
         body:JSON.stringify({predictions:result.predictions,language:reportLanguage})
       });
       const payload = await response.json().catch(()=>({}));
-      if (!response.ok) throw new Error(payload.detail || "AI prediction interpretation failed");
+      if (!response.ok) {
+        const detail = String(payload.detail || "");
+        if (detail.includes("provider_rate_limited") || detail.includes("provider_http_error_429")) {
+          throw new Error(reportUi("The explanation service is temporarily busy. Please try again shortly.","এই মুহূর্তে ব্যাখ্যা পরিষেবায় অতিরিক্ত চাপ রয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।",reportLanguage));
+        }
+        if (detail.includes("provider_http_error_413")) {
+          throw new Error(reportUi("The explanation request was too large. Please generate the chart again and retry.","ব্যাখ্যার অনুরোধটি গ্রহণ করা যায়নি। অনুগ্রহ করে আবার জন্মছক তৈরি করে চেষ্টা করুন।",reportLanguage));
+        }
+        throw new Error(reportUi("The explanation could not be generated right now. Please try again later.","এই মুহূর্তে ব্যাখ্যা তৈরি করা যায়নি। পরে আবার চেষ্টা করুন।",reportLanguage));
+      }
       if (!Array.isArray(payload.topic_interpretations) || payload.topic_interpretations.length !== result.predictions.life_areas.length ||
           !Array.isArray(payload.horizon_interpretations) || payload.horizon_interpretations.length !== result.predictions.timing_outlook.length) {
         throw new Error("AI response did not match the deterministic prediction results.");
@@ -678,18 +687,18 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
           <div className="chart-card ai-card">
             <div className="ai-heading">
               <div>
-                <div className="section-kicker">{reportUi("AI EXPLANATION · DETERMINISTIC SOURCE","AI ব্যাখ্যা · নির্ধারিত গণনার ফল",reportLanguage)}</div>
-                <h3>{reportUi("Understand your calculated predictions","গণনাকৃত পূর্বাভাসের ব্যাখ্যা",reportLanguage)}</h3>
-                <p>{reportUi("AI receives only the 11 topic assessments and four time horizons produced by prediction_outlook.py. It explains those results; it cannot create or change astrological findings, assessments or dates.","AI শুধু prediction_outlook.py-এর তৈরি ১১টি বিষয়ভিত্তিক মূল্যায়ন ও চারটি সময়সীমা পায়। এটি ওই ফল ব্যাখ্যা করে; নতুন জ্যোতিষীয় সিদ্ধান্ত, মূল্যায়ন বা তারিখ তৈরি কিংবা পরিবর্তন করতে পারে না।",reportLanguage)}</p>
+                <div className="section-kicker">{reportUi("AI EXPLANATION · DETERMINISTIC SOURCE","সহজ ভাষায় জ্যোতিষীয় ব্যাখ্যা",reportLanguage)}</div>
+                <h3>{reportUi("Understand your calculated predictions","আপনার পূর্বাভাসের সহজ ব্যাখ্যা",reportLanguage)}</h3>
+                <p>{reportUi("Your birth-chart and planetary-period results are explained in clear language. The original calculations and predictions remain unchanged.","আপনার জন্মছক ও গ্রহদশার বিচার থেকে পাওয়া ফলাফলগুলি সহজ ভাষায় বুঝিয়ে দেওয়া হবে। মূল গণনা ও পূর্বাভাস অপরিবর্তিত থাকবে।",reportLanguage)}</p>
               </div>
-              <span className="ai-provider">GROQ · {aiReport?.model || "GPT-OSS-120B"}</span>
+              
             </div>
             <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy || !aiEnabled || !result?.predictions}>
-              {aiBusy ? <><LoaderCircle className="spin" size={15}/> {reportUi("Interpreting deterministic results…","গণনাকৃত ফলের ব্যাখ্যা তৈরি হচ্ছে…",reportLanguage)}</> : !aiEnabled ? <><Info size={15}/> {reportUi("Add GROQ_API_KEY to enable AI","AI চালু করতে GROQ_API_KEY যোগ করুন",reportLanguage)}</> : <><Sparkles size={15}/> {reportUi("Interpret deterministic predictions","নিয়মভিত্তিক পূর্বাভাসের AI ব্যাখ্যা তৈরি করুন",reportLanguage)}</>}
+              {aiBusy ? <><LoaderCircle className="spin" size={15}/> {reportUi("Interpreting deterministic results…","গণনাকৃত ফলের ব্যাখ্যা তৈরি হচ্ছে…",reportLanguage)}</> : !aiEnabled ? <><Info size={15}/> {reportUi("Add GROQ_API_KEY to enable AI","AI চালু করতে GROQ_API_KEY যোগ করুন",reportLanguage)}</> : <><Sparkles size={15}/> {reportUi("Explain my predictions","পূর্বাভাসের সহজ ব্যাখ্যা দেখুন",reportLanguage)}</>}
             </button>
             {aiError && <div className="error">{aiError}</div>}
             {aiReport && <div className="ai-report ai-full-report">
-              <div className="report-intro"><span>{reportUi("DETERMINISTIC PREDICTION INTERPRETATION","নিয়মভিত্তিক পূর্বাভাসের ব্যাখ্যা",reportLanguage)}</span><small>{reportUi("Source: prediction_outlook.py · Original calculations unchanged","উৎস: prediction_outlook.py · মূল গণনা অপরিবর্তিত",reportLanguage)}</small></div>
+              <div className="report-intro"><span>{reportUi("DETERMINISTIC PREDICTION INTERPRETATION","নিয়মভিত্তিক পূর্বাভাসের ব্যাখ্যা",reportLanguage)}</span><small>{reportUi("Original calculations and predictions unchanged","মূল গণনা ও পূর্বাভাস অপরিবর্তিত",reportLanguage)}</small></div>
               <section className="report-section">
                 <h4>{reportUi("Topic-wise interpretation","বিষয়ভিত্তিক ব্যাখ্যা",reportLanguage)}</h4>
                 {result.predictions.life_areas.map((item,index)=>{
@@ -698,7 +707,7 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
                     <h5>{index+1}. {item.area}</h5>
                     <p><strong>{reportUi("Deterministic result:","নিয়মভিত্তিক ফল:",reportLanguage)}</strong> {item.interpretation}</p>
                     <small>{reportUi("Assessment:","মূল্যায়ন:",reportLanguage)} {item.assessment} · {reportUi("Chart evidence:","জন্মছকের প্রমাণ:",reportLanguage)} {item.chart_basis}</small>
-                    {explanation && <p className="ai-explanation"><strong>{reportUi("AI explanation:","AI-এর ব্যাখ্যা:",reportLanguage)}</strong> {explanation}</p>}
+                    {explanation && <p className="ai-explanation"><strong>{reportUi("Explanation:","সহজ ব্যাখ্যা:",reportLanguage)}</strong> {explanation}</p>}
                     {!!item.dasha_windows?.length && <small>{reportUi("Relevant calculated Dasha windows:","সংশ্লিষ্ট গণনাকৃত দশার সময়:",reportLanguage)} {item.dasha_windows.map(w=>`${a(w.mahadasha)}–${a(w.antardasha)} (${dateLabel(w.start_date_utc,reportLanguage)}–${dateLabel(w.end_date_utc,reportLanguage)})`).join(" · ")}</small>}
                   </article>;
                 })}
