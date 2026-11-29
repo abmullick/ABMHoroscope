@@ -103,3 +103,40 @@ footer{display:flex;justify-content:space-between;border-top:1px solid #ffffff12
 .marriage-timing-details[open]>summary:after{content:"−"}
 .marriage-timing-details>.antardasha-list{padding:0 0 8px}
 .marriage-timing-details>.disclaimer{margin:8px 0 12px}
+
+
+/* Dedicated deterministic prediction report: topic cards and future horizons */
+.prediction-section-intro{margin:0 0 16px;color:#aebbc8;line-height:1.7;font-size:12px}
+.prediction-topic-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.prediction-topic-card{min-width:0;background:linear-gradient(145deg,#142233,#101a27);border:1px solid #ffffff18;border-radius:9px;overflow:hidden}
+.prediction-topic-card>summary{display:flex;align-items:center;gap:11px;padding:13px;cursor:pointer;list-style:none;min-height:62px}
+.prediction-topic-card>summary::-webkit-details-marker{display:none}
+.prediction-topic-number{display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:7px;background:#b89b6520;color:#d8bd84;font-size:11px;font-weight:700}
+.prediction-topic-heading{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
+.prediction-topic-heading>b{color:#f0e5d0;font-size:13px;line-height:1.45}
+.prediction-assessment{font-size:10px;font-weight:650}
+.prediction-assessment.supportive{color:#8bc9a5}.prediction-assessment.attention{color:#e0a47e}.prediction-assessment.mixed{color:#d8bd84}
+.prediction-topic-toggle{color:#d8bd84;font-size:18px}
+.prediction-topic-card[open]>summary{border-bottom:1px solid #ffffff16}
+.prediction-topic-card[open] .prediction-topic-toggle{transform:rotate(45deg)}
+.prediction-topic-body{padding:13px}
+.prediction-topic-body>p{margin:0 0 12px;color:#d1d9e1;font-size:12px;line-height:1.8}
+.prediction-evidence{padding:11px;background:#0b1521;border-radius:6px}
+.prediction-evidence>b,.prediction-dasha-windows>b{color:#d8bd84;font-size:11px}
+.prediction-evidence p{margin:6px 0 0;color:#aebbc8;font-size:11px;line-height:1.7}
+.prediction-dasha-windows{margin-top:12px}
+.prediction-dasha-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #ffffff12;font-size:11px}
+.prediction-dasha-row strong{color:#e7d3a5}.prediction-dasha-row span{color:#aebbc8;text-align:right}
+.prediction-no-window{display:block;margin-top:10px;color:#aebbc8;line-height:1.6}
+.prediction-horizon-track{position:relative;display:grid;gap:12px}
+.prediction-horizon-card{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:stretch}
+.prediction-horizon-marker{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100px;background:#b89b6518;border:1px solid #b89b6545;border-radius:8px;color:#e7d3a5}
+.prediction-horizon-marker:after{content:"";position:absolute;top:100%;height:13px;width:1px;background:#b89b6570}
+.prediction-horizon-card:last-child .prediction-horizon-marker:after{display:none}
+.prediction-horizon-marker span{font-size:25px;font-weight:750;line-height:1.1}
+.prediction-horizon-marker small{margin-top:4px;font-size:9px;letter-spacing:.8px}
+.prediction-horizon-content{padding:13px 15px;background:#111c29;border:1px solid #ffffff14;border-radius:8px}
+.prediction-horizon-content h5{margin:0 0 7px;color:#f0e5d0;font-size:13px}
+.prediction-horizon-content p{margin:0 0 9px;color:#c6d0d9;font-size:12px;line-height:1.75}
+.prediction-horizon-content>small{color:#9eacba;font-size:10px;line-height:1.6}
+@media(max-width:640px){.prediction-topic-grid{grid-template-columns:1fr}.prediction-horizon-card{grid-template-columns:52px minmax(0,1fr);gap:9px}.prediction-horizon-marker{min-height:120px}.prediction-dasha-row{align-items:flex-start;flex-direction:column;gap:4px}.prediction-dasha-row span{text-align:left}}
