@@ -102,21 +102,38 @@ def interpret_prediction_outlook(predictions: dict[str, Any], language: str = "e
         "Copy every key and period exactly from the input, preserve input order, omit no item, add no item. "
         + _language_instruction(language)
     )
-    user_payload = {
-        "language": language,
-        "deterministic_prediction_outlook": source,
-        "task": "Explain these results only. Do not generate a horoscope or independent predictions.",
-    }
     client = Groq(api_key=api_key, timeout=120.0, max_retries=1)
-    try:
+
+    def explain_batch(kind: str, records: list[dict[str, Any]]) -> list[dict[str, str]]:
+        # Keep provider requests small: some charts contain many exact dasha windows.
+        # Splitting changes only transport size; every deterministic record is sent intact.
+        compact_source = {"life_areas": records, "timing_outlook": []} if kind == "topics" else {
+            "life_areas": [], "timing_outlook": records
+        }
+        user_payload = {
+            "language": language,
+            "deterministic_prediction_outlook": compact_source,
+            "task": "Explain these supplied deterministic records only. Do not generate predictions.",
+        }
+        batch_prompt = (
+            "You explain deterministic Jyotish output; supplied records are the only source of truth. "
+            "Do not infer or invent placements, yogas, dates, events, remedies, assessments or timing. "
+            "Preserve every supplied meaning and evidence item; explain only what it says. "
+            "Return only JSON with exactly one array named "
+            + ("topic_interpretations" if kind == "topics" else "horizon_interpretations")
+            + ". Each object must contain exactly "
+            + ('key and interpretation; copy each key exactly and preserve order.' if kind == "topics"
+               else 'period and interpretation; copy each period exactly and preserve order.')
+            + " Include every input record exactly once. " + _language_instruction(language)
+        )
         completion = client.chat.completions.create(
             model=model,
             messages=[
-                {"role": "system", "content": system_prompt},
+                {"role": "system", "content": batch_prompt},
                 {"role": "user", "content": json.dumps(user_payload, ensure_ascii=False, separators=(",", ":"))},
             ],
             response_format={"type": "json_object"},
-            max_completion_tokens=6000,
+            max_completion_tokens=1800 if kind == "topics" else 1200,
             reasoning_effort="low",
             temperature=0.1,
         )
@@ -124,32 +141,30 @@ def interpret_prediction_outlook(predictions: dict[str, Any], language: str = "e
         if not message.strip() or completion.choices[0].finish_reason == "length":
             raise PredictionInterpretationError("response_truncated")
         result = json.loads(message)
-        if not isinstance(result, dict):
-            raise PredictionInterpretationError("invalid_response")
-        topic_text = result.get("topic_interpretations")
-        horizon_text = result.get("horizon_interpretations")
-        if not isinstance(topic_text, list) or not isinstance(horizon_text, list):
+        field = "topic_interpretations" if kind == "topics" else "horizon_interpretations"
+        items = result.get(field) if isinstance(result, dict) else None
+        if not isinstance(items, list) or len(items) != len(records):
             raise PredictionInterpretationError("invalid_response_schema")
-        expected_keys = [item["key"] for item in source["life_areas"]]
-        expected_periods = [item["period"] for item in source["timing_outlook"]]
-        if len(topic_text) != len(expected_keys) or any(
-            not isinstance(item, dict) or set(item) != {"key", "interpretation"}
-            for item in topic_text
-        ) or [item["key"] for item in topic_text] != expected_keys:
-            raise PredictionInterpretationError("topic_alignment_failed")
-        if len(horizon_text) != len(expected_periods) or any(
-            not isinstance(item, dict) or set(item) != {"period", "interpretation"}
-            for item in horizon_text
-        ) or [item["period"] for item in horizon_text] != expected_periods:
-            raise PredictionInterpretationError("horizon_alignment_failed")
-        if any(not isinstance(item.get("interpretation"), str) or not item["interpretation"].strip() for item in topic_text + horizon_text):
-            raise PredictionInterpretationError("empty_interpretation")
+        identity = "key" if kind == "topics" else "period"
+        expected = [item[identity] for item in records]
+        if any(not isinstance(item, dict) or set(item) != {identity, "interpretation"}
+               or not isinstance(item.get("interpretation"), str) or not item["interpretation"].strip()
+               for item in items) or [item[identity] for item in items] != expected:
+            raise PredictionInterpretationError("record_alignment_failed")
+        return items
+
+    try:
+        topic_results = []
+        # Three topics per request; no source fields are dropped or summarized.
+        for offset in range(0, len(source["life_areas"]), 3):
+            topic_results.extend(explain_batch("topics", source["life_areas"][offset:offset + 3]))
+        horizon_results = explain_batch("horizons", source["timing_outlook"])
         return {
             "provider": "Groq",
             "model": model,
             "language": language,
-            "topic_interpretations": topic_text,
-            "horizon_interpretations": horizon_text,
+            "topic_interpretations": topic_results,
+            "horizon_interpretations": horizon_results,
             "source": "prediction_outlook.py",
             "source_is_immutable": True,
         }
