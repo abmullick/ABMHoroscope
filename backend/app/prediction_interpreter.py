@@ -73,15 +73,22 @@ def _validate_predictions(predictions: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def interpret_prediction_outlook(predictions: dict[str, Any], language: str = "en", selected_topic_key: str | None = None) -> dict[str, Any]:
+def interpret_prediction_outlook(predictions: dict[str, Any], language: str = "en", selected_topic_key: str | None = None, selected_horizon_period: str | None = None) -> dict[str, Any]:
     if language not in {"en", "bn", "both"}:
         raise ValueError("invalid report language")
     source = _validate_predictions(predictions)
+    if selected_topic_key is not None and selected_horizon_period is not None:
+        raise ValueError("Select either one topic or one forecast period, not both")
     if selected_topic_key is not None:
         matches = [item for item in source["life_areas"] if item["key"] == selected_topic_key]
         if len(matches) != 1:
             raise ValueError("Unknown deterministic topic key")
         source = {"life_areas": matches, "timing_outlook": [], "method_note": source["method_note"]}
+    if selected_horizon_period is not None:
+        matches = [item for item in source["timing_outlook"] if item["period"] == selected_horizon_period]
+        if len(matches) != 1:
+            raise ValueError("Unknown deterministic forecast period")
+        source = {"life_areas": [], "timing_outlook": matches, "method_note": source["method_note"]}
     serialized = json.dumps(source, ensure_ascii=False, separators=(",", ":"))
     if len(serialized) > 50000:
         raise ValueError("Deterministic prediction payload is unexpectedly large")
@@ -173,6 +180,7 @@ def interpret_prediction_outlook(predictions: dict[str, Any], language: str = "e
             "source": "prediction_outlook.py",
             "source_is_immutable": True,
             "selected_topic_key": selected_topic_key,
+            "selected_horizon_period": selected_horizon_period,
         }
     except PredictionInterpretationError:
         raise
