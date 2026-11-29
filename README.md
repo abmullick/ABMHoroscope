@@ -47,3 +47,8 @@ Free web services sleep when idle and have ephemeral filesystems. This app inten
 ## Accuracy and scope
 
 Phase 1 is a calculation foundation, not a claim of professionally certified predictions. Validate outputs against independently sourced reference charts using identical birth-time, ayanamsa, node, ephemeris, and house conventions before public release. Birth time and historical timezone accuracy are essential.
+
+
+## Bhava Chalit
+
+The horoscope response and UI include a separate Sripati Bhava Chalit chart alongside the unchanged D1 Rashi chart. Swiss Ephemeris calculates the Sripati house boundaries; the response includes bhava madhya, sandhi boundaries, house spans, graha house assignments, and shifts relative to the D1 whole-sign houses.
