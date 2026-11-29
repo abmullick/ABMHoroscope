@@ -29,7 +29,8 @@ type Horoscope = {
   charts: Record<string, DivisionalChart>;
   bhava_chalit: { method: string; method_label: string; boundary_convention: string; houses: Array<{house:number;start_longitude:number;end_longitude:number;span_degrees:number;madhya_longitude:number;madhya_sign_index:number;madhya_sign:string;madhya_degree_in_sign:number;planets:string[]}>; placements: Array<{planet:string;longitude:number;sign_index:number;sign:string;degree_in_sign:number;retrograde:boolean;bhava_house:number;whole_sign_house:number;shifted:boolean}> };
   vimshottari: { starting_lord: string; balance_at_birth_years: number; elapsed_fraction_percent: number; mahadashas: Mahadasha[]; current: {as_of_utc:string;mahadasha:string|null;antardasha:string|null;pratyantardasha:string|null;mahadasha_end_utc:string|null}; dasha_sandhi: Array<{from_lord:string;to_lord:string;transition_date_utc:string}>; note: string };
-  remedies: {method:string;status:string;remedies:Array<{priority:number;category:string;planet:string;issue:string;chart_basis:string;recommended_focus:string;gemstone:string|null;plant_root:string|null;mantra:string;simple_alternative:string;caution:string;confidence:string}>;overall_note:string};\n  marriage_analysis: {
+  remedies: {method:string;status:string;remedies:Array<{priority:number;category:string;planet:string;issue:string;chart_basis:string;recommended_focus:string;gemstone:string|null;plant_root:string|null;mantra:string;simple_alternative:string;caution:string;confidence:string}>;overall_note:string};
+  marriage_analysis: {
     score: number; assessment: "supportive" | "mixed" | "challenging";
     seventh_house: { sign_index: number; lord: string; occupants: string[] };
     seventh_lord: { planet: string; sign: string; house: number; degree_in_sign: number };
