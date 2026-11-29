@@ -204,7 +204,7 @@ export default function App() {
       const raw=e instanceof Error?e.message:"AI report failed";
       const failedStage=REPORT_STAGE_NAMES[Math.min(failedIndex,13)];
       const reason=raw.match(/provider_http_error(?:_(\\d+))?/);
-      const detail=reason?.[1]?reportUi("Provider HTTP "+reason[1],"তথ্য-সরবরাহকারী সংস্থার HTTP ত্রুটি "+reason[1],reportLanguage):reason?reportUi("Provider HTTP error","তথ্য-সরবরাহকারী সংস্থার HTTP ত্রুটি",reportLanguage):raw;
+      const detail=reason?.[1]==="400"?reportUi("The AI could not complete valid JSON. The server will retry with a larger output budget; if it still fails, retry this section.","AI সঠিক JSON তৈরি করতে পারেনি। সার্ভার বেশি আউটপুট সীমা দিয়ে আবার চেষ্টা করেছে; তবুও ব্যর্থ হলে এই অংশটি পুনরায় তৈরি করুন।",reportLanguage):reason?.[1]?reportUi("AI provider HTTP "+reason[1],"তথ্য-সরবরাহকারী সংস্থার HTTP ত্রুটি "+reason[1],reportLanguage):raw.includes("provider_rate_limited")?reportUi("The AI service is temporarily rate-limited. Please retry shortly.","AI পরিষেবায় সাময়িক অনুরোধ-সীমা পূর্ণ হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।",reportLanguage):raw.includes("stage_truncated")?reportUi("The AI response was incomplete. Retry this section.","AI-এর উত্তর অসম্পূর্ণ ছিল। এই অংশটি আবার তৈরি করুন।",reportLanguage):reason?reportUi("Provider HTTP error","তথ্য-সরবরাহকারী সংস্থার HTTP ত্রুটি",reportLanguage):raw;
       setAiError(reportUi("Report section failed: "+failedStage[0]+". "+detail+". Completed sections are retained; continue to retry this section.","প্রতিবেদনের "+failedStage[1]+" অংশটি তৈরি করা যায়নি। "+detail+"। ইতিমধ্যে তৈরি অংশগুলি সংরক্ষিত আছে; চালিয়ে গেলে এই অংশটি আবার তৈরি হবে।",reportLanguage));
     } finally {setAiBusy(false);}
   }
