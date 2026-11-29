@@ -287,6 +287,9 @@ export default function App() {
   const [aiBusy, setAiBusy] = useState(false);
   const [aiReport, setAiReport] = useState<AIInterpretation | null>(null);
   const [aiError, setAiError] = useState("");
+  const [topicAI, setTopicAI] = useState<Record<string,string>>({});
+  const [topicAIBusy, setTopicAIBusy] = useState<string | null>(null);
+  const [topicAIErrors, setTopicAIErrors] = useState<Record<string,string>>({});
 
   useEffect(() => {
     const controller = new AbortController();
@@ -360,6 +363,32 @@ export default function App() {
       setResult(payload); setChart("D1"); setSelectedDasha(Math.max(0, payload.vimshottari.mahadashas.findIndex((d:Mahadasha)=>d.lord===payload.vimshottari.current?.mahadasha))); setSelectedAntardasha(0); setAiReport(null);
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to reach the calculation service"); }
     finally { setBusy(false); }
+  }
+
+  async function explainOneTopic(topicKey: string) {
+    if (!result?.predictions) return;
+    const apiBase = API.endsWith("/") ? API.slice(0,-1) : API;
+    setTopicAIBusy(topicKey);
+    setTopicAIErrors(previous => ({...previous,[topicKey]:""}));
+    try {
+      const response = await fetch(`${apiBase}/api/v1/interpretation/predictions`, {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({predictions:result.predictions,language:reportLanguage,selected_topic_key:topicKey})
+      });
+      const payload = await response.json().catch(()=>({}));
+      if (!response.ok) {
+        const detail=String(payload.detail||"");
+        if(detail.includes("provider_rate_limited")||detail.includes("provider_http_error_429"))
+          throw new Error(reportUi("The explanation service is temporarily busy. Please try again shortly.","এই মুহূর্তে ব্যাখ্যা পরিষেবায় অতিরিক্ত চাপ রয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।",reportLanguage));
+        throw new Error(reportUi("The explanation could not be generated right now. Please try again later.","এই মুহূর্তে ব্যাখ্যা তৈরি করা যায়নি। পরে আবার চেষ্টা করুন।",reportLanguage));
+      }
+      const items=payload.topic_interpretations;
+      if(!Array.isArray(items)||items.length!==1||items[0]?.key!==topicKey||typeof items[0]?.interpretation!=="string")
+        throw new Error(reportUi("The explanation did not match this topic. Please retry.","এই বিষয়ের সঙ্গে ব্যাখ্যার মিল পাওয়া যায়নি। আবার চেষ্টা করুন।",reportLanguage));
+      setTopicAI(previous=>({...previous,[topicKey]:items[0].interpretation}));
+    } catch(e) {
+      setTopicAIErrors(previous=>({...previous,[topicKey]:e instanceof Error?e.message:reportUi("Unable to create the explanation.","ব্যাখ্যা তৈরি করা যায়নি।",reportLanguage)}));
+    } finally { setTopicAIBusy(null); }
   }
 
   async function generateAIInterpretation() {
@@ -674,6 +703,8 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
                 return <details className="prediction-topic-card" key={item.key||index}>
                   <summary><span className="prediction-topic-number">{String(index+1).padStart(2,"0")}</span><span className="prediction-topic-heading"><b>{item.area}</b><small className={"prediction-assessment "+assessment}>{assessmentLabel}</small></span><span className="prediction-topic-toggle">＋</span></summary>
                   <div className="prediction-topic-body"><p>{item.interpretation}</p><div className="prediction-evidence"><b>{reportUi("Astrological basis","জ্যোতিষীয় বিচারভিত্তি",reportLanguage)}</b><p>{item.chart_basis}</p></div>
+                    {topicAI[item.key] ? <div className="prediction-evidence ai-explanation"><b>{reportUi("AI explanation","AI-এর সহজ ব্যাখ্যা",reportLanguage)}</b><p>{topicAI[item.key]}</p></div> : <button className="lookup-button topic-ai-button" type="button" onClick={()=>explainOneTopic(item.key)} disabled={!aiEnabled||topicAIBusy!==null}>{topicAIBusy===item.key ? <><LoaderCircle className="spin" size={14}/> {reportUi("Preparing explanation…","ব্যাখ্যা তৈরি হচ্ছে…",reportLanguage)}</> : <><Sparkles size={14}/> {reportUi("Explain this topic","এই বিষয়ের ব্যাখ্যা দেখুন",reportLanguage)}</>}</button>}
+                    {topicAIErrors[item.key] && <div className="error">{topicAIErrors[item.key]}</div>}
                     {item.dasha_windows?.length ? <div className="prediction-dasha-windows"><b>{reportUi("Relevant Dasha windows","সংশ্লিষ্ট দশা-অন্তর্দশার সময়",reportLanguage)}</b>{item.dasha_windows.map((window,wIndex)=><div className="prediction-dasha-row" key={wIndex}><strong>{a(window.mahadasha)} – {a(window.antardasha)}</strong><span>{dateLabel(window.start_date_utc,reportLanguage)} – {dateLabel(window.end_date_utc,reportLanguage)}</span></div>)}</div> : <small className="prediction-no-window">{reportUi("No matching Dasha window was found in the available forecast range.","উপলব্ধ পূর্বাভাসের সময়সীমায় সংশ্লিষ্ট দশা-অন্তর্দশার সময় পাওয়া যায়নি।",reportLanguage)}</small>}
                   </div>
                 </details>;
