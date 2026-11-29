@@ -53,7 +53,8 @@ type AIInterpretation = { provider: string; model: string; language: ReportLangu
   life_areas: Array<{area:string;interpretation:string;chart_basis:string}>;
   yoga_observations: string[]; dasha_analysis: string;
   timing_outlook: Array<{period:string;interpretation:string;dates_basis:string}>;
-  overall_synthesis: string; practical_guidance: string[]; limitations: string;\n   remedies: Array<{priority:number;issue:string;chart_basis:string;recommended_focus:string;gemstone:string;plant_root:string;mantra:string;simple_alternative:string;caution:string;confidence:string}>; overall_note: string;
+  overall_synthesis: string; practical_guidance: string[]; limitations: string;
+   remedies: Array<{priority:number;issue:string;chart_basis:string;recommended_focus:string;gemstone:string;plant_root:string;mantra:string;simple_alternative:string;caution:string;confidence:string}>; overall_note: string;
 }; disclaimer: string };
 type ReportLanguage = 'en' | 'bn' | 'both';
 const REPORT_BN: Record<string,string> = {
