@@ -111,31 +111,48 @@ def generate_report_stage(chart:dict[str,Any],stage:str,language:str="en",focus:
         gemini_key=os.getenv("GEMINI_API_KEY","").strip()
         if not gemini_key:
             return None
-        gemini_model=os.getenv("GEMINI_MODEL","gemini-3.8-flash").strip() or "gemini-3.8-flash"
+        # GEMINI_MODEL selects the preferred model. GEMINI_FALLBACK_MODELS is
+        # a comma-separated ordered list used if the preferred model is unavailable,
+        # rate-limited, or returns an unusable response. Both current and legacy
+        # Flash-Lite IDs are accepted without code changes.
+        preferred=os.getenv("GEMINI_MODEL","gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
+        alternates=os.getenv("GEMINI_FALLBACK_MODELS","gemini-2.5-flash-lite,gemini-3.5-flash-lite").split(",")
+        gemini_models=[]
+        for candidate in [preferred,*alternates]:
+            candidate=candidate.strip()
+            if candidate and candidate not in gemini_models:
+                gemini_models.append(candidate)
         try:
             from google import genai
             from google.genai import types
             gemini=genai.Client(api_key=gemini_key)
             prompt=messages[0]["content"]+"\\n\\n"+messages[1]["content"]
-            response=gemini.models.generate_content(
-                model=gemini_model,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    max_output_tokens=min(TOKENS[stage]*2,5200),
-                    temperature=0.2,
-                ),
-            )
-            gemini_text=response.text or ""
-            if not gemini_text.strip():
-                raise ValueError("empty Gemini response")
-            gemini_data=json.loads(gemini_text)
-            if not isinstance(gemini_data,dict):
-                raise ValueError("Gemini response was not a JSON object")
-            logger.warning("Gemini fallback succeeded stage=%s model=%s reason=%s",stage,gemini_model,reason)
-            return {"stage":stage,"data":gemini_data,"provider":"Google Gemini","model":gemini_model}
+            last_error=None
+            for gemini_model in gemini_models:
+                try:
+                    response=gemini.models.generate_content(
+                        model=gemini_model,
+                        contents=prompt,
+                        config=types.GenerateContentConfig(
+                            response_mime_type="application/json",
+                            max_output_tokens=min(TOKENS[stage]*2,5200),
+                            temperature=0.2,
+                        ),
+                    )
+                    gemini_text=response.text or ""
+                    if not gemini_text.strip():
+                        raise ValueError("empty Gemini response")
+                    gemini_data=json.loads(gemini_text)
+                    if not isinstance(gemini_data,dict):
+                        raise ValueError("Gemini response was not a JSON object")
+                    logger.warning("Gemini fallback succeeded stage=%s model=%s reason=%s",stage,gemini_model,reason)
+                    return {"stage":stage,"data":gemini_data,"provider":"Google Gemini","model":gemini_model}
+                except Exception as gemini_exc:
+                    last_error=gemini_exc
+                    logger.warning("Gemini model attempt failed stage=%s model=%s error=%s",stage,gemini_model,str(gemini_exc)[:400])
+            raise last_error or RuntimeError("No Gemini model configured")
         except Exception as gemini_exc:
-            logger.error("Gemini fallback failed stage=%s model=%s error=%s",stage,gemini_model,str(gemini_exc)[:500])
+            logger.error("Gemini fallback failed stage=%s models=%s error=%s",stage,",".join(gemini_models),str(gemini_exc)[:500])
             return None
 
     try:
