@@ -262,9 +262,16 @@ export default function App() {
             <div className="metric"><span><Activity size={12}/> ENGINE</span><strong>v{result.engine_version}</strong><small>Swiss Ephemeris · Lahiri</small></div>
           </div>
 
-          <div className="chart-card">
-            <div className="chart-head"><div><div className="section-kicker">{t("VARGA EXPLORER")}</div><h3>{t("Divisional chart placements")}</h3></div><span className="chart-count">{chartKeys.length} charts available</span></div>
-            <div className="varga-tabs">{chartKeys.map(key=><button key={key} className={chart===key?"active":""} onClick={()=>setChart(key)}>{key}</button>)}</div>
+          <div className="chart-card primary-kundli-card">
+            <div className="chart-head"><div><div className="section-kicker">PRIMARY BIRTH CHART · মূল জন্মছক</div><h3>রাশি চক্র · D1</h3><p className="chart-intro">এটাই আপনার মূল জন্মকুণ্ডলী। অন্যান্য বিভাগীয় চক্র প্রয়োজন অনুযায়ী খুলুন।</p></div><span className="chart-count">১২টি রাশি · ১২টি ভাব</span></div>
+            <div className="varga-tabs primary-chart-tabs">
+              <button className={chart==="D1"?"active":""} onClick={()=>setChart("D1")}>D1 · রাশি</button>
+              {["D9","D10"].filter(key=>chartKeys.includes(key)).map(key=><button key={key} className={chart===key?"active":""} onClick={()=>setChart(key)}>{key==="D9"?"D9 · নবাংশ":"D10 · দশাংশ"}</button>)}
+            </div>
+            <details className="advanced-vargas">
+              <summary>Advanced divisional charts · অন্যান্য বিভাগীয় চক্র</summary>
+              <div className="varga-tabs advanced-varga-tabs">{chartKeys.filter(key=>!["D1","D9","D10"].includes(key)).map(key=><button key={key} className={chart===key?"active":""} onClick={()=>setChart(key)}>{key}</button>)}</div>
+            </details>
             {activeChart && <><div className="varga-summary"><span>{a(activeChart.name)} · {t("Ascendant")} {a(activeChart.ascendant_sign)}</span><span>Whole-sign houses</span></div>
 <div className="kundli-style-tabs"><span className="active">Eastern Indian · Bengali style</span></div>
 <div className="kundli-frame eastern-kundli"><svg className="kundli-svg eastern-kundli-svg" viewBox="0 0 400 400" role="img" aria-label="Traditional Bengali East Indian Rashi Kundli">
