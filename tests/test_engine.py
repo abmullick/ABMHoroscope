@@ -32,6 +32,13 @@ def test_phase_two_chart_shape_and_dasha_balance():
         assert len(chart["placements"]) == 9
         assert all(1 <= item["house"] <= 12 for item in chart["placements"])
     assert len(result["vimshottari"]["mahadashas"]) == 9
+    marriage = result["marriage_analysis"]
+    assert 0 <= marriage["score"] <= 100
+    assert marriage["assessment"] in {"supportive", "mixed", "challenging"}
+    assert marriage["seventh_house"]["lord"] in {p["name"] for p in result["planets"]}
+    assert marriage["navamsa"]["seventh_lord"] in {p["name"] for p in result["planets"]}
+    assert marriage["evidence"]
+    assert all(item["start_date_utc"] < item["end_date_utc"] for item in marriage["timing_windows"])
     assert all(len(period["antardashas"]) == 9 for period in result["vimshottari"]["mahadashas"])
     first = result["vimshottari"]["mahadashas"][0]
     remaining_days = first["end_julian_day"] - result["julian_day_ut"]
