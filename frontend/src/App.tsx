@@ -30,7 +30,7 @@ type Horoscope = {
   bhava_chalit: { method: string; method_label: string; boundary_convention: string; houses: Array<{house:number;start_longitude:number;end_longitude:number;span_degrees:number;madhya_longitude:number;madhya_sign_index:number;madhya_sign:string;madhya_degree_in_sign:number;planets:string[]}>; placements: Array<{planet:string;longitude:number;sign_index:number;sign:string;degree_in_sign:number;retrograde:boolean;bhava_house:number;whole_sign_house:number;shifted:boolean}> };
   vimshottari: { starting_lord: string; balance_at_birth_years: number; elapsed_fraction_percent: number; mahadashas: Mahadasha[]; current: {as_of_utc:string;mahadasha:string|null;antardasha:string|null;pratyantardasha:string|null;mahadasha_end_utc:string|null}; dasha_sandhi: Array<{from_lord:string;to_lord:string;transition_date_utc:string}>; note: string };
   remedies: {method:string;status:string;remedies:Array<{priority:number;category:string;planet:string;issue:string;chart_basis:string;recommended_focus:string;gemstone:string|null;plant_root:string|null;mantra:string;simple_alternative:string;caution:string;confidence:string}>;overall_note:string};
-  predictions?: {life_areas:Array<{key:string;area:string;interpretation:string;chart_basis:string;assessment:string;dasha_windows:Array<{mahadasha:string;antardasha:string;start_date_utc:string;end_date_utc:string}>}>;timing_outlook:Array<{period:string;interpretation:string;dates_basis:string}>;method_note:string};
+  predictions: {life_areas:Array<{key:string;area:string;interpretation:string;chart_basis:string;assessment:string;dasha_windows:Array<{mahadasha:string;antardasha:string;start_date_utc:string;end_date_utc:string}>}>;timing_outlook:Array<{period:string;interpretation:string;dates_basis:string}>;method_note:string};
   marriage_analysis: {
     score: number; assessment: "supportive" | "mixed" | "challenging";
     seventh_house: { sign_index: number; lord: string; occupants: string[] };
@@ -585,7 +585,7 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
                     <p><strong>{reportUi("Deterministic result:","নিয়মভিত্তিক ফল:",reportLanguage)}</strong> {item.interpretation}</p>
                     <small>{reportUi("Assessment:","মূল্যায়ন:",reportLanguage)} {item.assessment} · {reportUi("Chart evidence:","জন্মছকের প্রমাণ:",reportLanguage)} {item.chart_basis}</small>
                     {explanation && <p className="ai-explanation"><strong>{reportUi("AI explanation:","AI-এর ব্যাখ্যা:",reportLanguage)}</strong> {explanation}</p>}
-                    {item.dasha_windows?.length>0 && <small>{reportUi("Relevant calculated Dasha windows:","সংশ্লিষ্ট গণনাকৃত দশার সময়:",reportLanguage)} {item.dasha_windows.map(w=>`${a(w.mahadasha)}–${a(w.antardasha)} (${dateLabel(w.start_date_utc,reportLanguage)}–${dateLabel(w.end_date_utc,reportLanguage)})`).join(" · ")}</small>}
+                    {!!item.dasha_windows?.length && <small>{reportUi("Relevant calculated Dasha windows:","সংশ্লিষ্ট গণনাকৃত দশার সময়:",reportLanguage)} {item.dasha_windows.map(w=>`${a(w.mahadasha)}–${a(w.antardasha)} (${dateLabel(w.start_date_utc,reportLanguage)}–${dateLabel(w.end_date_utc,reportLanguage)})`).join(" · ")}</small>}
                   </article>;
                 })}
               </section>
