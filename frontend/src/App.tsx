@@ -51,7 +51,7 @@ type AIInterpretation = { provider: string; model: string; language: ReportLangu
   report_version?: string;
   planetary_analysis: Array<{planet:string;placement:string;interpretation:string}>;
   house_analysis: Array<{house:string;signification:string;interpretation:string;chart_basis:string}>;
-  life_areas: Array<{area:string;interpretation:string;chart_basis:string}>;
+  life_areas: Array<{area:string;interpretation:string;chart_basis:string;key?:string;assessment?:string;dasha_windows?:Array<{mahadasha:string;antardasha:string;start_date_utc:string;end_date_utc:string}>}>;
   yoga_observations: string[]; dasha_analysis: string;
   timing_outlook: Array<{period:string;interpretation:string;dates_basis:string}>;
   overall_synthesis: string; practical_guidance: string[]; limitations: string;
@@ -703,13 +703,44 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
               </section>
 
               <section className="report-section"><h4>{reportUi("08 · Major areas of life","০৮ · জীবনের গুরুত্বপূর্ণ ক্ষেত্র",reportLanguage)}</h4>
-                {aiReport.interpretation.life_areas.map((item,index)=><article className="report-entry" key={index}><h5>{item.area}</h5><p>{item.interpretation}</p><small>{reportUi("Chart basis:","জন্মছকের ভিত্তি:",reportLanguage)} {item.chart_basis}</small></article>)}
+                {aiReport.interpretation.life_areas.filter(item=>!item.key).map((item,index)=><article className="report-entry" key={index}><h5>{item.area}</h5><p>{item.interpretation}</p><small>{reportUi("Chart basis:","জন্মছকের ভিত্তি:",reportLanguage)} {item.chart_basis}</small></article>)}
               </section>
+              {aiReport.interpretation.life_areas.some(item=>item.key) && <section className="report-section prediction-topics-section">
+                <h4>{reportUi("16 · Detailed topic-wise predictions","১৬ · বিষয়ভিত্তিক বিস্তারিত ভবিষ্যৎ বিশ্লেষণ",reportLanguage)}</h4>
+                <p className="prediction-section-intro">{reportUi("Each topic combines relevant house lords, planetary significators, natal placements and available Dasha periods. Expand a topic to inspect its evidence and timing.","প্রতিটি বিষয়ের বিচার সংশ্লিষ্ট ভাবপতি, কারকগ্রহ, জন্মছকে গ্রহের অবস্থান এবং উপলব্ধ দশা-অন্তর্দশার ভিত্তিতে করা হয়েছে। গণনার ভিত্তি ও সময়পর্ব দেখতে বিষয়টি খুলুন।",reportLanguage)}</p>
+                <div className="prediction-topic-grid">
+                  {aiReport.interpretation.life_areas.filter(item=>item.key).map((item,index)=>{
+                    const assessment=item.assessment==="supportive"?"supportive":item.assessment==="requires_attention"?"attention":"mixed";
+                    const assessmentLabel=assessment==="supportive"?reportUi("Supportive indications","অনুকূল নির্দেশক",reportLanguage):assessment==="attention"?reportUi("Needs attention","সতর্কতা প্রয়োজন",reportLanguage):reportUi("Mixed indications","মিশ্র নির্দেশক",reportLanguage);
+                    return <details className="prediction-topic-card" key={item.key||index}>
+                      <summary><span className="prediction-topic-number">{String(index+1).padStart(2,"0")}</span><span className="prediction-topic-heading"><b>{item.area}</b><small className={"prediction-assessment "+assessment}>{assessmentLabel}</small></span><span className="prediction-topic-toggle">＋</span></summary>
+                      <div className="prediction-topic-body">
+                        <p>{item.interpretation}</p>
+                        <div className="prediction-evidence"><b>{reportUi("Astrological basis","জ্যোতিষীয় বিচারভিত্তি",reportLanguage)}</b><p>{item.chart_basis}</p></div>
+                        {item.dasha_windows?.length ? <div className="prediction-dasha-windows"><b>{reportUi("Relevant Dasha windows","সংশ্লিষ্ট দশা-অন্তর্দশার সময়",reportLanguage)}</b>{item.dasha_windows.map((window,wIndex)=><div className="prediction-dasha-row" key={wIndex}><strong>{a(window.mahadasha)} – {a(window.antardasha)}</strong><span>{dateLabel(window.start_date_utc,reportLanguage)} – {dateLabel(window.end_date_utc,reportLanguage)}</span></div>)}</div> : <small className="prediction-no-window">{reportUi("No matching Dasha window was found in the available forecast range.","উপলব্ধ পূর্বাভাসের সময়সীমায় সংশ্লিষ্ট দশা-অন্তর্দশার সময় পাওয়া যায়নি।",reportLanguage)}</small>}
+                      </div>
+                    </details>;
+                  })}
+                </div>
+              </section>}
               <section className="report-section"><h4>{reportUi("09 · Yoga observations","০৯ · যোগ-সংক্রান্ত পর্যবেক্ষণ",reportLanguage)}</h4><ul>{aiReport.interpretation.yoga_observations.map((item,index)=><li key={index}>{item}</li>)}</ul></section>
               <section className="report-section"><h4>{reportUi("10 · Vimshottari Dasha interpretation","১০ · বিংশোত্তরী দশার বিশ্লেষণ",reportLanguage)}</h4><p>{aiReport.interpretation.dasha_analysis}</p></section>
               <section className="report-section"><h4>{reportUi("11 · Period-wise outlook","১১ · সময়কালভিত্তিক সম্ভাবনার বিশ্লেষণ",reportLanguage)}</h4>
-                {aiReport.interpretation.timing_outlook.map((item,index)=><article className="report-entry" key={index}><h5>{item.period}</h5><p>{item.interpretation}</p><small>{reportUi("Calculated dates:","গণনাকৃত সময়সীমা:",reportLanguage)} {item.dates_basis}</small></article>)}
+                {aiReport.interpretation.timing_outlook.filter(item=>!item.period.includes("Next ")&&!item.period.includes("আগামী ")).map((item,index)=><article className="report-entry" key={index}><h5>{item.period}</h5><p>{item.interpretation}</p><small>{reportUi("Calculated dates:","গণনাকৃত সময়সীমা:",reportLanguage)} {item.dates_basis}</small></article>)}
               </section>
+              {aiReport.interpretation.timing_outlook.some(item=>item.period.includes("Next ")||item.period.includes("আগামী ")) && <section className="report-section prediction-horizon-section">
+                <h4>{reportUi("17 · Your future timeline","১৭ · আগামী দিনের সময়রেখা",reportLanguage)}</h4>
+                <p className="prediction-section-intro">{reportUi("A horizon-by-horizon view of the calculated Vimshottari periods. These are traditional interpretive windows, not guaranteed events.","গণনাকৃত বিংশোত্তরী দশা-অন্তর্দশা ধরে প্রতিটি সময়সীমার আলাদা চিত্র। এগুলি প্রচলিত জ্যোতিষীয় ব্যাখ্যা, নিশ্চিত ঘটনা নয়।",reportLanguage)}</p>
+                <div className="prediction-horizon-track">
+                  {aiReport.interpretation.timing_outlook.filter(item=>item.period.includes("Next ")||item.period.includes("আগামী ")).map((item,index)=>{
+                    const years=[1,3,5,10][index]||index+1;
+                    return <article className="prediction-horizon-card" key={item.period}>
+                      <div className="prediction-horizon-marker"><span>{years}</span><small>{reportUi("YEAR","বছর",reportLanguage)}</small></div>
+                      <div className="prediction-horizon-content"><h5>{item.period}</h5><p>{item.interpretation}</p><small>{reportUi("Calculation basis","গণনার ভিত্তি",reportLanguage)} · {item.dates_basis}</small></div>
+                    </article>;
+                  })}
+                </div>
+              </section>}
               <section className="report-section"><h4>{reportUi("12 · Overall synthesis","১২ · সামগ্রিক মূল্যায়ন",reportLanguage)}</h4><p>{aiReport.interpretation.overall_synthesis}</p></section>
               <section className="report-section"><h4>{reportUi("13 · Practical guidance","১৩ · বাস্তবসম্মত পরামর্শ",reportLanguage)}</h4><ul>{aiReport.interpretation.practical_guidance.map((item,index)=><li key={index}>{item}</li>)}</ul></section>
               <section className="report-section"><h4>{reportUi("14 · Scope and limitations","১৪ · বিশ্লেষণের পরিধি ও সীমাবদ্ধতা",reportLanguage)}</h4><p>{aiReport.interpretation.limitations}</p></section>
