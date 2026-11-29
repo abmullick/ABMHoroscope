@@ -391,17 +391,20 @@ export default function App() {
     if (!result) return;
     const apiBase = API.endsWith("/") ? API.slice(0,-1) : API;
     const stages = ["overview","nakshatra","personality","planets_1","planets_2","planets_3","houses_1","houses_2","houses_3","houses_4","life_areas_1","life_areas_2","dasha","synthesis"];
-    setAiBusy(true); setAiError(""); setAiReport(null); setAiStage(0); setAiWaitSeconds(0);
-    let reportData: Record<string, any> = {
+    const resuming = Boolean(aiReport);
+    const startIndex = resuming ? Math.min(aiStage, stages.length - 1) : 0;
+    setAiBusy(true); setAiError(""); setAiWaitSeconds(0);
+    if (!resuming) setAiStage(0);
+    let reportData: Record<string, any> = resuming ? {...aiReport!.interpretation} : {
       executive_summary:"", chart_foundation:"", nakshatra_analysis:"", personality_and_temperament:"",
       divisional_chart_analysis:"", strengths_and_challenges:[], planetary_analysis:[], house_analysis:[],
       life_areas:[], yoga_observations:[], dasha_analysis:"", timing_outlook:[], overall_synthesis:"",
       practical_guidance:[], limitations:"", remedies:[], overall_note:""
     };
-    let provider = "Groq";
-    let model = "openai/gpt-oss-120b";
+    let provider = resuming ? aiReport!.provider : "Groq";
+    let model = resuming ? aiReport!.model : "openai/gpt-oss-120b";
     try {
-      for (let index=0; index<stages.length; index++) {
+      for (let index=startIndex; index<stages.length; index++) {
         setAiStage(index);
         const response = await fetch(`${apiBase}/api/v1/interpretation/stage`, {
           method:"POST", headers:{"Content-Type":"application/json"},
