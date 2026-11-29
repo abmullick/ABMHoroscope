@@ -33,7 +33,10 @@ def _houses(chart):
 def _planets(chart):
     return {p.get("name"):p for p in chart.get("planets",[]) if p.get("name")}
 def _house_for_planet(p, houses):
-    return int(p.get("house",p.get("whole_sign_house",0)) or 0)
+    if p.get("house") or p.get("whole_sign_house"):
+        return int(p.get("house",p.get("whole_sign_house",0)) or 0)
+    asc_sign_index = int(houses.get(1, {}).get("sign_index", 0))
+    return ((int(p.get("sign_index", asc_sign_index)) - asc_sign_index) % 12) + 1
 def generate_rule_report(chart:dict[str,Any], language:str="en")->dict[str,Any]:
     if language not in {"en","bn","both"}: raise ValueError("invalid report language")
     if not isinstance(chart,dict): raise ValueError("chart must be an object")
