@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Sparkles, CalendarDays, MapPin, Moon, Sun, Download, LoaderCircle,
   ChevronDown, ChevronUp, Orbit, ChartNoAxesCombined, Clock3, Settings2,
-  Info, ShieldCheck, Activity, Telescope, Menu, X, BookOpen, LogOut, HelpCircle
+  Info, ShieldCheck, Activity, Telescope, Menu, X, BookOpen, LogOut, HelpCircle, Search
 } from "lucide-react";
 
 const API = import.meta.env.VITE_API_BASE_URL || "https://abm-horoscope-api.onrender.com";
@@ -285,6 +285,7 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [infoPanel, setInfoPanel] = useState<"about" | "help" | null>(null);
+   const [helpSearch, setHelpSearch] = useState("");
   const [geocoding, setGeocoding] = useState(false);
   const [geoError, setGeoError] = useState("");
   const [places, setPlaces] = useState<Place[]>([]);
@@ -522,6 +523,17 @@ export default function App() {
           <div className="about-facts"><div><small>{reportLanguage==="bn"?"গণনা ইঞ্জিন":"CALCULATION ENGINE"}</small><b>{apiVersion||"ABM Jyotish Engine"}</b></div><div><small>{reportLanguage==="bn"?"অয়নাংশ":"AYANAMSA"}</small><b>Lahiri</b></div><div><small>{reportLanguage==="bn"?"জ্যোতির্বৈজ্ঞানিক ভিত্তি":"EPHEMERIS"}</small><b>Swiss Ephemeris</b></div></div>
           <p className="info-modal-note">{reportLanguage==="bn"?"এটি ঐতিহ্যগত জ্যোতিষচর্চার তথ্যভিত্তিক উপস্থাপনা; নিশ্চিত ভবিষ্যদ্বাণী বা চিকিৎসা, আর্থিক কিংবা আইনি পরামর্শ নয়।":"Astrological interpretations are traditional and informational, not guaranteed predictions or medical, financial or legal advice."}</p>
         </div>:<div className="info-modal-content help-content">
+          <div className="help-search-shell">
+            <div className="help-search-box">
+              <Search size={18} aria-hidden="true"/>
+              <input value={helpSearch} onChange={e=>setHelpSearch(e.target.value)} placeholder={reportLanguage==="bn"?"সহায়িকায় বিষয় বা গণনার নাম খুঁজুন…":"Search a topic, calculation or module…"} aria-label={reportLanguage==="bn"?"সহায়িকা অনুসন্ধান":"Search help topics"}/>
+              {helpSearch&&<button type="button" onClick={()=>setHelpSearch("")} aria-label={reportLanguage==="bn"?"অনুসন্ধান মুছুন":"Clear search"}><X size={16}/></button>}
+            </div>
+            {helpSearch.trim()&&<div className="help-search-results">
+              {Array.from(document.querySelectorAll(".help-content details")).map((node,index)=>({node,index,title:node.querySelector("summary")?.textContent||"",body:node.querySelector("p")?.textContent||""})).filter(item=>(item.title+" "+item.body).toLocaleLowerCase().includes(helpSearch.trim().toLocaleLowerCase())).map(item=><button type="button" key={item.index} onClick={()=>{const target=document.querySelectorAll(".help-content details")[item.index] as HTMLDetailsElement|null;if(target){target.open=true;target.scrollIntoView({behavior:"smooth",block:"start"});setHelpSearch("");}}}><span>{item.title}</span><small>{reportLanguage==="bn"?"এই অধ্যায়ে যান":"Go to this section"}</small></button>)}
+              {Array.from(document.querySelectorAll(".help-content details")).every(node=>!((node.querySelector("summary")?.textContent||"")+" "+(node.querySelector("p")?.textContent||"")).toLocaleLowerCase().includes(helpSearch.trim().toLocaleLowerCase()))&&<p>{reportLanguage==="bn"?"কোনও মিল পাওয়া যায়নি। অন্য শব্দ দিয়ে খুঁজুন।":"No matching topic found. Try another search term."}</p>}
+            </div>}
+          </div>
           <p className="help-intro">{reportLanguage==="bn"?"এই সহায়িকায় প্রতিটি গণনার ইনপুট, সূত্র, নিয়ম, সীমাবদ্ধতা ও প্রতিবেদন তৈরির ধাপ ব্যাখ্যা করা হয়েছে। প্রতিটি অধ্যায় আলাদা করে খুলুন; সব অধ্যায় প্রাথমিকভাবে বন্ধ থাকে।":"This guide documents the inputs, formulas, rules, limitations and report-generation steps. Each chapter is independent and starts collapsed; open only the section you need."}</p>
 
           <details><summary>{reportLanguage==="bn"?"১. জন্মতথ্য, সময় অঞ্চল ও জুলিয়ান দিবস":"1. Birth data, time zone and Julian Day"}</summary>
