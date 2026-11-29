@@ -354,7 +354,7 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
                 {aiReport.interpretation.house_analysis.map((item,index)=><article className="report-entry" key={index}><h5>{item.house} · {item.signification}</h5><p>{item.interpretation}</p><small>{reportUi("Chart basis:","জন্মছকের ভিত্তি:",reportLanguage)} {item.chart_basis}</small></article>)}
               </section>
               <section className="report-section"><h4>{reportUi("09 · Major areas of life","০৯ · জীবনের গুরুত্বপূর্ণ ক্ষেত্র",reportLanguage)}</h4>
-                {aiReport.interpretation.life_areas.map((item,index)=><article className="report-entry" key={index}><h5>{item.area}</h5><p>{item.interpretation}</p><small>Chart basis: {item.chart_basis}</small></article>)}
+                {aiReport.interpretation.life_areas.map((item,index)=><article className="report-entry" key={index}><h5>{item.area}</h5><p>{item.interpretation}</p><small>{reportUi("Chart basis:","জন্মছকের ভিত্তি:",reportLanguage)} {item.chart_basis}</small></article>)}
               </section>
               <section className="report-section"><h4>{reportUi("10 · Yoga observations","১০ · যোগ-সংক্রান্ত পর্যবেক্ষণ",reportLanguage)}</h4><ul>{aiReport.interpretation.yoga_observations.map((item,index)=><li key={index}>{item}</li>)}</ul></section>
               <section className="report-section"><h4>{reportUi("11 · Vimshottari Dasha interpretation","১১ · বিংশোত্তরী দশার বিশ্লেষণ",reportLanguage)}</h4><p>{aiReport.interpretation.dasha_analysis}</p></section>
