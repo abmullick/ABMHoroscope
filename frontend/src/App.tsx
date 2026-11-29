@@ -27,7 +27,7 @@ type Horoscope = {
     daily_motion_degrees: number | null; nakshatra: { name: string; pada: number; longitude_within_nakshatra_degrees: number };
   }>;
   charts: Record<string, DivisionalChart>;
-  bhava_chalit: any;
+  bhava_chalit: { method: string; method_label: string; boundary_convention: string; houses: Array<{house:number;start_longitude:number;end_longitude:number;span_degrees:number;madhya_longitude:number;madhya_sign_index:number;madhya_sign:string;madhya_degree_in_sign:number;planets:string[]}>; placements: Array<{planet:string;longitude:number;sign_index:number;sign:string;degree_in_sign:number;retrograde:boolean;bhava_house:number;whole_sign_house:number;shifted:boolean}> };
   vimshottari: { starting_lord: string; balance_at_birth_years: number; elapsed_fraction_percent: number; mahadashas: Mahadasha[]; current: {as_of_utc:string;mahadasha:string|null;antardasha:string|null;pratyantardasha:string|null;mahadasha_end_utc:string|null}; dasha_sandhi: Array<{from_lord:string;to_lord:string;transition_date_utc:string}>; note: string };
   marriage_analysis: {
     score: number; assessment: "supportive" | "mixed" | "challenging";
