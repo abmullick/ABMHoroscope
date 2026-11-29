@@ -180,6 +180,9 @@ export default function App() {
   useEffect(()=>{localStorage.setItem("abm-horoscope-kundli-style",kundliStyle);},[kundliStyle]);
   const [selectedDasha, setSelectedDasha] = useState(0);
   const [selectedAntardasha, setSelectedAntardasha] = useState(0);
+  const [dashaFilter, setDashaFilter] = useState<"all" | "past" | "current" | "upcoming">("all");
+  const [dashaSearch, setDashaSearch] = useState("");
+  const [showDashaExplorer, setShowDashaExplorer] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
   const [geocoding, setGeocoding] = useState(false);
   const [geoError, setGeoError] = useState("");
@@ -318,6 +321,15 @@ export default function App() {
   const activeChart = result ? result.charts[chart] || result.charts.D1 : undefined;
   const activeDasha = result?.vimshottari.mahadashas[selectedDasha];
   const activeAntardasha = activeDasha?.antardashas[selectedAntardasha];
+  const dashaNow = result ? new Date(result.vimshottari.current.as_of_utc).getTime() : 0;
+  const filteredMahadashas = result ? result.vimshottari.mahadashas.map((period,index)=>({period,index})).filter(({period})=>{
+    const start=new Date(period.start_date_utc).getTime(), end=new Date(period.end_date_utc).getTime();
+    const status=start<=dashaNow && dashaNow<end?"current":end<=dashaNow?"past":"upcoming";
+    const matchesFilter=dashaFilter==="all"||status===dashaFilter;
+    const matchesSearch=!dashaSearch.trim()||period.lord.toLowerCase().includes(dashaSearch.trim().toLowerCase())||period.antardashas.some(x=>x.lord.toLowerCase().includes(dashaSearch.trim().toLowerCase()));
+    return matchesFilter&&matchesSearch;
+  }) : [];
+  const exactUtc=(value:string)=>new Date(value).toLocaleString(reportLanguage==="bn"?"bn-BD":"en-GB",{timeZone:"UTC",year:"numeric",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false})+" UTC";
   const northCells = [{house:1,points:"200,0 300,100 200,200 100,100",x:200,y:72},{house:2,points:"0,0 100,100 200,0",x:100,y:28},{house:3,points:"0,0 0,200 100,100",x:28,y:100},{house:4,points:"0,200 100,100 200,200 100,300",x:100,y:200},{house:5,points:"0,200 0,400 100,300",x:28,y:300},{house:6,points:"0,400 100,300 200,400",x:100,y:372},{house:7,points:"100,300 200,200 300,300 200,400",x:200,y:328},{house:8,points:"200,400 300,300 400,400",x:300,y:372},{house:9,points:"300,300 400,200 400,400",x:372,y:300},{house:10,points:"200,200 300,100 400,200 300,300",x:300,y:200},{house:11,points:"300,100 400,0 400,200",x:372,y:100},{house:12,points:"200,0 300,100 400,0",x:300,y:28}];
 
   return <main className="shell">
@@ -458,6 +470,51 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
             </div>}
             <div className="dasha-sandhi"><span className="section-kicker">{reportUi("DASHA SANDHI · MAHADASHA TRANSITIONS","দশা-সন্ধি · মহাদশা পরিবর্তন",reportLanguage)}</span>{result.vimshottari.dasha_sandhi.map((s,i)=><div key={i}><b>{a(s.from_lord)} → {a(s.to_lord)}</b><small>{dateLabel(s.transition_date_utc,reportLanguage)}</small></div>)}</div>
             <p className="disclaimer">{reportUi("Periods use the configured Dasha-year length. Current periods are evaluated at report-generation time; astrological interpretations are not scientific predictions.","নির্বাচিত দশাবর্ষ অনুসারে সময়কাল গণনা করা হয়েছে। বর্তমান দশা প্রতিবেদন তৈরির সময় অনুযায়ী নির্ণীত; জ্যোতিষীয় ব্যাখ্যা বৈজ্ঞানিক ভবিষ্যদ্বাণী নয়।",reportLanguage)}</p>
+            <section className="dasha-explorer">
+              <button type="button" className="dasha-explorer-toggle" aria-expanded={showDashaExplorer} onClick={()=>setShowDashaExplorer(v=>!v)}>
+                <span><b>{reportUi("DETAILED DASHA EXPLORER","বিস্তারিত দশা অনুসন্ধান",reportLanguage)}</b><small>{reportUi("All Mahadasha, Antardasha and Pratyantardasha periods","সমস্ত মহাদশা, অন্তর্দশা ও প্রত্যন্তর দশা",reportLanguage)}</small></span>
+                <span>{showDashaExplorer?"−":"+"}</span>
+              </button>
+              {showDashaExplorer && <>
+                <div className="dasha-explorer-tools">
+                  <input aria-label="Search Dasha lord" value={dashaSearch} onChange={e=>setDashaSearch(e.target.value)} placeholder={reportUi("Search any Dasha lord…","যেকোনো দশাপতি খুঁজুন…",reportLanguage)}/>
+                  <div className="dasha-filter-tabs">
+                    {(["all","past","current","upcoming"] as const).map(filter=><button type="button" key={filter} className={dashaFilter===filter?"active":""} onClick={()=>setDashaFilter(filter)}>{filter==="all"?reportUi("All","সব",reportLanguage):filter==="past"?reportUi("Past","অতীত",reportLanguage):filter==="current"?reportUi("Current","বর্তমান",reportLanguage):reportUi("Upcoming","আসন্ন",reportLanguage)}</button>)}
+                  </div>
+                </div>
+                <p className="dasha-explorer-note">{reportUi("Exact period boundaries are shown in UTC. Dates are calculated using","প্রতিটি সময়সীমার সঠিক শুরু ও শেষ UTC-তে দেখানো হয়েছে। গণনায় ব্যবহৃত হয়েছে")} {result.settings.dasha_year_days} {reportUi("days per Dasha year.","দিনের দশাবর্ষ।")}</p>
+                <div className="dasha-explorer-list">
+                  {filteredMahadashas.map(({period,index})=>{
+                    const start=new Date(period.start_date_utc).getTime(),end=new Date(period.end_date_utc).getTime();
+                    const status=start<=dashaNow&&dashaNow<end?"current":end<=dashaNow?"past":"upcoming";
+                    return <article className={"dasha-explorer-item "+status} key={period.lord}>
+                      <button type="button" className="dasha-explorer-heading" onClick={()=>{setSelectedDasha(index);setSelectedAntardasha(0);}}>
+                        <span className="dasha-explorer-number">{String(index+1).padStart(2,"0")}</span>
+                        <span className="dasha-explorer-name"><b>{a(period.lord)} {t("Mahadasha")}</b><small>{period.duration_years.toFixed(2)} {t("years")} · {reportUi(status==="current"?"CURRENT":status==="past"?"COMPLETED":"UPCOMING",status==="current"?"বর্তমান":status==="past"?"সমাপ্ত":"আসন্ন",reportLanguage)}</small></span>
+                        <span className="dasha-explorer-range"><b>{exactUtc(period.start_date_utc)}</b><b>{exactUtc(period.end_date_utc)}</b></span>
+                      </button>
+                      <div className="dasha-explorer-nested">
+                        {period.antardashas.map((antar,subIndex)=>{
+                          const antarStart=new Date(antar.start_date_utc).getTime(),antarEnd=new Date(antar.end_date_utc).getTime();
+                          const antarStatus=antarStart<=dashaNow&&dashaNow<antarEnd?"current":antarEnd<=dashaNow?"past":"upcoming";
+                          return <details key={period.lord+"-"+antar.lord} open={period.lord===activeDasha?.lord&&selectedAntardasha===subIndex}>
+                            <summary><span>{a(period.lord)} – {a(antar.lord)}</span><small>{antar.duration_years.toFixed(4)}y · {exactUtc(antar.start_date_utc)} → {exactUtc(antar.end_date_utc)}</small>{antarStatus==="current"&&<em>{reportUi("NOW","এখন",reportLanguage)}</em>}</summary>
+                            <div className="dasha-explorer-praty">
+                              {antar.pratyantardashas.map(praty=>{
+                                const pStart=new Date(praty.start_date_utc).getTime(),pEnd=new Date(praty.end_date_utc).getTime();
+                                const pStatus=pStart<=dashaNow&&dashaNow<pEnd?"current":pEnd<=dashaNow?"past":"upcoming";
+                                return <div key={praty.lord}><b>{a(period.lord)} – {a(antar.lord)} – {a(praty.lord)}</b><small>{exactUtc(praty.start_date_utc)} → {exactUtc(praty.end_date_utc)}</small>{pStatus==="current"&&<em>{reportUi("CURRENT","বর্তমান",reportLanguage)}</em>}</div>;
+                              })}
+                            </div>
+                          </details>;
+                        })}
+                      </div>
+                    </article>;
+                  })}
+                  {!filteredMahadashas.length&&<p className="dasha-explorer-empty">{reportUi("No Dasha periods match this filter.","এই ছাঁকনিতে কোনো দশার সময়কাল মেলেনি।",reportLanguage)}</p>}
+                </div>
+              </>}
+            </section>
           </div>
 
 
