@@ -6,14 +6,14 @@ from groq import Groq, APIStatusError, APIConnectionError, RateLimitError
 logger=logging.getLogger("abm_horoscope.ai")
 DEFAULT_MODEL="openai/gpt-oss-120b"
 DEFAULT_FALLBACK_MODEL="openai/gpt-oss-20b"
-STAGES=("overview","nakshatra","personality","planets_1","planets_2","planets_3","life_areas_1","life_areas_2","dasha","synthesis","houses_1","houses_2","houses_3","houses_4")
+STAGES=("overview","nakshatra","personality","planets_1","planets_2","planets_3","life_areas_1","life_areas_2","dasha","synthesis","houses_1","houses_2","houses_3","houses_4","remedies")
 # Budgets include reasoning and visible JSON tokens. The former 950-token
 # ceiling was too small for GPT-OSS to finish even compact JSON responses.
 TOKENS={
     "overview":2400, "nakshatra":1800, "personality":2800,
     "planets_1":1800, "planets_2":1800, "planets_3":1800,
     "houses_1":2200, "houses_2":2200, "houses_3":2200, "houses_4":2200,
-    "life_areas_1":2400, "life_areas_2":2400, "dasha":2800, "synthesis":2200,
+    "life_areas_1":2400, "life_areas_2":2400, "dasha":2800, "synthesis":2200, "remedies":3200,
 }
 class AIProviderError(RuntimeError):
     def __init__(self,code:str): super().__init__(code); self.code=code
@@ -49,6 +49,13 @@ def _facts(chart:dict[str,Any],stage:str)->dict[str,Any]:
     if stage=="life_areas_2": return {**base,"planets":planets,"divisional_charts":{k:charts.get(k,{}) for k in ("D2","D7")}}
     if stage=="dasha": return {"vimshottari":dasha}
     if stage=="synthesis": return {**base,"planets":planets,"divisional_charts":{k:charts.get(k,{}) for k in ("D1","D9","D10")},"vimshottari":{"starting_lord":dasha.get("starting_lord"),"balance_at_birth_years":dasha.get("balance_at_birth_years"),"mahadashas":dasha.get("mahadashas",[])[:3]}}
+    if stage=="remedies":
+        return {
+            **base, "planets": planets, "whole_sign_houses": houses,
+            "bhava_chalit": chart.get("bhava_chalit", {}),
+            "divisional_charts": {k: charts.get(k, {}) for k in ("D1", "D9", "D10")},
+            "vimshottari": {"current": dasha.get("current", {}), "mahadashas": dasha.get("mahadashas", [])[:4]},
+        }
     raise ValueError("unknown report stage")
 def _prompt(stage:str)->str:
     common=("You are a careful traditional Vedic Jyotish interpreter. Use only supplied calculated facts; never recalculate or invent placements, dates, aspects, Shadbala, Ashtakavarga, yogas or other calculations. Do not make deterministic medical, financial, legal or fatalistic claims. No invented scripture quotes, citations or remedies. Follow the requested output language for EVERY JSON string value, not merely the main paragraphs. Return ONLY valid JSON. ")
@@ -67,6 +74,28 @@ def _prompt(stage:str)->str:
     "life_areas_2":'Discuss relationships, family, health/wellbeing and spiritual interests. Do not give medical advice. JSON keys life_areas (area,interpretation,chart_basis) and yoga_observations. Do not claim formal yogas unless all conditions are verifiable; otherwise state verification is limited.',
     "dasha":'Interpret Vimshottari periods. Use only supplied period names and exact dates; do not invent event predictions. JSON keys dasha_analysis, timing_outlook (period,interpretation,dates_basis).',
     "synthesis":'Write concise integrated conclusions. JSON keys overall_synthesis, practical_guidance (non-harmful reflective suggestions), limitations.'
+
+    "remedies":(
+        "Prepare a cautious, prioritised traditional Jyotish remedies plan using ONLY supplied chart facts. "
+        "Return JSON keys remedies (at most 5 objects) and overall_note. Each remedy object must have: priority "
+        "(1-based integer), issue, chart_basis, recommended_focus, gemstone (string or empty), plant_root "
+        "(string or empty), mantra, simple_alternative, caution, confidence (High/Moderate/Low). Order strictly "
+        "from highest to lowest priority. Do not invent a problem merely to fill the list; if no specific remedy "
+        "is justified, return an empty array and explain why in overall_note. "
+        "GEMSTONES: never recommend a gemstone merely because a planet is weak, afflicted, or owns a difficult house. "
+        "Only suggest strengthening a planet when its functional role for this ascendant and the complete supplied "
+        "chart support that choice; state the rationale and uncertainty. Prefer no gemstone when evidence is mixed. "
+        "PLANT ROOTS: root-wearing traditions differ by region and lineage. Name a root only when confident of a "
+        "recognised traditional association; otherwise leave plant_root empty and say lineage-specific verification "
+        "is needed. Never invent botanical species, scripture citations, ritual rules, weights, or dosages. Never "
+        "recommend ingesting roots, applying them to skin, or collecting protected/wild plants. "
+        "MANTRAS/ALTERNATIVES: keep optional, low-cost, non-coercive and culturally respectful. Do not prescribe "
+        "medical treatment, harmful fasting, costly pujas, animal offerings, or guaranteed outcomes. Use current "
+        "Mahadasha/Antardasha only as timing context, not proof of a permanent defect. Do not claim aspects, Shadbala, "
+        "Ashtakavarga, yogas or house-lord strength unless supplied or transparently derivable from supplied sign/house "
+        "data; mark derivations as interpretive, not computed metrics. State Jyotish remedies are traditional beliefs, "
+        "not scientifically established interventions."
+    ),
     }
     return common+prompts[stage]
 def generate_report_stage(chart:dict[str,Any],stage:str,language:str="en",focus:str="general",question:str="")->dict[str,Any]:
