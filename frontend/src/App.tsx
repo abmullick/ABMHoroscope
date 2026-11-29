@@ -520,6 +520,11 @@ export default function App() {
         {infoPanel==="about"?<div className="info-modal-content">
           <div className="about-emblem"><span>ॐ</span><div><b>ABM HOROSCOPE</b><small>{reportLanguage==="bn"?"বৈদিক জ্যোতিষ · গণনাভিত্তিক বিশ্লেষণ":"VEDIC ASTROLOGY · CALCULATION-LED INSIGHT"}</small></div></div>
           <p>{reportLanguage==="bn"?"ABM Horoscope একটি গণনাভিত্তিক বৈদিক জ্যোতিষ অ্যাপ্লিকেশন। জন্মতথ্য থেকে গ্রহের অবস্থান, লগ্ন, ভাব, বিভাগীয় ছক এবং বিংশোত্তরী দশা নির্ণয় করে প্রতিবেদন তৈরি করে।":"ABM Horoscope is a calculation-led Vedic astrology application. It derives planetary positions, ascendant, houses, divisional charts and Vimshottari Dasha from the supplied birth details."}</p>
+          <div className="about-credit">
+            <span>{reportLanguage==="bn"?"উন্নয়নকারী ও পণ্যের স্বত্বাধিকারী":"DEVELOPER & PRODUCT OWNER"}</span>
+            <strong>Abhisek Basu Mullick</strong>
+            <small>© {new Date().getFullYear()} Abhisek Basu Mullick. {reportLanguage==="bn"?"সর্বস্বত্ব সংরক্ষিত।":"All rights reserved."}</small>
+          </div>
           <div className="about-facts"><div><small>{reportLanguage==="bn"?"গণনা ইঞ্জিন":"CALCULATION ENGINE"}</small><b>{apiVersion||"ABM Jyotish Engine"}</b></div><div><small>{reportLanguage==="bn"?"অয়নাংশ":"AYANAMSA"}</small><b>Lahiri</b></div><div><small>{reportLanguage==="bn"?"জ্যোতির্বৈজ্ঞানিক ভিত্তি":"EPHEMERIS"}</small><b>Swiss Ephemeris</b></div></div>
           <p className="info-modal-note">{reportLanguage==="bn"?"এটি ঐতিহ্যগত জ্যোতিষচর্চার তথ্যভিত্তিক উপস্থাপনা; নিশ্চিত ভবিষ্যদ্বাণী বা চিকিৎসা, আর্থিক কিংবা আইনি পরামর্শ নয়।":"Astrological interpretations are traditional and informational, not guaranteed predictions or medical, financial or legal advice."}</p>
         </div>:<div className="info-modal-content help-content">
@@ -868,6 +873,6 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
         </>}
       </section>
     </section>
-    <footer><span>ABM HOROSCOPE</span><span>{t("Traditional Jyotish calculations · For informational and cultural use")}</span></footer>
+    <footer className="app-footer"><span>ABM HOROSCOPE</span><span>{t("Traditional Jyotish calculations · For informational and cultural use")}</span><span className="app-copyright">© {new Date().getFullYear()} Abhisek Basu Mullick · {reportLanguage==="bn"?"উন্নয়নকারী ও পণ্যের স্বত্বাধিকারী · সর্বস্বত্ব সংরক্ষিত":"Developer & Product Owner · All rights reserved"}</span></footer>
   </main>;
 }
