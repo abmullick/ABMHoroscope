@@ -1,0 +1,129 @@
+"""Deterministic topic-wise and horizon-based prediction synthesis.
+
+This module turns already-calculated D1 placements and Vimshottari dates into
+explicit, evidence-labelled traditional Jyotish outlooks. It does not call AI,
+claim event certainty, or invent strength systems that the calculator does not
+provide.
+"""
+from __future__ import annotations
+from datetime import datetime, timedelta, timezone
+
+SIGNS = ("Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces")
+LORD = {"Aries":"Mars","Taurus":"Venus","Gemini":"Mercury","Cancer":"Moon","Leo":"Sun","Virgo":"Mercury","Libra":"Venus","Scorpio":"Mars","Sagittarius":"Jupiter","Capricorn":"Saturn","Aquarius":"Saturn","Pisces":"Jupiter"}
+BN_PLANET = {"Sun":"সূর্য","Moon":"চন্দ্র","Mars":"মঙ্গল","Mercury":"বুধ","Jupiter":"বৃহস্পতি","Venus":"শুক্র","Saturn":"শনি","Rahu":"রাহু","Ketu":"কেতু"}
+BN_SIGN = {"Aries":"মেষ","Taurus":"বৃষ","Gemini":"মিথুন","Cancer":"কর্কট","Leo":"সিংহ","Virgo":"কন্যা","Libra":"তুলা","Scorpio":"বৃশ্চিক","Sagittarius":"ধনু","Capricorn":"মকর","Aquarius":"কুম্ভ","Pisces":"মীন"}
+BN_HOUSE = {1:"প্রথম",2:"দ্বিতীয়",3:"তৃতীয়",4:"চতুর্থ",5:"পঞ্চম",6:"ষষ্ঠ",7:"সপ্তম",8:"অষ্টম",9:"নবম",10:"দশম",11:"একাদশ",12:"দ্বাদশ"}
+EXALT = {"Sun":0,"Moon":1,"Mars":9,"Mercury":5,"Jupiter":3,"Venus":11,"Saturn":6}
+DEBIL = {"Sun":6,"Moon":7,"Mars":3,"Mercury":11,"Jupiter":9,"Venus":5,"Saturn":0}
+OWN = {"Sun":{4},"Moon":{3},"Mars":{0,7},"Mercury":{2,5},"Jupiter":{8,11},"Venus":{1,6},"Saturn":{9,10}}
+
+# topic, houses, natural significators, Bengali detail, English detail
+TOPICS = [
+ ("education",[4,5,9],["Mercury","Jupiter"],"শিক্ষা, উচ্চশিক্ষা ও জ্ঞান","education, higher study and learning"),
+ ("career_growth",[6,10,11],["Sun","Saturn","Mercury"],"চাকরি, পদোন্নতি ও কর্মজীবনের উন্নতি","employment, promotion and career progression"),
+ ("business",[7,10,11],["Mercury","Jupiter","Venus"],"ব্যবসা, উদ্যোগ ও অংশীদারি","business, entrepreneurship and partnerships"),
+ ("foreign_travel",[3,9,12],["Rahu","Jupiter"],"বিদেশযাত্রা, বিদেশে কাজ ও প্রবাস","foreign travel, overseas work and settlement"),
+ ("investment",[2,5,8,11],["Jupiter","Mercury","Venus"],"বিনিয়োগ, সঞ্চয় ও আর্থিক ঝুঁকি","investment, savings and financial risk"),
+ ("property",[4,8,11],["Mars","Moon","Venus"],"বাড়ি, জমি ও স্থাবর সম্পত্তি","home, land and immovable property"),
+ ("relationships",[5,7,11],["Venus","Jupiter","Moon"],"প্রেম, সম্পর্ক ও সামাজিক বন্ধন","romance, relationships and social bonds"),
+ ("family",[2,4,9],["Moon","Jupiter"],"পরিবার, পিতামাতা ও পারিবারিক দায়িত্ব","family, parents and family responsibilities"),
+ ("competition",[6,10],["Mars","Saturn","Mercury"],"প্রতিযোগিতা, মামলা ও ঋণ মোকাবিলা","competition, disputes and debt management"),
+ ("inheritance",[8,9],["Saturn","Mars","Ketu"],"উত্তরাধিকার, আকস্মিক পরিবর্তন ও যৌথ সম্পদ","inheritance, sudden change and shared assets"),
+ ("spirituality",[9,12],["Jupiter","Ketu","Saturn"],"আধ্যাত্মিকতা, সাধনা ও অন্তর্মুখী বিকাশ","spirituality, practice and inner development"),
+]
+
+def _date(value):
+    try: return datetime.fromisoformat(value.replace("Z","+00:00"))
+    except (AttributeError, ValueError): return None
+
+def _planet_house_map(chart):
+    asc = int(chart.get("ascendant",{}).get("sign_index",0))
+    out={}
+    for p in chart.get("planets",[]):
+        if not p.get("name"): continue
+        out[p["name"]] = int(p.get("whole_sign_house") or p.get("house") or ((int(p.get("sign_index",asc))-asc)%12)+1)
+    return out
+
+def _grade(planet, sign_index):
+    if planet in EXALT and sign_index == EXALT[planet]: return 2, "উচ্চ"
+    if planet in DEBIL and sign_index == DEBIL[planet]: return -2, "নীচ"
+    if sign_index in OWN.get(planet,set()): return 1, "নিজক্ষেত্র"
+    return 0, "সাধারণ"
+
+def add_prediction_outlook(chart, report, language="en"):
+    data=report.setdefault("data",{})
+    planets={p.get("name"):p for p in chart.get("planets",[]) if p.get("name")}
+    asc=int(chart.get("ascendant",{}).get("sign_index",0))
+    houses=_planet_house_map(chart)
+    lords={h:LORD[SIGNS[(asc+h-1)%12]] for h in range(1,13)}
+    dasha=chart.get("vimshottari",{}).get("mahadashas",[])
+    now=datetime.now(timezone.utc)
+    is_bn=language=="bn"
+    detailed=[]
+    topic_lords={}
+    for key, hs, karakas, bn_title, en_title in TOPICS:
+        selected_lords=[lords[h] for h in hs]
+        relevant=sorted(set(selected_lords+karakas))
+        score=0; evidence=[]
+        for h, lord in zip(hs,selected_lords):
+            p=planets.get(lord,{})
+            idx=int(p.get("sign_index", (asc+h-1)%12))
+            pts, dignity=_grade(lord,idx); score+=pts
+            ph=houses.get(lord,0)
+            evidence.append((f"{BN_HOUSE[h]} ভাবের অধিপতি {BN_PLANET.get(lord,lord)} {BN_HOUSE.get(ph,'অজানা')} ভাবে, {dignity} মর্যাদায়" if is_bn else f"House {h} lord {lord} is in house {ph} with {dignity} dignity"))
+        for name in karakas:
+            if name in planets:
+                pts,_=_grade(name,int(planets[name].get("sign_index",0))); score+=pts
+        occupants=[n for n,h in houses.items() if h in hs]
+        score += sum(1 if n in {"Jupiter","Venus","Mercury","Moon"} else -1 for n in occupants)
+        assessment="supportive" if score>=2 else "requires_attention" if score<=-2 else "mixed"
+        if is_bn:
+            tone={"supportive":"তুলনামূলক সহায়ক যোগ দেখা যায়","requires_attention":"বাধা ও সতর্কতার নির্দেশক তুলনামূলক বেশি","mixed":"অনুকূল ও প্রতিকূল—দুই ধরনের নির্দেশকই রয়েছে"}[assessment]
+            text=f"{bn_title}: {tone}। বিচার করা হয়েছে {', '.join(evidence)}; সংশ্লিষ্ট কারকগ্রহ {', '.join(BN_PLANET.get(n,n) for n in karakas)}। ফল প্রকাশের ক্ষেত্রে সংশ্লিষ্ট মহাদশা–অন্তর্দশা গুরুত্বপূর্ণ; একে নিশ্চিত ঘটনা বা নির্দিষ্ট ফলের নিশ্চয়তা হিসেবে পড়বেন না।"
+            basis="; ".join(evidence)+f"। ভাবস্থিত গ্রহ: {', '.join(BN_PLANET.get(n,n) for n in occupants) or 'নেই'}।"
+            area=bn_title
+        else:
+            tone={"supportive":"the chart shows comparatively supportive indications","requires_attention":"the chart shows comparatively stronger obstacles and caution indicators","mixed":"the chart contains both supportive and challenging indications"}[assessment]
+            text=f"{en_title}: {tone}. The assessment uses {', '.join(evidence)} and the natural significators {', '.join(karakas)}. Results depend on the relevant Mahadasha–Antardasha; this is not a guaranteed event or outcome."
+            basis="; ".join(evidence)+f". House occupants: {', '.join(occupants) or 'none'}."
+            area=en_title
+        relevant_set=set(relevant)
+        windows=[]
+        for maha in dasha:
+            for antar in maha.get("antardashas",[]):
+                start=_date(antar.get("start_date_utc")); end=_date(antar.get("end_date_utc"))
+                if not start or not end or end<=now or start>now+timedelta(days=3652): continue
+                if maha.get("lord") in relevant_set or antar.get("lord") in relevant_set:
+                    windows.append({"mahadasha":maha.get("lord"),"antardasha":antar.get("lord"),"start_date_utc":antar.get("start_date_utc"),"end_date_utc":antar.get("end_date_utc")})
+        topic_lords[key]=relevant_set
+        detailed.append({"key":key,"area":area,"interpretation":text,"chart_basis":basis,"assessment":assessment,"dasha_windows":windows[:8]})
+    # The frontend already renders life_areas and timing_outlook; append rather
+    # than silently replacing the existing twelve-house/topic analysis.
+    data.setdefault("life_areas",[]).extend(detailed)
+    horizons=[]
+    for years in (1,3,5,10):
+        end=now+timedelta(days=365.25*years)
+        active=[]
+        for maha in dasha:
+            for antar in maha.get("antardashas",[]):
+                start=_date(antar.get("start_date_utc")); finish=_date(antar.get("end_date_utc"))
+                if not start or not finish or finish<=now or start>=end: continue
+                active.append((start,finish,maha.get("lord"),antar.get("lord")))
+        active.sort(key=lambda x:x[0])
+        unique=[]
+        for start,finish,md,ad in active:
+            label=f"{BN_PLANET.get(md,md)}–{BN_PLANET.get(ad,ad)}" if is_bn else f"{md}–{ad}"
+            if label not in unique: unique.append(label)
+        period_text="; ".join(unique[:6]) if unique else ("দশার তথ্য অনুপলব্ধ" if is_bn else "Dasha data unavailable")
+        if is_bn:
+            title=f"আগামী {years} বছরের সময়চিত্র"
+            interpretation=f"এই সময়সীমায় প্রযোজ্য দশা-অন্তর্দশার ক্রম: {period_text}। কোন জীবনক্ষেত্রে ফল সক্রিয় হবে তা সংশ্লিষ্ট দশাপতির জন্মছকের ভাব-অধিপত্য ও অবস্থান দিয়ে বিচার করতে হবে; সময়কাল একা ঘটনা নিশ্চিত করে না।"
+            basis=f"গণনাকৃত বিংশোত্তরী মহাদশা ও অন্তর্দশা; প্রতিবেদন তৈরির তারিখ {now.date().isoformat()}।"
+        else:
+            title=f"Next {years}-year outlook"
+            interpretation=f"Vimshottari periods falling within this horizon: {period_text}. Which life themes are activated must be judged from each period lord's natal house ownership and placement; a period alone does not guarantee an event."
+            basis=f"Calculated Vimshottari Mahadasha and Antardasha; report date {now.date().isoformat()}."
+        horizons.append({"period":title,"interpretation":interpretation,"dates_basis":basis})
+    data.setdefault("timing_outlook",[]).extend(horizons)
+    data["prediction_method_note"] = ("এই পূর্বাভাসগুলি গণনাকৃত জন্মছক, ভাবপতি, মৌলিক গ্রহমর্যাদা ও বিংশোত্তরী দশার নিয়মভিত্তিক সাংস্কৃতিক জ্যোতিষীয় পাঠ; নিশ্চিত ভবিষ্যৎ, চিকিৎসা, আর্থিক বা আইনি পরামর্শ নয়।" if is_bn else "These are deterministic traditional Jyotish readings from calculated placements, house lords, basic planetary dignity and Vimshottari periods; they are not certainties or medical, financial or legal advice.")
+    return report
