@@ -22,7 +22,15 @@ def test_complete_rule_report_has_all_life_topics_and_timing_context():
     assert report["provider"] == "ABM Rule Engine"
     assert len(data["planetary_analysis"]) == 9
     assert len(data["house_analysis"]) == 12
-    assert len(data["life_areas"]) >= 10
+    assert len(data["life_areas"]) >= 16
+    topics = {item["key"]: item for item in data["requested_topic_analysis"]}
+    assert set(topics) == {"personality", "career", "wealth", "marriage", "health", "children"}
+    assert topics["career"]["houses"] == [10] and topics["career"]["karakas"] == ["Saturn", "Sun"]
+    assert topics["wealth"]["houses"] == [2, 11] and topics["wealth"]["karakas"] == ["Jupiter"]
+    assert topics["health"]["houses"] == [6, 8, 12]
+    assert topics["marriage"]["houses"] == [7] and topics["marriage"]["karakas"] == ["Venus", "Jupiter"]
+    assert topics["children"]["houses"] == [5] and topics["children"]["karakas"] == ["Jupiter"]
+    assert "combined_dasha_transit_analysis" in data
     assert data["transit_analysis"]["positions"]["Jupiter"]["house"] in range(1, 13)
     assert data["current_dasha"]["mahadasha"] == chart["vimshottari"]["current"]["mahadasha"]
     assert all(item["period"] and item["interpretation"] and item["dates_basis"]
