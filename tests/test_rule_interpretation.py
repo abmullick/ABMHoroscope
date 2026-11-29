@@ -33,7 +33,7 @@ def test_complete_rule_report_has_all_life_topics_and_timing_context():
     prediction_keys = {item["key"] for item in data["life_areas"] if item.get("key")}
     assert {"education", "career_growth", "business", "foreign_travel", "investment",
             "property", "relationships", "family", "competition", "inheritance",
-            "spirituality"}.issubset(prediction_keys)
+            "spirituality", "health", "children"}.issubset(prediction_keys)
     assert "combined_dasha_transit_analysis" in data
     for topic in topics.values():
         for window in topic["dasha_windows"]:
