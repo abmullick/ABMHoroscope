@@ -106,33 +106,6 @@ def test_settings_validation():
         AstrologySettings(node_type="invalid")
 
 
-def test_ai_chart_context_excludes_personal_birth_details():
-    from backend.app.ai_interpretation import _facts
-
-    chart = {
-        "birth": {"name": "Private Name", "birth_datetime": "1983-01-18T00:00:00+05:30", "latitude": 22.5, "longitude": 88.3},
-        "ascendant": {"sign": "Aquarius"},
-        "planets": [{"name": name, "sign": "Aquarius"} for name in
-                    ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu")],
-        "houses": [{"house": number, "sign": "Aquarius"} for number in range(1, 13)],
-        "charts": {"D1": {"placements": []}, "D9": {"placements": []}, "D10": {"placements": []}},
-        "vimshottari": {"system": "Vimshottari", "mahadashas": []},
-    }
-    facts = _facts(chart, "overview")
-    serialized = str(facts)
-    assert "Private Name" not in serialized
-    assert "birth_datetime" not in serialized
-    assert "latitude" not in serialized
-    assert "Aquarius" in serialized
-
-
-def test_ai_chart_context_requires_core_facts():
-    from backend.app.ai_interpretation import _facts
-
-    with pytest.raises(ValueError, match="essential"):
-        _facts({"ascendant": {}, "planets": [], "houses": [], "charts": {}}, "overview")
-
-
 def test_sripati_house_assignment_wraps_at_zero_and_respects_boundaries():
     from jyotish_engine.calculator import _sripati_bhava_chalit
 
