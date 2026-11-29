@@ -287,6 +287,9 @@ export default function App() {
   const [topicAI, setTopicAI] = useState<Record<string,string>>({});
   const [topicAIBusy, setTopicAIBusy] = useState<string | null>(null);
   const [topicAIErrors, setTopicAIErrors] = useState<Record<string,string>>({});
+  const [horizonAI, setHorizonAI] = useState<Record<string,string>>({});
+  const [horizonAIBusy, setHorizonAIBusy] = useState<string | null>(null);
+  const [horizonAIErrors, setHorizonAIErrors] = useState<Record<string,string>>({});
 
   useEffect(() => {
     const controller = new AbortController();
@@ -357,7 +360,7 @@ export default function App() {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail || "Calculation request failed");
-      setResult(payload); setTopicAI({}); setTopicAIErrors({}); setChart("D1"); setSelectedDasha(Math.max(0, payload.vimshottari.mahadashas.findIndex((d:Mahadasha)=>d.lord===payload.vimshottari.current?.mahadasha))); setSelectedAntardasha(0); setAiReport(null);
+      setResult(payload); setTopicAI({}); setTopicAIErrors({}); setHorizonAI({}); setHorizonAIErrors({}); setChart("D1"); setSelectedDasha(Math.max(0, payload.vimshottari.mahadashas.findIndex((d:Mahadasha)=>d.lord===payload.vimshottari.current?.mahadasha))); setSelectedAntardasha(0); setAiReport(null);
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to reach the calculation service"); }
     finally { setBusy(false); }
   }
@@ -386,6 +389,32 @@ export default function App() {
     } catch(e) {
       setTopicAIErrors(previous=>({...previous,[topicKey]:e instanceof Error?e.message:reportUi("Unable to create the explanation.","ব্যাখ্যা তৈরি করা যায়নি।",reportLanguage)}));
     } finally { setTopicAIBusy(null); }
+  }
+
+  async function explainOneHorizon(period: string) {
+    if (!result?.predictions) return;
+    const apiBase = API.endsWith("/") ? API.slice(0,-1) : API;
+    setHorizonAIBusy(period);
+    setHorizonAIErrors(previous => ({...previous,[period]:""}));
+    try {
+      const response = await fetch(`${apiBase}/api/v1/interpretation/predictions`, {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({predictions:result.predictions,language:reportLanguage,selected_horizon_period:period})
+      });
+      const payload = await response.json().catch(()=>({}));
+      if (!response.ok) {
+        const detail=String(payload.detail||"");
+        if(detail.includes("provider_rate_limited")||detail.includes("provider_http_error_429"))
+          throw new Error(reportUi("The explanation service is temporarily busy. Please try again shortly.","এই মুহূর্তে ব্যাখ্যা পরিষেবায় অতিরিক্ত চাপ রয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।",reportLanguage));
+        throw new Error(reportUi("The explanation could not be generated right now. Please try again later.","এই মুহূর্তে ব্যাখ্যা তৈরি করা যায়নি। পরে আবার চেষ্টা করুন।",reportLanguage));
+      }
+      const items=payload.horizon_interpretations;
+      if(!Array.isArray(items)||items.length!==1||items[0]?.period!==period||typeof items[0]?.interpretation!=="string")
+        throw new Error(reportUi("The explanation did not match this forecast period. Please retry.","এই সময়কালের সঙ্গে ব্যাখ্যার মিল পাওয়া যায়নি। আবার চেষ্টা করুন।",reportLanguage));
+      setHorizonAI(previous=>({...previous,[period]:items[0].interpretation}));
+    } catch(e) {
+      setHorizonAIErrors(previous=>({...previous,[period]:e instanceof Error?e.message:reportUi("Unable to create the explanation.","ব্যাখ্যা তৈরি করা যায়নি।",reportLanguage)}));
+    } finally { setHorizonAIBusy(null); }
   }
 
   function downloadJson() {
@@ -674,7 +703,10 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
               })}
             </div>
             <h3>{reportUi("Your future timeline","আগামী দিনের সময়রেখা",reportLanguage)}</h3>
-            <div className="prediction-horizon-track">{result.predictions.timing_outlook.map((item,index)=><article className="prediction-horizon-card" key={item.period}><div className="prediction-horizon-marker"><span>{[1,3,5,10][index]||index+1}</span><small>{reportUi("YEAR","বছর",reportLanguage)}</small></div><div className="prediction-horizon-content"><h5>{item.period}</h5><p>{item.interpretation}</p><small>{reportUi("Calculation basis","গণনার ভিত্তি",reportLanguage)} · {item.dates_basis}</small></div></article>)}</div>
+            <div className="prediction-horizon-track">{result.predictions.timing_outlook.map((item,index)=><article className="prediction-horizon-card" key={item.period}><div className="prediction-horizon-marker"><span>{[1,3,5,10][index]||index+1}</span><small>{reportUi("YEAR","বছর",reportLanguage)}</small></div><div className="prediction-horizon-content"><h5>{item.period}</h5><p>{item.interpretation}</p><small>{reportUi("Calculation basis","গণনার ভিত্তি",reportLanguage)} · {item.dates_basis}</small>
+                {horizonAI[item.period] ? <div className="prediction-evidence ai-explanation"><b>{reportUi("AI explanation","AI-এর সহজ ব্যাখ্যা",reportLanguage)}</b><p>{horizonAI[item.period]}</p></div> : <button className="lookup-button topic-ai-button" type="button" onClick={()=>explainOneHorizon(item.period)} disabled={!aiEnabled||horizonAIBusy!==null||topicAIBusy!==null}>{horizonAIBusy===item.period ? <><LoaderCircle className="spin" size={14}/> {reportUi("Preparing explanation…","ব্যাখ্যা তৈরি হচ্ছে…",reportLanguage)}</> : <><Sparkles size={14}/> {reportUi("Explain this period","এই সময়কালের ব্যাখ্যা দেখুন",reportLanguage)}</>}</button>}
+                {horizonAIErrors[item.period] && <div className="error">{horizonAIErrors[item.period]}</div>}
+              </div></article>)}</div>
             <p className="disclaimer">{result.predictions.method_note}</p>
           </div>}
           
