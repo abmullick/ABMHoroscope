@@ -365,7 +365,7 @@ export default function App() {
   async function submitLogin(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setLoginBusy(true); setLoginError("");
     try {
-      const response=await fetch(`${API.replace(/\\/$/,"")}/api/v1/auth/login`,{
+      const response=await fetch(`${(API.endsWith("/") ? API.slice(0, -1) : API)}/api/v1/auth/login`,{
         method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({username:loginUser,password:loginPassword})
       });
