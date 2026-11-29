@@ -209,3 +209,19 @@ footer{display:flex;justify-content:space-between;border-top:1px solid #ffffff12
 .info-modal-footer span{font-size:9px;letter-spacing:2px;color:#8998a7}
 .info-modal-footer button{padding:9px 16px;border:1px solid #b89b65;border-radius:9px;background:linear-gradient(135deg,#d9bd86,#b89a63);color:#18212b;font:700 11px "DM Sans",sans-serif;cursor:pointer}
 @media(max-width:650px){.app-menu-trigger{padding:9px 10px}.app-menu-trigger span{display:none}.app-menu-trigger{gap:5px}.topbar{position:relative}.info-modal-backdrop{padding:10px}.info-modal{max-height:91vh;border-radius:16px}.info-modal-header{padding:19px 18px 15px}.info-modal-header h2{font-size:21px}.info-modal-content{padding:17px 18px 20px}.info-modal-footer{padding:12px 18px}.about-facts{grid-template-columns:1fr}.about-facts>div{padding:10px 12px}.help-content summary{font-size:11px}}
+
+
+/* Premium searchable help navigation */
+.help-search-shell{position:sticky;top:-22px;z-index:8;margin:0 -2px 16px;padding:10px 2px 12px;background:linear-gradient(180deg,#172636 78%,#172636e8);backdrop-filter:blur(14px)}
+.help-search-box{display:flex;align-items:center;gap:11px;min-height:50px;padding:0 14px;border:1px solid #c5a66c88;border-radius:13px;background:linear-gradient(135deg,#0c1724,#142335);color:#d7bb82;box-shadow:0 7px 22px #0003,inset 0 1px #ffffff0b;transition:border-color .2s,box-shadow .2s}
+.help-search-box:focus-within{border-color:#e0c28a;box-shadow:0 0 0 3px #c5a66c20,0 8px 26px #0004}
+.help-search-box input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#f0e8d9;font:500 12px "DM Sans",sans-serif}
+.help-search-box input::placeholder{color:#8796a6}
+.help-search-box>button{display:grid;place-items:center;width:30px;height:30px;border:1px solid #ffffff1b;border-radius:8px;background:#ffffff08;color:#cbb582;cursor:pointer}
+.help-search-results{position:absolute;top:calc(100% - 7px);left:2px;right:2px;max-height:310px;overflow:auto;padding:7px;border:1px solid #b89b6570;border-radius:13px;background:linear-gradient(155deg,#1b2a3a,#101a27);box-shadow:0 18px 40px #0009}
+.help-search-results>button{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:11px 12px;border:0;border-radius:9px;background:transparent;text-align:left;cursor:pointer}
+.help-search-results>button:hover{background:#ffffff0c}
+.help-search-results>button span{font-size:12px;font-weight:700;color:#e8d5aa;line-height:1.5}
+.help-search-results>button small{font-size:10px;color:#93a1b0}
+.help-search-results>p{margin:0;padding:14px;color:#aab6c2;font-size:12px}
+.help-content details{scroll-margin-top:82px}
