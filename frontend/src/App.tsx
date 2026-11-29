@@ -140,10 +140,18 @@ const remedyText=(value:string|undefined,l:ReportLanguage)=>{
  "Do not strengthen this planet with a gemstone solely because it occupies this house.":"শুধু এই ভাবে অবস্থান করছে বলে রত্ন ধারণের মাধ্যমে গ্রহটিকে শক্তিশালী করার চেষ্টা করবেন না।"
  };
  if(exact[out])out=exact[out];
+ const gemstone=out.match(/^(.+?) \\(traditional association only; not a prescription to wear\\)$/);
+ if(gemstone)out=gemstone[1]+" (প্রচলিত ঐতিহ্যগত সংযোগ; ধারণের নির্দেশ নয়)";
+ const root=out.match(/^(.+?) \\(([A-Z][A-Za-z]+ [a-z]+); traditional association only\\)$/);
+ if(root)out=root[1]+" (বৈজ্ঞানিক নাম: "+root[2]+"; প্রচলিত ঐতিহ্যগত সংযোগ)";
  for(const [en,bn] of Object.entries(ASTRO_BN))out=out.replace(new RegExp("\\b"+en+"\\b","g"),bn);
  for(const [en,bn] of Object.entries(REMEDY_BN))if(out.includes(en))out=out.replaceAll(en,bn);
  out=out
-  .replace(/Om ([A-Za-z]+) Namah/g,(_m,p)=>"ওঁ "+(ASTRO_BN[p]||p)+"ায় নমঃ")
+  .replace(/^Om (Sun|Moon|Mars|Mercury|Jupiter|Venus|Saturn|Rahu|Ketu) Namah$/,(_m,p)=>({
+   Sun:"ওঁ সূর্যায় নমঃ",Moon:"ওঁ সোমায় নমঃ",Mars:"ওঁ অঙ্গারকায় নমঃ",
+   Mercury:"ওঁ বুধায় নমঃ",Jupiter:"ওঁ বৃহস্পতয়ে নমঃ",Venus:"ওঁ শুক্রায় নমঃ",
+   Saturn:"ওঁ শনৈশ্চরায় নমঃ",Rahu:"ওঁ রাহবে নমঃ",Ketu:"ওঁ কেতবে নমঃ"
+  } as Record<string,string>)[p]||"")
   .replace(/Mahadasha focus:/g,"মহাদশার প্রেক্ষিত:")
   .replace(/Antardasha focus:/g,"অন্তর্দশার প্রেক্ষিত:")
   .replace(/sign ([A-Za-z]+)/g,(_m,p)=>"রাশি "+sign(p))
