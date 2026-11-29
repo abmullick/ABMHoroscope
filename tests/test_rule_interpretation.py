@@ -44,6 +44,16 @@ def test_complete_rule_report_has_all_life_topics_and_timing_context():
     assert data["current_dasha"]["mahadasha"] == chart["vimshottari"]["current"]["mahadasha"]
     assert all(item["period"] and item["interpretation"] and item["dates_basis"]
                for item in data["timing_outlook"])
+    horizon_items = [item for item in data["timing_outlook"] if "বছরের" in item["period"]]
+    assert len(horizon_items) == 4
+    for horizon in horizon_items:
+        assert isinstance(horizon["evidence"], list)
+        for period in horizon["evidence"]:
+            assert period["mahadasha_lord_profile"]["planet"] == period["mahadasha"]
+            assert period["antardasha_lord_profile"]["planet"] == period["antardasha"]
+            assert "owned_houses" in period["mahadasha_lord_profile"]
+            assert "functional_role" in period["antardasha_lord_profile"]
+            assert "direct_topic_connections" in period["mahadasha_lord_profile"]
     assert {item["period"] for item in data["timing_outlook"] if "year" in item["period"] or "বছরের" in item["period"]} >= {
         "আগামী 1 বছরের সময়চিত্র", "আগামী 3 বছরের সময়চিত্র",
         "আগামী 5 বছরের সময়চিত্র", "আগামী 10 বছরের সময়চিত্র"
