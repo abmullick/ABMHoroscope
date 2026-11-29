@@ -47,7 +47,40 @@ def _facts(chart:dict[str,Any],stage:str)->dict[str,Any]:
         n=int(stage[-1]); return {**base,"planets":planets,"whole_sign_houses":houses[(n-1)*3:n*3]}
     if stage=="life_areas_1": return {**base,"planets":planets,"divisional_charts":{k:charts.get(k,{}) for k in ("D9","D10")}}
     if stage=="life_areas_2": return {**base,"planets":planets,"divisional_charts":{k:charts.get(k,{}) for k in ("D2","D7")}}
-    if stage=="dasha": return {"vimshottari":dasha}
+    if stage=="dasha":
+        # The chart stores the full 120-year hierarchy, including every
+        # Pratyantardasha. Sending that entire nested tree to the provider
+        # can exceed request-size limits (HTTP 413). The interpretation only
+        # needs Mahadasha/Antardasha names, durations and exact boundaries.
+        compact_mahadashas = []
+        for maha in dasha.get("mahadashas", [])[:9]:
+            if not isinstance(maha, dict):
+                continue
+            compact_mahadashas.append({
+                "lord": maha.get("lord"),
+                "duration_years": maha.get("duration_years"),
+                "remaining_at_birth_years": maha.get("remaining_at_birth_years"),
+                "start_date_utc": maha.get("start_date_utc"),
+                "end_date_utc": maha.get("end_date_utc"),
+                "antardashas": [
+                    {
+                        "lord": antar.get("lord"),
+                        "duration_years": antar.get("duration_years"),
+                        "start_date_utc": antar.get("start_date_utc"),
+                        "end_date_utc": antar.get("end_date_utc"),
+                    }
+                    for antar in maha.get("antardashas", [])
+                    if isinstance(antar, dict)
+                ],
+            })
+        return {"vimshottari": {
+            "starting_lord": dasha.get("starting_lord"),
+            "balance_at_birth_years": dasha.get("balance_at_birth_years"),
+            "elapsed_fraction_percent": dasha.get("elapsed_fraction_percent"),
+            "current": dasha.get("current"),
+            "mahadashas": compact_mahadashas,
+            "dasha_sandhi": dasha.get("dasha_sandhi", []),
+        }}
     if stage=="synthesis": return {**base,"planets":planets,"divisional_charts":{k:charts.get(k,{}) for k in ("D1","D9","D10")},"vimshottari":{"starting_lord":dasha.get("starting_lord"),"balance_at_birth_years":dasha.get("balance_at_birth_years"),"mahadashas":dasha.get("mahadashas",[])[:3]}}
     raise ValueError("unknown report stage")
 def _prompt(stage:str)->str:
