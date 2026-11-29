@@ -195,7 +195,6 @@ const remedyText=(value:string|undefined,l:ReportLanguage)=>{
 const REPORT_STAGE_NAMES=[
   ["Executive summary","সারসংক্ষেপ"],["Birth Nakshatra","জন্মনক্ষত্র"],["Personality","ব্যক্তিত্ব"],
   ["Planets 1–3","প্রথম তিনটি গ্রহ"],["Planets 4–6","পরবর্তী তিনটি গ্রহ"],["Planets 7–9","শেষ তিনটি গ্রহ"],
-  ["Houses 1–3","প্রথম তিনটি ভাব"],["Houses 4–6","পরবর্তী তিনটি ভাব"],["Houses 7–9","পরবর্তী তিনটি ভাব"],["Houses 10–12","শেষ তিনটি ভাব"],
   ["Career, finances and education","কর্মজীবন, অর্থ ও শিক্ষা"],["Relationships, wellbeing and spirituality","সম্পর্ক, সুস্থতা ও আধ্যাত্মিকতা"],
   ["Vimshottari Dasha","বিংশোত্তরী দশা"],["Final synthesis","সামগ্রিক উপসংহার"]
 ] as const;
@@ -232,8 +231,7 @@ const dateLabel = (value?: string, language: ReportLanguage = "en") => {
 function mergeReportData(existing: Record<string, any>, incoming: Record<string, any>) {
   const merged: Record<string, any> = { ...existing };
   const identityFields: Record<string, string> = {
-    house_analysis: "house",
-    planetary_analysis: "planet",
+        planetary_analysis: "planet",
     life_areas: "area",
     strengths_and_challenges: "theme",
     timing_outlook: "period",
@@ -390,14 +388,14 @@ export default function App() {
   async function generateAIInterpretation() {
     if (!result) return;
     const apiBase = API.endsWith("/") ? API.slice(0,-1) : API;
-    const stages = ["overview","nakshatra","personality","planets_1","planets_2","planets_3","life_areas_1","life_areas_2","dasha","synthesis","houses_1","houses_2","houses_3","houses_4"];
+    const stages = ["overview","nakshatra","personality","planets_1","planets_2","planets_3","life_areas_1","life_areas_2","dasha","synthesis"];
     const resuming = Boolean(aiReport);
     const startIndex = resuming ? Math.min(aiStage, stages.length - 1) : 0;
     setAiBusy(true); setAiError(""); setAiWaitSeconds(0);
     if (!resuming) setAiStage(0);
     let reportData: Record<string, any> = resuming ? {...aiReport!.interpretation} : {
       executive_summary:"", chart_foundation:"", nakshatra_analysis:"", personality_and_temperament:"",
-      divisional_chart_analysis:"", strengths_and_challenges:[], planetary_analysis:[], house_analysis:[],
+      divisional_chart_analysis:"", strengths_and_challenges:[], planetary_analysis:[], 
       life_areas:[], yoga_observations:[], dasha_analysis:"", timing_outlook:[], overall_synthesis:"",
       practical_guidance:[], limitations:"", remedies:[], overall_note:""
     };
@@ -424,7 +422,7 @@ export default function App() {
           disclaimer:reportData.limitations || ""
         });
       }
-      if (reportData.planetary_analysis.length !== 9 || reportData.house_analysis.length !== 12) {
+      if (reportData.planetary_analysis.length !== 9) {
         throw new Error("The AI interpretation returned an incomplete report.");
       }
       setAiReport({
@@ -731,8 +729,8 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
           
           <div className="chart-card ai-card">
             <div className="ai-heading"><div><div className="section-kicker">কৃত্রিম বুদ্ধিমত্তাভিত্তিক জ্যোতিষ বিশ্লেষণ</div><h3>আপনার জন্মছক বুঝুন</h3><p>Groq AI আপনার প্রস্তুত জন্মছক ব্যাখ্যা করে। জন্মছক ও নিয়মভিত্তিক গণনা এর আগেই সম্পন্ন হয়।</p></div><span className="ai-provider">GROQ · GPT-OSS-120B</span></div>
-            <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy || !aiEnabled || aiStage>=14}>{aiBusy ? <><LoaderCircle className="spin" size={15}/> {aiWaitSeconds>0 ? `${reportUi("Cooldown","অপেক্ষা",reportLanguage)} · ${aiWaitSeconds}s` : `${reportUi("Stage","ধাপ",reportLanguage)} ${Math.min(aiStage+1,14)} / 14 · ${reportUi(REPORT_STAGE_NAMES[Math.min(aiStage,13)][0],REPORT_STAGE_NAMES[Math.min(aiStage,13)][1],reportLanguage)}`}</> : !aiEnabled ? <><Info size={15}/> AI চালু করতে ব্যাকএন্ড সেটিংসে GROQ_API_KEY যোগ করুন</> : <><Sparkles size={15}/> {aiStage>0 && aiStage<14 ? reportUi("Continue comprehensive report","পূর্ণাঙ্গ প্রতিবেদন চালিয়ে যান",reportLanguage) : "পূর্ণাঙ্গ জন্মপত্রিকা তৈরি করুন"}</>}</button>
-            {aiBusy && <div className="report-progress"><p>{reportUi("Section","অংশ",reportLanguage)} {Math.min(aiStage+1,14)} / 14 · {aiWaitSeconds>0 ? reportUi("Waiting "+aiWaitSeconds+"s to respect provider limits","পরিষেবার সীমা মেনে "+aiWaitSeconds+" সেকেন্ড অপেক্ষা",reportLanguage) : reportUi("Generating section…","অংশ তৈরি হচ্ছে…",reportLanguage)}</p><div className="progress-track"><span style={{width:`${(aiStage/14)*100}%`}}/></div></div>}
+            <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy || !aiEnabled || aiStage>=10}>{aiBusy ? <><LoaderCircle className="spin" size={15}/> {aiWaitSeconds>0 ? `${reportUi("Cooldown","অপেক্ষা",reportLanguage)} · ${aiWaitSeconds}s` : `${reportUi("Stage","ধাপ",reportLanguage)} ${Math.min(aiStage+1,10)} / 10 · ${reportUi(REPORT_STAGE_NAMES[Math.min(aiStage,9)][0],REPORT_STAGE_NAMES[Math.min(aiStage,13)][1],reportLanguage)}`}</> : !aiEnabled ? <><Info size={15}/> AI চালু করতে ব্যাকএন্ড সেটিংসে GROQ_API_KEY যোগ করুন</> : <><Sparkles size={15}/> {aiStage>0 && aiStage<14 ? reportUi("Continue comprehensive report","পূর্ণাঙ্গ প্রতিবেদন চালিয়ে যান",reportLanguage) : "পূর্ণাঙ্গ জন্মপত্রিকা তৈরি করুন"}</>}</button>
+            {aiBusy && <div className="report-progress"><p>{reportUi("Section","অংশ",reportLanguage)} {Math.min(aiStage+1,10)} / 10 · {aiWaitSeconds>0 ? reportUi("Waiting "+aiWaitSeconds+"s to respect provider limits","পরিষেবার সীমা মেনে "+aiWaitSeconds+" সেকেন্ড অপেক্ষা",reportLanguage) : reportUi("Generating section…","অংশ তৈরি হচ্ছে…",reportLanguage)}</p><div className="progress-track"><span style={{width:`${(aiStage/10)*100}%`}}/></div></div>}
             {aiError && <div className="error">{aiError}</div>}
             {aiReport && <div className="ai-report ai-full-report">
               <div className="report-intro"><span>{reportUi("COMPREHENSIVE HOROSCOPE · REPORT 4.0","পূর্ণাঙ্গ জন্মপত্রিকা · প্রতিবেদন ৪.০",reportLanguage)}</span><small>{reportUi("Generated in","প্রতিবেদনের ভাষা",reportLanguage)} {aiReport.language === "bn" ? "বাংলা" : aiReport.language === "both" ? "বাংলা ও ইংরেজি" : "English"}</small></div>
@@ -757,9 +755,7 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
               <section className="report-section"><h4>{reportUi("12 · Overall synthesis","১২ · সামগ্রিক মূল্যায়ন",reportLanguage)}</h4><p>{aiReport.interpretation.overall_synthesis}</p></section>
               <section className="report-section"><h4>{reportUi("13 · Practical guidance","১৩ · বাস্তবসম্মত পরামর্শ",reportLanguage)}</h4><ul>{aiReport.interpretation.practical_guidance.map((item,index)=><li key={index}>{item}</li>)}</ul></section>
               <section className="report-section"><h4>{reportUi("14 · Scope and limitations","১৪ · বিশ্লেষণের পরিধি ও সীমাবদ্ধতা",reportLanguage)}</h4><p>{aiReport.interpretation.limitations}</p></section>
-              <section className="report-section"><h4>{reportUi("15 · Detailed analysis of all 12 houses","১৫ · বারোটি ভাবের বিস্তারিত বিশ্লেষণ",reportLanguage)}</h4>
-                {aiReport.interpretation.house_analysis.filter(item=>[item.house,item.signification,item.interpretation,item.chart_basis].some(value=>typeof value==="string" && value.trim() && value.trim()!=="." && value.trim()!=="—")).map((item,index)=><article className="report-entry" key={item.house||index}><h5>{[item.house,item.signification].filter(value=>value && value.trim() && value.trim()!=="." && value.trim()!=="—").join(" · ")}</h5>{item.interpretation && item.interpretation.trim()!=="." && <p>{item.interpretation}</p>}{item.chart_basis && item.chart_basis.trim()!=="." && <small>{reportUi("Chart basis:","জন্মছকের ভিত্তি:",reportLanguage)} {item.chart_basis}</small>}</article>)}
-              </section>
+
 
                             {aiReport.disclaimer?.trim() && <div className="ai-disclaimer">{aiReport.disclaimer}</div>}
             </div>}
