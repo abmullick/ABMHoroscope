@@ -427,6 +427,7 @@ export default function App() {
             <div className="chart-head"><div><div className="section-kicker">PRIMARY BIRTH CHART · মূল জন্মছক</div><h3>রাশি চক্র · D1</h3><p className="chart-intro">এটাই আপনার মূল জন্মকুণ্ডলী। অন্যান্য বিভাগীয় চক্র প্রয়োজন অনুযায়ী খুলুন।</p></div><span className="chart-count">১২টি রাশি · ১২টি ভাব</span></div>
             <div className="varga-tabs primary-chart-tabs">
               <button className={chart==="D1"?"active":""} onClick={()=>setChart("D1")}>D1 · রাশি</button>
+              <button className={chart==="BHAVA"?"active":""} onClick={()=>setChart("BHAVA")}>ভাবচক্র · Chalit</button>
               {["D9","D10"].filter(key=>chartKeys.includes(key)).map(key=><button key={key} className={chart===key?"active":""} onClick={()=>setChart(key)}>{key==="D9"?"D9 · নবাংশ":"D10 · দশাংশ"}</button>)}
             </div>
             <details className="advanced-vargas">
