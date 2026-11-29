@@ -225,3 +225,12 @@ footer{display:flex;justify-content:space-between;border-top:1px solid #ffffff12
 .help-search-results>button small{font-size:10px;color:#93a1b0}
 .help-search-results>p{margin:0;padding:14px;color:#aab6c2;font-size:12px}
 .help-content details{scroll-margin-top:82px}
+
+
+.about-credit{display:flex;flex-direction:column;gap:6px;margin:18px 0 4px;padding:16px 17px;border:1px solid #c5a66c55;border-radius:12px;background:linear-gradient(135deg,#c5a66c12,#ffffff04)}
+.about-credit>span{font-size:8px;letter-spacing:1.8px;font-weight:700;color:#c7aa72}
+.about-credit strong{font:600 16px "Playfair Display",serif;color:#f0dfbb}
+.about-credit small{font-size:10px;line-height:1.6;color:#9eacba}
+.app-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px 18px}
+.app-footer .app-copyright{flex-basis:100%;text-align:center;font-size:9px;letter-spacing:.25px;color:#9eacba}
+@media(max-width:650px){.app-footer{gap:7px}.app-footer .app-copyright{line-height:1.6;padding:0 10px}}
