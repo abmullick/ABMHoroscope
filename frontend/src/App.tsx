@@ -256,8 +256,9 @@ export default function App() {
           <div className="result-head"><div><div className="section-kicker">{t("02 / YOUR HOROSCOPE")}</div><h2>{result.birth.name || "Birth chart"}</h2><p>{result.birth.place_name} · {new Date(result.birth.birth_datetime).toLocaleString()}</p></div><button className="icon-button" onClick={downloadJson}><Download size={16}/> Export JSON</button></div>
 
           <div className="summary-grid">
-            <div className="metric"><span><Orbit size={12}/> ASCENDANT</span><strong>{a(result.ascendant.sign)}</strong><small>{result.ascendant.degree_in_sign.toFixed(2)}° · {a(result.ascendant.nakshatra.name)}</small></div>
-            <div className="metric"><span><Moon size={12}/> JANMA NAKSHATRA</span><strong>{a(result.nakshatra.name)}</strong><small>Pada {result.nakshatra.pada}</small></div>
+            <div className="metric"><span><Orbit size={12}/> LAGNA · লগ্ন</span><strong>{a(result.ascendant.sign)}</strong><small>{result.ascendant.degree_in_sign.toFixed(2)}° · {a(result.ascendant.nakshatra.name)}</small></div>
+            <div className="metric"><span><Moon size={12}/> JANMA RASHI · জন্মরাশি</span><strong>{a(result.planets.find(p=>p.name==="Moon")?.sign || "—")}</strong><small>চন্দ্রের অবস্থান অনুযায়ী · Moon sign</small></div>
+            <div className="metric"><span><Moon size={12}/> JANMA NAKSHATRA · জন্মনক্ষত্র</span><strong>{a(result.nakshatra.name)}</strong><small>Pada {result.nakshatra.pada}</small></div>
             <div className="metric"><span><Activity size={12}/> ENGINE</span><strong>v{result.engine_version}</strong><small>Swiss Ephemeris · Lahiri</small></div>
           </div>
 
