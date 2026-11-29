@@ -413,48 +413,95 @@ class JyotishCalculator:
         }
 
     def _vimshottari(self, moon_longitude: float, jd: float) -> dict[str, Any]:
+        """Calculate Vimshottari Mahadasha, Antardasha and Pratyantardasha."""
         span = 360.0 / 27.0
         value = moon_longitude % 360.0
         nak_index = min(26, int(value / span))
-        fraction_elapsed = (value - nak_index * span) / span
+        within_degrees = value - nak_index * span
+        fraction_elapsed = within_degrees / span
         first_lord_index = nak_index % 9
         first_lord = DASHA_LORDS[first_lord_index]
         first_years = DASHA_YEARS[first_lord]
-        balance_years = first_years * (1.0 - fraction_elapsed)
-        start_jd = jd - (first_years - balance_years) * self.settings.dasha_year_days
-        periods = []
+        elapsed_years = first_years * fraction_elapsed
+        balance_years = first_years - elapsed_years
+        start_jd = jd - elapsed_years * self.settings.dasha_year_days
+        periods: list[dict[str, Any]] = []
+        transitions: list[dict[str, Any]] = []
         current_jd = start_jd
         for offset in range(9):
             lord_index = (first_lord_index + offset) % 9
             lord = DASHA_LORDS[lord_index]
             years = DASHA_YEARS[lord]
             end_jd = current_jd + years * self.settings.dasha_year_days
-            subperiods = []
+            subperiods: list[dict[str, Any]] = []
             sub_jd = current_jd
             for sub_offset in range(9):
                 sub_lord = DASHA_LORDS[(lord_index + sub_offset) % 9]
                 sub_years = years * DASHA_YEARS[sub_lord] / 120.0
                 sub_end = sub_jd + sub_years * self.settings.dasha_year_days
+                pratyantardashas: list[dict[str, Any]] = []
+                praty_jd = sub_jd
+                for praty_offset in range(9):
+                    praty_lord = DASHA_LORDS[(lord_index + sub_offset + praty_offset) % 9]
+                    praty_years = sub_years * DASHA_YEARS[praty_lord] / 120.0
+                    praty_end = praty_jd + praty_years * self.settings.dasha_year_days
+                    pratyantardashas.append({
+                        "lord": praty_lord, "duration_years": round(praty_years, 10),
+                        "start_julian_day": round(praty_jd, 10),
+                        "end_julian_day": round(praty_end, 10),
+                        "start_date_utc": _jd_iso(praty_jd), "end_date_utc": _jd_iso(praty_end),
+                    })
+                    praty_jd = praty_end
                 subperiods.append({
-                    "lord": sub_lord, "duration_years": round(sub_years, 8),
-                    "start_julian_day": round(sub_jd, 8),
-                    "end_julian_day": round(sub_end, 8),
+                    "lord": sub_lord, "duration_years": round(sub_years, 10),
+                    "start_julian_day": round(sub_jd, 10), "end_julian_day": round(sub_end, 10),
                     "start_date_utc": _jd_iso(sub_jd), "end_date_utc": _jd_iso(sub_end),
+                    "pratyantardashas": pratyantardashas,
                 })
                 sub_jd = sub_end
+            if offset:
+                transitions.append({
+                    "from_lord": periods[-1]["lord"], "to_lord": lord,
+                    "transition_date_utc": _jd_iso(current_jd),
+                    "transition_julian_day": round(current_jd, 10),
+                })
             periods.append({
                 "lord": lord, "duration_years": round(years, 8),
                 "remaining_at_birth_years": round(balance_years, 8) if offset == 0 else None,
-                "start_julian_day": round(current_jd, 8), "end_julian_day": round(end_jd, 8),
+                "start_julian_day": round(current_jd, 10), "end_julian_day": round(end_jd, 10),
                 "start_date_utc": _jd_iso(current_jd), "end_date_utc": _jd_iso(end_jd),
                 "birth_balance_period": offset == 0, "antardashas": subperiods,
             })
             current_jd = end_jd
+
+        now = datetime.now(timezone.utc)
+        now_hour = now.hour + now.minute / 60.0 + now.second / 3600.0 + now.microsecond / 3_600_000_000.0
+        now_jd = swe.julday(now.year, now.month, now.day, now_hour)
+        current_maha = next((p for p in periods if p["start_julian_day"] <= now_jd < p["end_julian_day"]), None)
+        current_antar = next((p for p in current_maha["antardashas"] if p["start_julian_day"] <= now_jd < p["end_julian_day"]), None) if current_maha else None
+        current_praty = next((p for p in current_antar["pratyantardashas"] if p["start_julian_day"] <= now_jd < p["end_julian_day"]), None) if current_antar else None
+        current = {
+            "as_of_utc": now.isoformat().replace("+00:00", "Z"),
+            "mahadasha": current_maha["lord"] if current_maha else None,
+            "antardasha": current_antar["lord"] if current_antar else None,
+            "pratyantardasha": current_praty["lord"] if current_praty else None,
+            "mahadasha_start_utc": current_maha["start_date_utc"] if current_maha else None,
+            "mahadasha_end_utc": current_maha["end_date_utc"] if current_maha else None,
+            "antardasha_start_utc": current_antar["start_date_utc"] if current_antar else None,
+            "antardasha_end_utc": current_antar["end_date_utc"] if current_antar else None,
+        }
         return {
             "system": "Vimshottari", "cycle_years": 120,
-            "birth_nakshatra": NAKSHATRAS[nak_index],
-            "birth_nakshatra_index": nak_index, "starting_lord": first_lord,
-            "balance_at_birth_years": round(balance_years, 8),
-            "mahadashas": periods,
-            "note": "Mahadasha and Antardasha periods are astronomical time calculations; interpretive predictions are not generated.",
+            "birth_nakshatra": NAKSHATRAS[nak_index], "birth_nakshatra_index": nak_index,
+            "moon_longitude_degrees": round(value, 10),
+            "nakshatra_span_degrees": round(span, 10),
+            "elapsed_degrees_in_nakshatra": round(within_degrees, 10),
+            "elapsed_fraction": round(fraction_elapsed, 12),
+            "elapsed_fraction_percent": round(fraction_elapsed * 100.0, 8),
+            "starting_lord": first_lord,
+            "elapsed_at_birth_years": round(elapsed_years, 10),
+            "balance_at_birth_years": round(balance_years, 10),
+            "mahadashas": periods, "current": current, "dasha_sandhi": transitions,
+            "year_length_days": self.settings.dasha_year_days,
+            "note": "Dates use the configured dasha-year length. Current periods are evaluated at report-generation time (UTC).",
         }
