@@ -12,6 +12,7 @@ from typing import Any
 import swisseph as swe
 
 from .models import AstrologySettings, BirthDetails, Horoscope
+from .bengali_calendar import bengali_solar_date
 
 ENGINE_VERSION = "0.3.0"
 SIGNS = ("Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
@@ -246,6 +247,7 @@ class JyotishCalculator:
                   for division in VARGAS}
         moon_nak = _nakshatra(longitudes["Moon"])
         panchanga = _panchanga(longitudes["Sun"], longitudes["Moon"])
+        bengali_calendar = bengali_solar_date(birth.birth_datetime, self.settings.calendar_method)
         panchanga.update(_panchanga_sun_times(
             jd, birth.latitude, birth.longitude, birth.birth_datetime.tzinfo
         ))
@@ -265,7 +267,7 @@ class JyotishCalculator:
                        "sign": SIGNS[asc_sign], "degree_in_sign": round(asc_degree, 8),
                        "nakshatra": _nakshatra(asc_longitude)},
             planets=planet_rows, houses=houses, nakshatra=moon_nak,
-            panchanga=panchanga, charts=charts, vimshottari=dasha, marriage_analysis=marriage,
+            panchanga=panchanga, bengali_calendar=bengali_calendar, charts=charts, vimshottari=dasha, marriage_analysis=marriage,
         )
 
     @staticmethod
