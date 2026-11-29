@@ -390,7 +390,7 @@ export default function App() {
   async function generateAIInterpretation() {
     if (!result) return;
     const apiBase = API.endsWith("/") ? API.slice(0,-1) : API;
-    const stages = ["overview","nakshatra","personality","planets_1","planets_2","planets_3","houses_1","houses_2","houses_3","houses_4","life_areas_1","life_areas_2","dasha","synthesis"];
+    const stages = ["overview","nakshatra","personality","planets_1","planets_2","planets_3","life_areas_1","life_areas_2","dasha","synthesis","houses_1","houses_2","houses_3","houses_4"];
     const resuming = Boolean(aiReport);
     const startIndex = resuming ? Math.min(aiStage, stages.length - 1) : 0;
     setAiBusy(true); setAiError(""); setAiWaitSeconds(0);
@@ -758,7 +758,7 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
               <section className="report-section"><h4>{reportUi("13 · Practical guidance","১৩ · বাস্তবসম্মত পরামর্শ",reportLanguage)}</h4><ul>{aiReport.interpretation.practical_guidance.map((item,index)=><li key={index}>{item}</li>)}</ul></section>
               <section className="report-section"><h4>{reportUi("14 · Scope and limitations","১৪ · বিশ্লেষণের পরিধি ও সীমাবদ্ধতা",reportLanguage)}</h4><p>{aiReport.interpretation.limitations}</p></section>
               <section className="report-section"><h4>{reportUi("15 · Detailed analysis of all 12 houses","১৫ · বারোটি ভাবের বিস্তারিত বিশ্লেষণ",reportLanguage)}</h4>
-                {aiReport.interpretation.house_analysis.map((item,index)=><article className="report-entry" key={index}><h5>{item.house} · {item.signification}</h5><p>{item.interpretation}</p><small>{reportUi("Chart basis:","জন্মছকের ভিত্তি:",reportLanguage)} {item.chart_basis}</small></article>)}
+                {aiReport.interpretation.house_analysis.filter(item=>[item.house,item.signification,item.interpretation,item.chart_basis].some(value=>typeof value==="string" && value.trim() && value.trim()!=="." && value.trim()!=="—")).map((item,index)=><article className="report-entry" key={item.house||index}><h5>{[item.house,item.signification].filter(value=>value && value.trim() && value.trim()!=="." && value.trim()!=="—").join(" · ")}</h5>{item.interpretation && item.interpretation.trim()!=="." && <p>{item.interpretation}</p>}{item.chart_basis && item.chart_basis.trim()!=="." && <small>{reportUi("Chart basis:","জন্মছকের ভিত্তি:",reportLanguage)} {item.chart_basis}</small>}</article>)}
               </section>
 
                             {aiReport.disclaimer?.trim() && <div className="ai-disclaimer">{aiReport.disclaimer}</div>}
