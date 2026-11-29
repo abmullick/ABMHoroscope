@@ -331,29 +331,6 @@ export default function App() {
         if (e instanceof Error && e.name !== "AbortError") setGeoError(e.message || "Unable to search for this birthplace.");
       } finally { if (!controller.signal.aborted) setGeocoding(false); }
     }, 350);
-    if (!sessionToken) return (
-    <div className="login-screen">
-      <div className="login-backdrop-orb login-orb-one" />
-      <div className="login-backdrop-orb login-orb-two" />
-      <form className="login-panel" onSubmit={submitLogin}>
-        <div className="login-mark"><Sparkles size={25}/></div>
-        <div className="login-eyebrow">ABM HOROSCOPE · PRIVATE ACCESS</div>
-        <h1>Welcome back</h1>
-        <p>Sign in to access your horoscope workspace.</p>
-        <label htmlFor="login-username">Username</label>
-        <input id="login-username" autoComplete="username" value={loginUser} onChange={e=>setLoginUser(e.target.value)} placeholder="Enter username" required autoFocus />
-        <label htmlFor="login-password">Password</label>
-        <div className="login-password-wrap">
-          <input id="login-password" type={showPassword?"text":"password"} autoComplete="current-password" value={loginPassword} onChange={e=>setLoginPassword(e.target.value)} placeholder="Enter password" required />
-          <button type="button" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?"Hide password":"Show password"}>{showPassword?"Hide":"Show"}</button>
-        </div>
-        {loginError&&<div className="login-error" role="alert">{loginError}</div>}
-        <button className="login-submit" type="submit" disabled={loginBusy}>{loginBusy?<><LoaderCircle size={16} className="spin"/> Signing in…</>:"Sign in"}</button>
-        <div className="login-secure"><ShieldCheck size={14}/> Secure session · Automatically expires after 12 hours</div>
-      </form>
-    </div>
-  );
-
   return () => { window.clearTimeout(timer); controller.abort(); };
   }, [place, placeSelected]);
 
@@ -488,6 +465,30 @@ export default function App() {
   }) : [];
   const exactUtc=(value:string)=>{const en=new Date(value).toLocaleString("en-GB",{timeZone:"UTC",year:"numeric",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false})+" UTC";const bn=new Date(value).toLocaleString("bn-BD",{timeZone:"UTC",year:"numeric",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false})+" ইউটিসি";return reportLanguage==="bn"?bn:reportLanguage==="both"?en+" / "+bn:en;};
   const northCells = [{house:1,points:"200,0 300,100 200,200 100,100",x:200,y:72},{house:2,points:"0,0 100,100 200,0",x:100,y:28},{house:3,points:"0,0 0,200 100,100",x:28,y:100},{house:4,points:"0,200 100,100 200,200 100,300",x:100,y:200},{house:5,points:"0,200 0,400 100,300",x:28,y:300},{house:6,points:"0,400 100,300 200,400",x:100,y:372},{house:7,points:"100,300 200,200 300,300 200,400",x:200,y:328},{house:8,points:"200,400 300,300 400,400",x:300,y:372},{house:9,points:"300,300 400,200 400,400",x:372,y:300},{house:10,points:"200,200 300,100 400,200 300,300",x:300,y:200},{house:11,points:"300,100 400,0 400,200",x:372,y:100},{house:12,points:"200,0 300,100 400,0",x:300,y:28}];
+
+  if (!sessionToken) return (
+    <div className="login-screen">
+      <div className="login-backdrop-orb login-orb-one" />
+      <div className="login-backdrop-orb login-orb-two" />
+      <form className="login-panel" onSubmit={submitLogin}>
+        <div className="login-mark"><Sparkles size={25}/></div>
+        <div className="login-eyebrow">ABM HOROSCOPE · PRIVATE ACCESS</div>
+        <h1>Welcome back</h1>
+        <p>Sign in to access your horoscope workspace.</p>
+        <label htmlFor="login-username">Username</label>
+        <input id="login-username" autoComplete="username" value={loginUser} onChange={e=>setLoginUser(e.target.value)} placeholder="Enter username" required autoFocus />
+        <label htmlFor="login-password">Password</label>
+        <div className="login-password-wrap">
+          <input id="login-password" type={showPassword?"text":"password"} autoComplete="current-password" value={loginPassword} onChange={e=>setLoginPassword(e.target.value)} placeholder="Enter password" required />
+          <button type="button" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?"Hide password":"Show password"}>{showPassword?"Hide":"Show"}</button>
+        </div>
+        {loginError&&<div className="login-error" role="alert">{loginError}</div>}
+        <button className="login-submit" type="submit" disabled={loginBusy}>{loginBusy?<><LoaderCircle size={16} className="spin"/> Signing in…</>:"Sign in"}</button>
+        <div className="login-secure"><ShieldCheck size={14}/> Secure session · Automatically expires after 12 hours</div>
+      </form>
+    </div>
+  );
+
 
   return <main className="shell">
     <header className="topbar">
