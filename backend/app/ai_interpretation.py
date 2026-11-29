@@ -75,6 +75,7 @@ def generate_report_stage(chart:dict[str,Any],stage:str,language:str="en",focus:
     key=os.getenv("GROQ_API_KEY","").strip()
     if not key: raise AIProviderError("not_configured")
     model=os.getenv("GROQ_MODEL",DEFAULT_MODEL).strip() or DEFAULT_MODEL
+    fallback_model=os.getenv("GROQ_FALLBACK_MODEL",DEFAULT_FALLBACK_MODEL).strip() or DEFAULT_FALLBACK_MODEL
     user={"language_instruction":_lang(language),"focus":focus,"question":question[:800],"stage":stage,"calculated_facts":_facts(chart,stage)}
     client=Groq(api_key=key,timeout=120.0,max_retries=1)
     messages=[
@@ -127,7 +128,15 @@ def generate_report_stage(chart:dict[str,Any],stage:str,language:str="en",focus:
                 model=model,messages=retry_messages,response_format={"type":"json_object"},
                 max_completion_tokens=min(TOKENS[stage]*2,5200),reasoning_effort="low",temperature=0.1,
             )
-        return result_from(completion,model)
+        try:
+            return result_from(completion,model)
+        except (AIProviderError,json.JSONDecodeError) as exc:
+            fallback=fallback_result(getattr(exc,"code","invalid_json"))
+            if fallback is not None:
+                return fallback
+            if isinstance(exc,AIProviderError):
+                raise
+            raise AIProviderError("invalid_provider_response") from None
 
     except RateLimitError as exc:
         fallback=fallback_result("rate_limited")
