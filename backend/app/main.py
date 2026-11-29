@@ -14,7 +14,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 from jyotish_engine import ENGINE_VERSION, AstrologySettings, BirthDetails, JyotishCalculator
-from .ai_interpretation import AIProviderError, generate_report_stage
+from .prediction_interpreter import interpret_prediction_outlook, PredictionInterpretationError
 from .complete_report_adapter import generate_complete_report
 from .prediction_outlook import add_prediction_outlook
 
@@ -139,26 +139,24 @@ def generate_horoscope(request: HoroscopeRequest):
         raise HTTPException(status_code=500, detail="Horoscope calculation failed; check server logs")
 
 
-class AIReportStageRequest(BaseModel):
+class AIPredictionInterpretationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    chart: dict = Field(...)
-    stage: str = Field(..., pattern="^(overview|nakshatra|personality|planets_[123]|life_areas_[12]|dasha|synthesis)$")
+    predictions: dict = Field(...)
     language: str = Field(default="en", pattern="^(en|bn|both)$")
-    focus: str = Field(default="general", max_length=80)
-    question: str = Field(default="", max_length=800)
 
 
-@app.post("/api/v1/interpretation/stage")
-def generate_interpretation_stage(request: AIReportStageRequest):
+@app.post("/api/v1/interpretation/predictions")
+def interpret_deterministic_predictions(request: AIPredictionInterpretationRequest):
+    """AI may explain only the deterministic prediction_outlook output."""
     if not os.getenv("GROQ_API_KEY"):
         raise HTTPException(status_code=503, detail="AI interpretation is not configured")
     try:
-        return generate_report_stage(request.chart, request.stage, request.language, request.focus, request.question)
+        return interpret_prediction_outlook(request.predictions, request.language)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except AIProviderError as exc:
-        logger.warning("AI report stage %s failed: %s", request.stage, exc.code)
-        raise HTTPException(status_code=502, detail=f"Report stage {request.stage} failed ({exc.code})") from exc
+    except PredictionInterpretationError as exc:
+        logger.warning("Deterministic prediction interpretation failed: %s", exc.code)
+        raise HTTPException(status_code=502, detail=f"AI interpretation failed ({exc.code})") from exc
 
 
 @app.post("/api/v1/interpretation/report")
