@@ -243,3 +243,14 @@ footer{display:flex;justify-content:space-between;border-top:1px solid #ffffff12
 .info-modal-copyright small{font-size:9px;line-height:1.5;letter-spacing:.25px;color:#9eacba}
 .app-footer{padding:18px 12px 22px!important;row-gap:9px!important}
 .app-footer .app-copyright{font-size:10px!important;line-height:1.6;color:#c7aa72!important;font-weight:600;letter-spacing:.35px}
+
+
+.about-owner-feature{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:22px 0;padding:22px 20px;border:1px solid #d5b777aa;border-left:4px solid #d5b777;border-radius:14px;background:linear-gradient(120deg,#d5b77720 0%,#101d2b 72%);box-shadow:0 12px 30px #0003}
+.about-owner-feature>span{font-size:9px;line-height:1.5;letter-spacing:1.9px;font-weight:800;color:#d8bd83}
+.about-owner-feature>strong{font-family:"Playfair Display",Georgia,serif;font-size:clamp(21px,5vw,27px);line-height:1.25;font-weight:700;color:#f4e5c4}
+.about-owner-feature>small{font-size:10px;line-height:1.6;color:#aab7c4}
+.info-modal-copyright strong{font-size:13px!important;letter-spacing:.45px}
+.info-modal-copyright small{color:#d4bd8c!important;font-weight:600}
+.app-footer{padding:20px 12px 24px!important;gap:10px!important}
+.app-footer>span:first-child{flex-basis:100%;text-align:center}
+.app-footer .app-copyright{font-size:10px!important;line-height:1.65;color:#d4bd8c!important;font-weight:700;letter-spacing:.35px}
