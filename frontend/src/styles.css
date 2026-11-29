@@ -33,3 +33,5 @@ footer{display:flex;justify-content:space-between;border-top:1px solid #ffffff12
 
 /* Eastern Indian Bengali fixed-sign Kundli */
 .eastern-kundli{max-width:620px;background:#111b28;padding:10px}.eastern-kundli-svg{max-height:none;overflow:visible}.eastern-sign-number{font:600 10px 'DM Sans',sans-serif;fill:#c8ad78}.eastern-planets{font:700 12px 'DM Sans',sans-serif;fill:#f3e5c8}.eastern-lagna{font:700 11px 'DM Sans',sans-serif;fill:#f0c978}.eastern-house-number{font:500 8px 'DM Sans',sans-serif;fill:#8494a5}.eastern-center-title{font:600 13px 'DM Sans',sans-serif;fill:#dfc58f}.eastern-center-subtitle{font:500 9px 'DM Sans',sans-serif;fill:#91a0af}.eastern-sign-cell.is-ascendant .eastern-sign-number{fill:#f0c978;font-weight:800}@media(max-width:560px){.eastern-sign-number{font-size:11px}.eastern-planets{font-size:11px}.eastern-house-number{font-size:8px}}
+
+.kundli-style-tabs span{display:inline-block;border:1px solid #c8ad78;border-radius:18px;padding:7px 11px;color:#e7d2a5;background:#293342;font-size:10px}
