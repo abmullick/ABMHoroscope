@@ -30,7 +30,7 @@ type Horoscope = {
   bhava_chalit: { method: string; method_label: string; boundary_convention: string; houses: Array<{house:number;start_longitude:number;end_longitude:number;span_degrees:number;madhya_longitude:number;madhya_sign_index:number;madhya_sign:string;madhya_degree_in_sign:number;planets:string[]}>; placements: Array<{planet:string;longitude:number;sign_index:number;sign:string;degree_in_sign:number;retrograde:boolean;bhava_house:number;whole_sign_house:number;shifted:boolean}> };
   vimshottari: { starting_lord: string; balance_at_birth_years: number; elapsed_fraction_percent: number; mahadashas: Mahadasha[]; current: {as_of_utc:string;mahadasha:string|null;antardasha:string|null;pratyantardasha:string|null;mahadasha_end_utc:string|null}; dasha_sandhi: Array<{from_lord:string;to_lord:string;transition_date_utc:string}>; note: string };
   remedies: {method:string;status:string;remedies:Array<{priority:number;category:string;planet:string;issue:string;chart_basis:string;recommended_focus:string;gemstone:string|null;plant_root:string|null;mantra:string;simple_alternative:string;caution:string;confidence:string}>;overall_note:string};
-  predictions: {life_areas:Array<{key:string;area:string;interpretation:string;chart_basis:string;assessment:string;dasha_windows:Array<{mahadasha:string;antardasha:string;start_date_utc:string;end_date_utc:string}>}>;timing_outlook:Array<{period:string;interpretation:string;dates_basis:string}>;method_note:string};
+  predictions?: {life_areas:Array<{key:string;area:string;interpretation:string;chart_basis:string;assessment:string;dasha_windows:Array<{mahadasha:string;antardasha:string;start_date_utc:string;end_date_utc:string}>}>;timing_outlook:Array<{period:string;interpretation:string;dates_basis:string}>;method_note:string};
   marriage_analysis: {
     score: number; assessment: "supportive" | "mixed" | "challenging";
     seventh_house: { sign_index: number; lord: string; occupants: string[] };
@@ -47,13 +47,10 @@ type Horoscope = {
 };
 type Place = { label: string; lat: number; lon: number };
 type AIInterpretation = {
-  provider: string;
-  model: string;
-  language: ReportLanguage;
+  provider: string; model: string; language: ReportLanguage;
   topic_interpretations: Array<{key:string;interpretation:string}>;
   horizon_interpretations: Array<{period:string;interpretation:string}>;
-  source: "prediction_outlook.py";
-  source_is_immutable: true;
+  source: "prediction_outlook.py"; source_is_immutable: true;
 };
 type ReportLanguage = 'en' | 'bn' | 'both';
 const REPORT_BN: Record<string,string> = {
@@ -190,6 +187,132 @@ const remedyText=(value:string|undefined,l:ReportLanguage)=>{
 };
 
 
+const A=(v:string,l:ReportLanguage)=>{const bn=ASTRO_BN[v]||REPORT_BN[v]||v;return l==='en'?v:l==='bn'?bn:(bn===v?v:v+' / '+bn);};
+
+
+
+const formatDMS = (value:number) => {
+  const totalSeconds=Math.round((value % 30)*3600);
+  const degrees=Math.floor(totalSeconds/3600);
+  const minutes=Math.floor((totalSeconds%3600)/60);
+  const seconds=totalSeconds%60;
+  return `${degrees}° ${String(minutes).padStart(2,"0")}′ ${String(seconds).padStart(2,"0")}″`;
+};
+const formatZodiacDMS = (value:number) => {
+  const totalSeconds=Math.round((value % 360)*3600);
+  const degrees=Math.floor(totalSeconds/3600);
+  const minutes=Math.floor((totalSeconds%3600)/60);
+  const seconds=totalSeconds%60;
+  return `${degrees}° ${String(minutes).padStart(2,"0")}′ ${String(seconds).padStart(2,"0")}″`;
+};
+
+const dateLabel = (value?: string, language: ReportLanguage = "en") => {
+ if(!value)return "—";
+ const options:Intl.DateTimeFormatOptions={day:"2-digit",month:"short",year:"numeric",timeZone:"UTC"};
+ const en=new Date(value).toLocaleDateString("en-GB",options);
+ const bn=new Date(value).toLocaleDateString("bn-BD",options);
+ return language==="bn"?bn:language==="both"?en+" / "+bn:en;
+};
+
+// Merge section arrays instead of shallow-replacing them. Each report stage
+// contributes a different subset (three houses/planets); retries replace the
+// matching entries without deleting results from previously completed stages.
+function mergeReportData(existing: Record<string, any>, incoming: Record<string, any>) {
+  const merged: Record<string, any> = { ...existing };
+  const identityFields: Record<string, string> = {
+        planetary_analysis: "planet",
+    life_areas: "area",
+    strengths_and_challenges: "theme",
+    timing_outlook: "period",
+  };
+  for (const [key, value] of Object.entries(incoming)) {
+    if (!Array.isArray(value)) {
+      merged[key] = value;
+      continue;
+    }
+    const current = Array.isArray(merged[key]) ? [...merged[key]] : [];
+    const identityField = identityFields[key];
+    for (const item of value) {
+      const identity = identityField && item && typeof item === "object"
+        ? String(item[identityField] ?? "").trim().toLocaleLowerCase()
+        : typeof item === "string" ? item.trim() : JSON.stringify(item);
+      const index = current.findIndex((old: any) => {
+        const oldIdentity = identityField && old && typeof old === "object"
+          ? String(old[identityField] ?? "").trim().toLocaleLowerCase()
+          : typeof old === "string" ? old.trim() : JSON.stringify(old);
+        return identity !== "" && oldIdentity === identity;
+      });
+      if (index >= 0) current[index] = item;
+      else current.push(item);
+    }
+    merged[key] = current;
+  }
+  return merged;
+}
+
+export default function App() {
+  const [reportLanguage,setReportLanguage]=useState<ReportLanguage>(()=>{const v=localStorage.getItem("abm-horoscope-report-language");return v==="bn"||v==="both"?v:"en";});
+  useEffect(()=>{localStorage.setItem("abm-horoscope-report-language",reportLanguage);},[reportLanguage]);
+  const t=(v:string)=>T(v,reportLanguage); const a=(v:string)=>A(v,reportLanguage);
+  const [name, setName] = useState("");
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
+  const [offset, setOffset] = useState("+05:30");
+  const [place, setPlace] = useState("");
+  const [lat, setLat] = useState("");
+  const [lon, setLon] = useState("");
+  const [nodeType, setNodeType] = useState<"" | "mean" | "true">("");
+  const [dashaYearDays, setDashaYearDays] = useState("");
+  const [calendarMethod, setCalendarMethod] = useState<"drik" | "surya_siddhanta">("drik");
+  const [result, setResult] = useState<Horoscope | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [chart, setChart] = useState("D1");
+  const [kundliStyle, setKundliStyle] = useState<"east" | "north">(()=>{const v=localStorage.getItem("abm-horoscope-kundli-style");return v==="north"?"north":"east";});
+  useEffect(()=>{localStorage.setItem("abm-horoscope-kundli-style",kundliStyle);},[kundliStyle]);
+  const [selectedDasha, setSelectedDasha] = useState(0);
+  const [selectedAntardasha, setSelectedAntardasha] = useState(0);
+  const [dashaFilter, setDashaFilter] = useState<"all" | "past" | "current" | "upcoming">("all");
+  const [dashaSearch, setDashaSearch] = useState("");
+  const [showDashaExplorer, setShowDashaExplorer] = useState(false);
+  const [dashaWorkspaceOpen, setDashaWorkspaceOpen] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [geocoding, setGeocoding] = useState(false);
+  const [geoError, setGeoError] = useState("");
+  const [places, setPlaces] = useState<Place[]>([]);
+  const [placeSelected, setPlaceSelected] = useState(false);
+  const [apiStatus, setApiStatus] = useState<"checking" | "online" | "offline">("checking");
+  const [apiVersion, setApiVersion] = useState("");
+  const [aiEnabled, setAiEnabled] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiReport, setAiReport] = useState<AIInterpretation | null>(null);
+  const [aiError, setAiError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`${API.replace(/\/$/, "")}/api/v1/metadata`, { signal: controller.signal })
+      .then(response => { if (!response.ok) throw new Error("API unavailable"); return response.json(); })
+      .then(data => { setApiStatus("online"); setApiVersion(data.engine_version || ""); setAiEnabled(Boolean(data.ai_interpretation_enabled)); })
+      .catch(() => { if (!controller.signal.aborted) setApiStatus("offline"); });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const query = place.trim();
+    if (placeSelected || query.length < 2) {
+      setPlaces([]); setGeocoding(false); setGeoError("");
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setGeocoding(true); setGeoError("");
+      try {
+        const response = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=6`, { signal: controller.signal });
+        if (!response.ok) throw new Error("Location search is temporarily unavailable.");
+        const data = await response.json();
+        const matches = (data.features || []).map((feature: any) => {
+          const p = feature.properties || {};
+          const coordinates = feature.geometry?.coordinates || [];
           const label = [p.name, p.city, p.state, p.country].filter((value, index, values) => value && values.indexOf(value) === index).join(", ");
           return { label, lon: Number(coordinates[0]), lat: Number(coordinates[1]) };
         }).filter((item: Place) => item.label && Number.isFinite(item.lat) && Number.isFinite(item.lon));
@@ -245,15 +368,11 @@ const remedyText=(value:string|undefined,l:ReportLanguage)=>{
       return;
     }
     const apiBase = API.endsWith("/") ? API.slice(0,-1) : API;
-    setAiBusy(true);
-    setAiError("");
-    setAiReport(null);
+    setAiBusy(true); setAiError(""); setAiReport(null);
     try {
-      // Only prediction_outlook.py output is sent to AI. No raw chart,
-      // planetary placements, divisional charts or independent dasha data.
+      // Only prediction_outlook.py output is sent to AI, never the raw birth chart.
       const response = await fetch(`${apiBase}/api/v1/interpretation/predictions`, {
-        method:"POST",
-        headers:{"Content-Type":"application/json"},
+        method:"POST", headers:{"Content-Type":"application/json"},
         body:JSON.stringify({predictions:result.predictions,language:reportLanguage})
       });
       const payload = await response.json().catch(()=>({}));
@@ -265,9 +384,7 @@ const remedyText=(value:string|undefined,l:ReportLanguage)=>{
       setAiReport(payload as AIInterpretation);
     } catch (e) {
       setAiError(e instanceof Error ? e.message : "Unable to interpret deterministic predictions.");
-    } finally {
-      setAiBusy(false);
-    }
+    } finally { setAiBusy(false); }
   }
 
   function downloadJson() {
@@ -542,7 +659,7 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
             <h3>{reportUi("Detailed topic-wise predictions","বিষয়ভিত্তিক বিস্তারিত ভবিষ্যৎ বিশ্লেষণ",reportLanguage)}</h3>
             <p className="prediction-section-intro">{reportUi("Calculated directly from your birth chart and Vimshottari periods. Available immediately; no AI request or waiting is involved.","জন্মছক ও বিংশোত্তরী দশার গণনা থেকে সরাসরি তৈরি। সঙ্গে সঙ্গেই পাওয়া যায়; AI অনুরোধ বা অপেক্ষার প্রয়োজন নেই।",reportLanguage)}</p>
             <div className="prediction-topic-grid">
-              {(result.predictions?.life_areas ?? []).map((item,index)=>{
+              {result.predictions.life_areas.map((item,index)=>{
                 const assessment=item.assessment==="supportive"?"supportive":item.assessment==="requires_attention"?"attention":"mixed";
                 const assessmentLabel=assessment==="supportive"?reportUi("Supportive indications","অনুকূল নির্দেশক",reportLanguage):assessment==="attention"?reportUi("Needs attention","সতর্কতা প্রয়োজন",reportLanguage):reportUi("Mixed indications","মিশ্র নির্দেশক",reportLanguage);
                 return <details className="prediction-topic-card" key={item.key||index}>
@@ -572,10 +689,7 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
             </button>
             {aiError && <div className="error">{aiError}</div>}
             {aiReport && <div className="ai-report ai-full-report">
-              <div className="report-intro">
-                <span>{reportUi("DETERMINISTIC PREDICTION INTERPRETATION","নিয়মভিত্তিক পূর্বাভাসের ব্যাখ্যা",reportLanguage)}</span>
-                <small>{reportUi("Source: prediction_outlook.py · Original calculations unchanged","উৎস: prediction_outlook.py · মূল গণনা অপরিবর্তিত",reportLanguage)}</small>
-              </div>
+              <div className="report-intro"><span>{reportUi("DETERMINISTIC PREDICTION INTERPRETATION","নিয়মভিত্তিক পূর্বাভাসের ব্যাখ্যা",reportLanguage)}</span><small>{reportUi("Source: prediction_outlook.py · Original calculations unchanged","উৎস: prediction_outlook.py · মূল গণনা অপরিবর্তিত",reportLanguage)}</small></div>
               <section className="report-section">
                 <h4>{reportUi("Topic-wise interpretation","বিষয়ভিত্তিক ব্যাখ্যা",reportLanguage)}</h4>
                 {result.predictions.life_areas.map((item,index)=>{
@@ -591,7 +705,7 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
               </section>
               <section className="report-section">
                 <h4>{reportUi("1, 3, 5 and 10-year timeline","১, ৩, ৫ ও ১০ বছরের সময়রেখা",reportLanguage)}</h4>
-                {(result.predictions?.timing_outlook ?? []).map((item,index)=>{
+                {result.predictions.timing_outlook.map(item=>{
                   const explanation=aiReport.horizon_interpretations.find(entry=>entry.period===item.period)?.interpretation;
                   return <article className="report-entry" key={item.period}>
                     <h5>{item.period}</h5>
