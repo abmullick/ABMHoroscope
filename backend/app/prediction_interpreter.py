@@ -36,10 +36,26 @@ def _validate_predictions(predictions: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("predictions must be an object")
     topics = predictions.get("life_areas")
     horizons = predictions.get("timing_outlook")
+    expected_keys = {
+        "education", "career_growth", "business", "foreign_travel", "investment",
+        "property", "relationships", "family", "competition", "inheritance", "spirituality",
+    }
+    expected_periods = {
+        "আগামী 1 বছরের সময়চিত্র", "আগামী 3 বছরের সময়চিত্র",
+        "আগামী 5 বছরের সময়চিত্র", "আগামী 10 বছরের সময়চিত্র",
+        "Next 1-year outlook", "Next 3-year outlook",
+        "Next 5-year outlook", "Next 10-year outlook",
+    }
     if not isinstance(topics, list) or len(topics) != 11:
         raise ValueError("Expected all 11 deterministic topic predictions")
+    if {str(x.get("key")) for x in topics if isinstance(x, dict)} != expected_keys:
+        raise ValueError("Deterministic topic keys are incomplete or duplicated")
     if not isinstance(horizons, list) or len(horizons) != 4:
         raise ValueError("Expected deterministic 1, 3, 5 and 10 year outlooks")
+    if len({str(x.get("period")) for x in horizons if isinstance(x, dict)}) != 4 or not {
+        str(x.get("period")) for x in horizons if isinstance(x, dict)
+    }.issubset(expected_periods):
+        raise ValueError("Expected the exact deterministic 1, 3, 5 and 10 year horizons")
     required_topic_fields = {"key", "area", "interpretation", "chart_basis", "assessment", "dasha_windows"}
     for item in topics:
         if not isinstance(item, dict) or not required_topic_fields.issubset(item):
@@ -116,9 +132,15 @@ def interpret_prediction_outlook(predictions: dict[str, Any], language: str = "e
             raise PredictionInterpretationError("invalid_response_schema")
         expected_keys = [item["key"] for item in source["life_areas"]]
         expected_periods = [item["period"] for item in source["timing_outlook"]]
-        if [item.get("key") for item in topic_text if isinstance(item, dict)] != expected_keys:
+        if len(topic_text) != len(expected_keys) or any(
+            not isinstance(item, dict) or set(item) != {"key", "interpretation"}
+            for item in topic_text
+        ) or [item["key"] for item in topic_text] != expected_keys:
             raise PredictionInterpretationError("topic_alignment_failed")
-        if [item.get("period") for item in horizon_text if isinstance(item, dict)] != expected_periods:
+        if len(horizon_text) != len(expected_periods) or any(
+            not isinstance(item, dict) or set(item) != {"period", "interpretation"}
+            for item in horizon_text
+        ) or [item["period"] for item in horizon_text] != expected_periods:
             raise PredictionInterpretationError("horizon_alignment_failed")
         if any(not isinstance(item.get("interpretation"), str) or not item["interpretation"].strip() for item in topic_text + horizon_text):
             raise PredictionInterpretationError("empty_interpretation")
