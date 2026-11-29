@@ -390,30 +390,41 @@ export default function App() {
   async function generateAIInterpretation() {
     if (!result) return;
     const apiBase = API.endsWith("/") ? API.slice(0,-1) : API;
+    const stages = ["overview","nakshatra","personality","planets_1","planets_2","planets_3","houses_1","houses_2","houses_3","houses_4","life_areas_1","life_areas_2","dasha","synthesis"];
     setAiBusy(true); setAiError(""); setAiReport(null); setAiStage(0); setAiWaitSeconds(0);
+    let reportData: Record<string, any> = {
+      executive_summary:"", chart_foundation:"", nakshatra_analysis:"", personality_and_temperament:"",
+      divisional_chart_analysis:"", strengths_and_challenges:[], planetary_analysis:[], house_analysis:[],
+      life_areas:[], yoga_observations:[], dasha_analysis:"", timing_outlook:[], overall_synthesis:"",
+      practical_guidance:[], limitations:"", remedies:[], overall_note:""
+    };
+    let provider = "Groq";
+    let model = "openai/gpt-oss-120b";
     try {
-      const response = await fetch(`${apiBase}/api/v1/interpretation/report`, {
-        method: "POST",
-        headers: {"Content-Type":"application/json"},
-        body: JSON.stringify({chart:result, language:reportLanguage, focus:"general", question:""})
-      });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.detail || "Rule-based report generation failed");
-      if (!payload.data || !Array.isArray(payload.data.planetary_analysis) || payload.data.planetary_analysis.length !== 9 ||
-          !Array.isArray(payload.data.house_analysis) || payload.data.house_analysis.length !== 12) {
-        throw new Error("The interpretation engine returned an incomplete report.");
+      for (let index=0; index<stages.length; index++) {
+        setAiStage(index);
+        const response = await fetch(`${apiBase}/api/v1/interpretation/stage`, {
+          method:"POST", headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({chart:result,stage:stages[index],language:reportLanguage,focus:"general",question:""})
+        });
+        const payload = await response.json().catch(()=>({}));
+        if (!response.ok) throw new Error(payload.detail || `AI report stage ${index+1} failed`);
+        if (!payload.data || typeof payload.data !== "object") throw new Error(`AI report stage ${index+1} returned invalid data`);
+        reportData = mergeReportData(reportData,payload.data);
+        provider = payload.provider || provider;
+        model = payload.model || model;
+      }
+      if (reportData.planetary_analysis.length !== 9 || reportData.house_analysis.length !== 12) {
+        throw new Error("The AI interpretation returned an incomplete report.");
       }
       setAiReport({
-        provider: payload.provider || "ABM Rule Engine",
-        model: payload.model || "deterministic-v1",
-        language: reportLanguage,
-        report_version: "5.0",
-        interpretation: payload.data,
-        disclaimer: payload.data.limitations || ""
+        provider, model, language:reportLanguage, report_version:"6.0",
+        interpretation:reportData as AIInterpretation["interpretation"],
+        disclaimer:reportData.limitations || ""
       });
-      setAiStage(14);
+      setAiStage(stages.length);
     } catch (e) {
-      setAiError(e instanceof Error ? e.message : "Unable to generate the rule-based report.");
+      setAiError(e instanceof Error ? e.message : "Unable to generate the AI interpretation.");
     } finally {
       setAiBusy(false);
       setAiWaitSeconds(0);
@@ -709,7 +720,7 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
           </div>}
           
           <div className="chart-card ai-card">
-            <div className="ai-heading"><div><div className="section-kicker">কৃত্রিম বুদ্ধিমত্তাভিত্তিক জ্যোতিষ বিশ্লেষণ</div><h3>আপনার জন্মছক বুঝুন</h3><p>Groq AI গণনা করা জন্মছক বিশ্লেষণ করে। জ্যোতির্বৈজ্ঞানিক গণনা অপরিবর্তিত থাকে।</p></div><span className="ai-provider">GROQ · GPT-OSS-120B</span></div>
+            <div className="ai-heading"><div><div className="section-kicker">কৃত্রিম বুদ্ধিমত্তাভিত্তিক জ্যোতিষ বিশ্লেষণ</div><h3>আপনার জন্মছক বুঝুন</h3><p>Groq AI আপনার প্রস্তুত জন্মছক ব্যাখ্যা করে। জন্মছক ও নিয়মভিত্তিক গণনা এর আগেই সম্পন্ন হয়।</p></div><span className="ai-provider">GROQ · GPT-OSS-120B</span></div>
             <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy || !aiEnabled || aiStage>=14}>{aiBusy ? <><LoaderCircle className="spin" size={15}/> {aiWaitSeconds>0 ? `${reportUi("Cooldown","অপেক্ষা",reportLanguage)} · ${aiWaitSeconds}s` : `${reportUi("Stage","ধাপ",reportLanguage)} ${Math.min(aiStage+1,14)} / 14 · ${reportUi(REPORT_STAGE_NAMES[Math.min(aiStage,13)][0],REPORT_STAGE_NAMES[Math.min(aiStage,13)][1],reportLanguage)}`}</> : !aiEnabled ? <><Info size={15}/> AI চালু করতে ব্যাকএন্ড সেটিংসে GROQ_API_KEY যোগ করুন</> : <><Sparkles size={15}/> {aiStage>0 && aiStage<14 ? reportUi("Continue comprehensive report","পূর্ণাঙ্গ প্রতিবেদন চালিয়ে যান",reportLanguage) : "পূর্ণাঙ্গ জন্মপত্রিকা তৈরি করুন"}</>}</button>
             {aiBusy && <div className="report-progress"><p>{reportUi("Section","অংশ",reportLanguage)} {Math.min(aiStage+1,14)} / 14 · {aiWaitSeconds>0 ? reportUi("Waiting "+aiWaitSeconds+"s to respect provider limits","পরিষেবার সীমা মেনে "+aiWaitSeconds+" সেকেন্ড অপেক্ষা",reportLanguage) : reportUi("Generating section…","অংশ তৈরি হচ্ছে…",reportLanguage)}</p><div className="progress-track"><span style={{width:`${(aiStage/14)*100}%`}}/></div></div>}
             {aiError && <div className="error">{aiError}</div>}
