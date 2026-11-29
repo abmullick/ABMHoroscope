@@ -289,7 +289,8 @@ export default function App() {
 const members=activeChart.placements.filter(p=>p.sign_index===cell.sign);
 const asc=activeChart.ascendant_sign_index===cell.sign;
 const house=((cell.sign-activeChart.ascendant_sign_index+12)%12)+1;
-const labels=members.map(p=>({Sun:"Su",Moon:"Mo",Mars:"Ma",Mercury:"Me",Jupiter:"Ju",Venus:"Ve",Saturn:"Sa",Rahu:"Ra",Ketu:"Ke"}[p.planet]||p.planet)+(p.planet!=="Rahu"&&p.planet!=="Ketu"&&p.retrograde?"℞":""));
+const planetCodes:Record<string,string>={Sun:"Su",Moon:"Mo",Mars:"Ma",Mercury:"Me",Jupiter:"Ju",Venus:"Ve",Saturn:"Sa",Rahu:"Ra",Ketu:"Ke"};
+const labels=members.map(p=>{const code=planetCodes[p.planet]||p.planet;const bengali=ASTRO_BN[p.planet]||p.planet;const label=reportLanguage==="en"?code:reportLanguage==="both"?`${code}/${bengali}`:bengali;return label+(p.planet!=="Rahu"&&p.planet!=="Ketu"&&p.retrograde?"℞":"");});
 return <g key={cell.sign} className={`eastern-sign-cell ${asc?"is-ascendant":""}`}>
 <text x={cell.x} y={cell.y-12} className="eastern-sign-number" textAnchor="middle">{cell.sign+1}</text>
 {asc&&<text x={cell.x} y={cell.y+2} className="eastern-lagna" textAnchor="middle">লগ্ন</text>}
