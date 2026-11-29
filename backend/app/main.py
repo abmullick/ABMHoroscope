@@ -1,5 +1,9 @@
 """FastAPI adapter for the ABM Horoscope calculation engine."""
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
+import base64
+import hashlib
+import hmac
+import json
 import logging
 import os
 from pathlib import Path
@@ -10,7 +14,7 @@ ENGINE = ROOT / "engine"
 if str(ENGINE) not in sys.path:
     sys.path.insert(0, str(ENGINE))
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 from jyotish_engine import ENGINE_VERSION, AstrologySettings, BirthDetails, JyotishCalculator
@@ -67,6 +71,64 @@ class AIInterpretationRequest(BaseModel):
     language: str = Field(default="en", pattern="^(en|bn|both)$")
     focus: str = Field(default="general", max_length=80)
     question: str = Field(default="", max_length=1200)
+
+
+def _auth_credentials():
+    username=os.getenv("USER","")
+    password=os.getenv("PASSWORD","")
+    return username,password
+
+
+def _token_signature(payload: str) -> str:
+    username,password=_auth_credentials()
+    secret=hashlib.sha256((username+"::"+password+"::ABMHoroscope-session-v1").encode()).digest()
+    return hmac.new(secret,payload.encode(),hashlib.sha256).hexdigest()
+
+
+def _issue_session_token() -> str:
+    payload={"sub":"web-user","exp":int((datetime.now(timezone.utc)+timedelta(hours=12)).timestamp())}
+    encoded=base64.urlsafe_b64encode(json.dumps(payload,separators=(",",":")).encode()).decode().rstrip("=")
+    return encoded+"."+_token_signature(encoded)
+
+
+def _valid_session_token(token: str) -> bool:
+    try:
+        payload,signature=token.split(".",1)
+        if not hmac.compare_digest(signature,_token_signature(payload)):
+            return False
+        decoded=base64.urlsafe_b64decode(payload+"="*((4-len(payload)%4)%4))
+        data=json.loads(decoded)
+        return data.get("sub")=="web-user" and int(data.get("exp",0))>int(datetime.now(timezone.utc).timestamp())
+    except (ValueError,TypeError,json.JSONDecodeError):
+        return False
+
+
+@app.middleware("http")
+async def require_web_login(request: Request, call_next):
+    public_paths={"/","/health","/api/v1/metadata","/api/v1/auth/login"}
+    if request.url.path not in public_paths and not request.url.path.startswith(("/docs","/redoc","/openapi.json")):
+        auth=request.headers.get("authorization","")
+        token=auth[7:].strip() if auth.lower().startswith("bearer ") else ""
+        if not token or not _valid_session_token(token):
+            from fastapi.responses import JSONResponse
+            return JSONResponse(status_code=401,content={"detail":"Login required or session expired"})
+    return await call_next(request)
+
+
+class LoginRequest(BaseModel):
+    model_config=ConfigDict(str_strip_whitespace=True,extra="forbid")
+    username:str=Field(min_length=1,max_length=200)
+    password:str=Field(min_length=1,max_length=500)
+
+
+@app.post("/api/v1/auth/login")
+def login(request: LoginRequest):
+    username,password=_auth_credentials()
+    if not username or not password:
+        raise HTTPException(status_code=503,detail="Login is not configured on the server")
+    if not hmac.compare_digest(request.username,username) or not hmac.compare_digest(request.password,password):
+        raise HTTPException(status_code=401,detail="Incorrect username or password")
+    return {"access_token":_issue_session_token(),"token_type":"bearer","expires_in":43200}
 
 
 @app.get("/")
