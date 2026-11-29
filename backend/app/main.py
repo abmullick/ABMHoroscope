@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from jyotish_engine import ENGINE_VERSION, AstrologySettings, BirthDetails, JyotishCalculator
 from .ai_interpretation import AIProviderError, generate_report_stage
 from .complete_report_adapter import generate_complete_report
+from .prediction_outlook import add_prediction_outlook
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger("abm_horoscope")
@@ -57,6 +58,7 @@ class HoroscopeRequest(BaseModel):
     node_type: str = Field(default="mean", pattern="^(mean|true)$")
     dasha_year_days: float = Field(default=365.25, ge=360, le=366)
     calendar_method: str = Field(default="drik", pattern="^(drik|surya_siddhanta)$")
+    language: str = Field(default="bn", pattern="^(en|bn|both)$")
 
 
 class AIInterpretationRequest(BaseModel):
@@ -120,7 +122,16 @@ def generate_horoscope(request: HoroscopeRequest):
             calendar_method=request.calendar_method,
         )
         result = JyotishCalculator(settings).generate_horoscope(birth)
-        return result.to_dict()
+        chart = result.to_dict()
+        # Deterministic outlook is part of chart generation, not the optional AI report.
+        prediction_report = {"data": {"life_areas": [], "timing_outlook": []}}
+        add_prediction_outlook(chart, prediction_report, request.language)
+        chart["predictions"] = {
+            "life_areas": prediction_report["data"]["life_areas"],
+            "timing_outlook": prediction_report["data"]["timing_outlook"],
+            "method_note": prediction_report["data"].get("prediction_method_note", ""),
+        }
+        return chart
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception:
