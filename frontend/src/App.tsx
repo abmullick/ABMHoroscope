@@ -29,7 +29,7 @@ type Horoscope = {
   charts: Record<string, DivisionalChart>;
   bhava_chalit: { method: string; method_label: string; boundary_convention: string; houses: Array<{house:number;start_longitude:number;end_longitude:number;span_degrees:number;madhya_longitude:number;madhya_sign_index:number;madhya_sign:string;madhya_degree_in_sign:number;planets:string[]}>; placements: Array<{planet:string;longitude:number;sign_index:number;sign:string;degree_in_sign:number;retrograde:boolean;bhava_house:number;whole_sign_house:number;shifted:boolean}> };
   vimshottari: { starting_lord: string; balance_at_birth_years: number; elapsed_fraction_percent: number; mahadashas: Mahadasha[]; current: {as_of_utc:string;mahadasha:string|null;antardasha:string|null;pratyantardasha:string|null;mahadasha_end_utc:string|null}; dasha_sandhi: Array<{from_lord:string;to_lord:string;transition_date_utc:string}>; note: string };
-  marriage_analysis: {
+  remedies: {method:string;status:string;remedies:Array<{priority:number;category:string;planet:string;issue:string;chart_basis:string;recommended_focus:string;gemstone:string|null;plant_root:string|null;mantra:string;simple_alternative:string;caution:string;confidence:string}>;overall_note:string};\n  marriage_analysis: {
     score: number; assessment: "supportive" | "mixed" | "challenging";
     seventh_house: { sign_index: number; lord: string; occupants: string[] };
     seventh_lord: { planet: string; sign: string; house: number; degree_in_sign: number };
@@ -88,7 +88,7 @@ const REPORT_STAGE_NAMES=[
   ["Planets 1–3","প্রথম তিনটি গ্রহ"],["Planets 4–6","পরবর্তী তিনটি গ্রহ"],["Planets 7–9","শেষ তিনটি গ্রহ"],
   ["Houses 1–3","প্রথম তিনটি ভাব"],["Houses 4–6","পরবর্তী তিনটি ভাব"],["Houses 7–9","পরবর্তী তিনটি ভাব"],["Houses 10–12","শেষ তিনটি ভাব"],
   ["Career, finances and education","কর্মজীবন, অর্থ ও শিক্ষা"],["Relationships, wellbeing and spirituality","সম্পর্ক, সুস্থতা ও আধ্যাত্মিকতা"],
-  ["Vimshottari Dasha","বিংশোত্তরী দশা"],["Final synthesis","সামগ্রিক উপসংহার"],["Personalised remedies","ব্যক্তিগত প্রতিকার"]
+  ["Vimshottari Dasha","বিংশোত্তরী দশা"],["Final synthesis","সামগ্রিক উপসংহার"]
 ] as const;
 const A=(v:string,l:ReportLanguage)=>l==='en'?v:l==='bn'?(ASTRO_BN[v]||REPORT_BN[v]||v):(ASTRO_BN[v]?v+' / '+ASTRO_BN[v]:v);
 
@@ -275,12 +275,12 @@ export default function App() {
 
   async function generateAIInterpretation() {
     if (!result) return;
-    const stages = ["overview","nakshatra","personality","planets_1","planets_2","planets_3","life_areas_1","life_areas_2","dasha","synthesis","houses_1","houses_2","houses_3","houses_4","remedies"];
-    const names = ["Executive summary","Birth Nakshatra","Personality","Planets 1–3","Planets 4–6","Planets 7–9","Career, finances and education","Relationships, wellbeing and spirituality","Vimshottari Dasha","Final synthesis","Houses 1–3","Houses 4–6","Houses 7–9","Houses 10–12","Personalised remedies"];
+    const stages = ["overview","nakshatra","personality","planets_1","planets_2","planets_3","life_areas_1","life_areas_2","dasha","synthesis","houses_1","houses_2","houses_3","houses_4";
+    const names = ["Executive summary","Birth Nakshatra","Personality","Planets 1–3","Planets 4–6","Planets 7–9","Career, finances and education","Relationships, wellbeing and spirituality","Vimshottari Dasha","Final synthesis","Houses 1–3","Houses 4–6","Houses 7–9","Houses 10–12";
     const cooldown = 65;
     const apiBase = API.endsWith("/") ? API.slice(0,-1) : API;
     setAiBusy(true); setAiError("");
-    const empty = {remedies:[],overall_note:"",executive_summary:"",chart_foundation:"",nakshatra_analysis:"",personality_and_temperament:"",divisional_chart_analysis:"",strengths_and_challenges:[],planetary_analysis:[],house_analysis:[],life_areas:[],yoga_observations:[],dasha_analysis:"",timing_outlook:[],overall_synthesis:"",practical_guidance:[],limitations:""};
+    const empty = {executive_summary:"",chart_foundation:"",nakshatra_analysis:"",personality_and_temperament:"",divisional_chart_analysis:"",strengths_and_challenges:[],planetary_analysis:[],house_analysis:[],life_areas:[],yoga_observations:[],dasha_analysis:"",timing_outlook:[],overall_synthesis:"",practical_guidance:[],limitations:""};
     let combined = aiReport || {provider:"Groq",model:"openai/gpt-oss-120b",language:reportLanguage,report_version:"4.0",interpretation:empty,disclaimer:""};
     const first = aiReport ? aiStage : 0;
     let failedIndex = first;
@@ -306,7 +306,7 @@ export default function App() {
       setAiError("");
     } catch(e) {
       const raw=e instanceof Error?e.message:"AI report failed";
-      const failedStage=REPORT_STAGE_NAMES[Math.min(failedIndex,14)];
+      const failedStage=REPORT_STAGE_NAMES[Math.min(failedIndex,13)];
       const reason=raw.match(/provider_http_error(?:_(\\d+))?/);
       const detail=reason?.[1]==="400"?reportUi("The AI could not complete valid JSON. The server will retry with a larger output budget; if it still fails, retry this section.","AI সঠিক JSON তৈরি করতে পারেনি। সার্ভার বেশি আউটপুট সীমা দিয়ে আবার চেষ্টা করেছে; তবুও ব্যর্থ হলে এই অংশটি পুনরায় তৈরি করুন।",reportLanguage):reason?.[1]?reportUi("AI provider HTTP "+reason[1],"তথ্য-সরবরাহকারী সংস্থার HTTP ত্রুটি "+reason[1],reportLanguage):raw.includes("provider_rate_limited")?reportUi("The AI service is temporarily rate-limited. Please retry shortly.","AI পরিষেবায় সাময়িক অনুরোধ-সীমা পূর্ণ হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।",reportLanguage):raw.includes("house_stage_incomplete")?reportUi("The AI returned fewer than three houses for this section. Retry this section; completed houses are preserved.","AI এই অংশে তিনটি ভাবের সম্পূর্ণ বিশ্লেষণ দেয়নি। আগের সম্পূর্ণ ভাবগুলি সংরক্ষিত থাকবে; এই অংশটি আবার তৈরি করুন।",reportLanguage):raw.includes("stage_truncated")?reportUi("The AI response was incomplete. Retry this section.","AI-এর উত্তর অসম্পূর্ণ ছিল। এই অংশটি আবার তৈরি করুন।",reportLanguage):reason?reportUi("Provider HTTP error","তথ্য-সরবরাহকারী সংস্থার HTTP ত্রুটি",reportLanguage):raw;
       setAiError(reportUi("Report section failed: "+failedStage[0]+". "+detail+". Completed sections are retained; continue to retry this section.","প্রতিবেদনের "+failedStage[1]+" অংশটি তৈরি করা যায়নি। "+detail+"। ইতিমধ্যে তৈরি অংশগুলি সংরক্ষিত আছে; চালিয়ে গেলে এই অংশটি আবার তৈরি হবে।",reportLanguage));
@@ -565,10 +565,29 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
             <p className="disclaimer">{reportUi("Timing windows are traditional Dasha-based candidate periods only. Transit confirmation is not included in this version, and no period guarantees marriage.","সময়পর্বগুলি কেবল প্রচলিত দশাভিত্তিক সম্ভাব্য সময়। এই সংস্করণে গোচর-সমর্থন যুক্ত হয়নি এবং কোনো সময়পর্বই বিবাহের নিশ্চয়তা দেয় না।",reportLanguage)}</p>
           </div>
 
+
+          <div className="chart-card remedies-card">
+            <div className="section-kicker">{reportUi("RULE-BASED · NO AI","নিয়মভিত্তিক · AI-বিহীন",reportLanguage)}</div>
+            <h3>{reportUi("16 · Personalised remedies, gemstones & plant roots","১৬ · ব্যক্তিগত প্রতিকার, রত্ন ও বৃক্ষমূল ধারণ",reportLanguage)}</h3>
+            <p className="chart-intro">{reportUi("Fixed, explainable rules using the calculated chart and current Vimshottari period. This section appears before the AI report and does not call an AI service.","গণনাকৃত জন্মছক ও চলমান বিংশোত্তরী দশার ভিত্তিতে নির্দিষ্ট ও ব্যাখ্যাযোগ্য নিয়ম। এই বিভাগ AI রিপোর্টের আগে দেখানো হয় এবং AI পরিষেবা ব্যবহার করে না।",reportLanguage)}</p>
+            <p className="remedies-note">{result.remedies.overall_note}</p>
+            {result.remedies.remedies.length ? result.remedies.remedies.map((item,index)=><article className="report-entry remedy-entry" key={item.priority+"-"+index}>
+              <div className="remedy-priority">{reportUi("Priority","অগ্রাধিকার",reportLanguage)} {item.priority} · {item.confidence}</div>
+              <h5>{item.issue}</h5><p>{item.chart_basis}</p>
+              <p><b>{reportUi("Recommended focus:","প্রস্তাবিত করণীয়:",reportLanguage)}</b> {item.recommended_focus}</p>
+              {item.gemstone && <p><b>{reportUi("Gemstone:","রত্ন:",reportLanguage)}</b> {item.gemstone}</p>}
+              {item.plant_root && <p><b>{reportUi("Plant root:","বৃক্ষমূল:",reportLanguage)}</b> {item.plant_root}</p>}
+              {item.mantra && <p><b>{reportUi("Mantra:","মন্ত্র:",reportLanguage)}</b> {item.mantra}</p>}
+              {item.simple_alternative && <p><b>{reportUi("Simple alternative:","সহজ বিকল্প:",reportLanguage)}</b> {item.simple_alternative}</p>}
+              {item.caution && <small className="remedy-caution">{reportUi("Caution:","সতর্কতা:",reportLanguage)} {item.caution}</small>}
+            </article>) : <p>{reportUi("No specific remedy was triggered by the current conservative ruleset.","বর্তমান সংযত নিয়মসমষ্টিতে নির্দিষ্ট কোনো প্রতিকার প্রযোজ্য হয়নি।",reportLanguage)}</p>}
+            <p className="disclaimer">{reportUi("Gemstones and plant-root wearing are not prescribed until a reviewed tradition catalogue is available. Jyotish remedies are cultural beliefs, not scientifically established interventions.","পর্যালোচিত প্রথাভিত্তিক তালিকা তৈরি না হওয়া পর্যন্ত রত্ন বা বৃক্ষমূল ধারণের সুপারিশ করা হচ্ছে না। জ্যোতিষীয় প্রতিকার সাংস্কৃতিক বিশ্বাস, বৈজ্ঞানিকভাবে প্রমাণিত পদ্ধতি নয়।",reportLanguage)}</p>
+          </div>
+
           <div className="chart-card ai-card">
             <div className="ai-heading"><div><div className="section-kicker">কৃত্রিম বুদ্ধিমত্তাভিত্তিক জ্যোতিষ বিশ্লেষণ</div><h3>আপনার জন্মছক বুঝুন</h3><p>Groq AI গণনা করা জন্মছক বিশ্লেষণ করে। জ্যোতির্বৈজ্ঞানিক গণনা অপরিবর্তিত থাকে।</p></div><span className="ai-provider">GROQ · GPT-OSS-120B</span></div>
-            <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy || !aiEnabled || aiStage>=15}>{aiBusy ? <><LoaderCircle className="spin" size={15}/> {aiWaitSeconds>0 ? `${reportUi("Cooldown","অপেক্ষা",reportLanguage)} · ${aiWaitSeconds}s` : `${reportUi("Stage","ধাপ",reportLanguage)} ${Math.min(aiStage+1,15)} / 15 · ${reportUi(REPORT_STAGE_NAMES[Math.min(aiStage,14)][0],REPORT_STAGE_NAMES[Math.min(aiStage,13)][1],reportLanguage)}`}</> : !aiEnabled ? <><Info size={15}/> AI চালু করতে ব্যাকএন্ড সেটিংসে GROQ_API_KEY যোগ করুন</> : <><Sparkles size={15}/> {aiStage>0 && aiStage<14 ? reportUi("Continue comprehensive report","পূর্ণাঙ্গ প্রতিবেদন চালিয়ে যান",reportLanguage) : "পূর্ণাঙ্গ জন্মপত্রিকা তৈরি করুন"}</>}</button>
-            {aiBusy && <div className="report-progress"><p>{reportUi("Section","অংশ",reportLanguage)} {Math.min(aiStage+1,14)} / 14 · {aiWaitSeconds>0 ? reportUi("Waiting "+aiWaitSeconds+"s to respect provider limits","পরিষেবার সীমা মেনে "+aiWaitSeconds+" সেকেন্ড অপেক্ষা",reportLanguage) : reportUi("Generating section…","অংশ তৈরি হচ্ছে…",reportLanguage)}</p><div className="progress-track"><span style={{width:`${(aiStage/15)*100}%`}}/></div></div>}
+            <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy || !aiEnabled || aiStage>=14}>{aiBusy ? <><LoaderCircle className="spin" size={15}/> {aiWaitSeconds>0 ? `${reportUi("Cooldown","অপেক্ষা",reportLanguage)} · ${aiWaitSeconds}s` : `${reportUi("Stage","ধাপ",reportLanguage)} ${Math.min(aiStage+1,14)} / 14 · ${reportUi(REPORT_STAGE_NAMES[Math.min(aiStage,13)][0],REPORT_STAGE_NAMES[Math.min(aiStage,13)][1],reportLanguage)}`}</> : !aiEnabled ? <><Info size={15}/> AI চালু করতে ব্যাকএন্ড সেটিংসে GROQ_API_KEY যোগ করুন</> : <><Sparkles size={15}/> {aiStage>0 && aiStage<14 ? reportUi("Continue comprehensive report","পূর্ণাঙ্গ প্রতিবেদন চালিয়ে যান",reportLanguage) : "পূর্ণাঙ্গ জন্মপত্রিকা তৈরি করুন"}</>}</button>
+            {aiBusy && <div className="report-progress"><p>{reportUi("Section","অংশ",reportLanguage)} {Math.min(aiStage+1,14)} / 14 · {aiWaitSeconds>0 ? reportUi("Waiting "+aiWaitSeconds+"s to respect provider limits","পরিষেবার সীমা মেনে "+aiWaitSeconds+" সেকেন্ড অপেক্ষা",reportLanguage) : reportUi("Generating section…","অংশ তৈরি হচ্ছে…",reportLanguage)}</p><div className="progress-track"><span style={{width:`${(aiStage/14)*100}%`}}/></div></div>}
             {aiError && <div className="error">{aiError}</div>}
             {aiReport && <div className="ai-report ai-full-report">
               <div className="report-intro"><span>{reportUi("COMPREHENSIVE HOROSCOPE · REPORT 4.0","পূর্ণাঙ্গ জন্মপত্রিকা · প্রতিবেদন ৪.০",reportLanguage)}</span><small>{reportUi("Generated in","প্রতিবেদনের ভাষা",reportLanguage)} {aiReport.language === "bn" ? "বাংলা" : aiReport.language === "both" ? "বাংলা ও ইংরেজি" : "English"}</small></div>
@@ -596,20 +615,7 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
               <section className="report-section"><h4>{reportUi("15 · Detailed analysis of all 12 houses","১৫ · বারোটি ভাবের বিস্তারিত বিশ্লেষণ",reportLanguage)}</h4>
                 {aiReport.interpretation.house_analysis.map((item,index)=><article className="report-entry" key={index}><h5>{item.house} · {item.signification}</h5><p>{item.interpretation}</p><small>{reportUi("Chart basis:","জন্মছকের ভিত্তি:",reportLanguage)} {item.chart_basis}</small></article>)}
               </section>
-              <section className="report-section remedies-section"><h4>{reportUi("16 · Personalised remedies, gemstones & plant roots","১৬ · ব্যক্তিগত প্রতিকার, রত্ন ও বৃক্ষমূল ধারণ",reportLanguage)}</h4>
-                {aiReport.interpretation.overall_note && <p className="remedies-note">{aiReport.interpretation.overall_note}</p>}
-                {aiReport.interpretation.remedies?.length ? aiReport.interpretation.remedies.slice().sort((x,y)=>x.priority-y.priority).map((item,index)=><article className="report-entry remedy-entry" key={item.priority+"-"+index}>
-                  <div className="remedy-priority">{reportUi("Priority","অগ্রাধিকার",reportLanguage)} {item.priority} · {item.confidence}</div>
-                  <h5>{item.issue}</h5><p>{item.chart_basis}</p>
-                  <p><b>{reportUi("Recommended focus:","প্রস্তাবিত করণীয়:",reportLanguage)}</b> {item.recommended_focus}</p>
-                  {item.gemstone && <p><b>{reportUi("Gemstone:","রত্ন:",reportLanguage)}</b> {item.gemstone}</p>}
-                  {item.plant_root && <p><b>{reportUi("Traditional plant root:","প্রচলিত বৃক্ষমূল:",reportLanguage)}</b> {item.plant_root}</p>}
-                  {item.mantra && <p><b>{reportUi("Mantra:","মন্ত্র:",reportLanguage)}</b> {item.mantra}</p>}
-                  {item.simple_alternative && <p><b>{reportUi("Simpler alternative:","সহজ বিকল্প:",reportLanguage)}</b> {item.simple_alternative}</p>}
-                  {item.caution && <small className="remedy-caution">{reportUi("Caution:","সতর্কতা:",reportLanguage)} {item.caution}</small>}
-                </article>) : <p>{reportUi("No specific gemstone or plant-root recommendation was justified from the supplied chart evidence. Prefer simple, optional practices over speculative remedies.","প্রদত্ত জন্মছকের তথ্য থেকে নির্দিষ্ট রত্ন বা বৃক্ষমূল ধারণের যথেষ্ট ভিত্তি পাওয়া যায়নি। অনুমাননির্ভর প্রতিকারের বদলে সহজ ও ঐচ্ছিক অনুশীলন বেছে নিন।",reportLanguage)}</p>}
-                <p className="disclaimer">{reportUi("Gemstones and plant-root wearing are traditional beliefs, not scientifically established interventions. Verify botanical identity and tradition with a qualified practitioner; never ingest roots or replace medical care.","রত্ন ও বৃক্ষমূল ধারণ প্রচলিত বিশ্বাসভিত্তিক প্রতিকার, বৈজ্ঞানিকভাবে প্রমাণিত পদ্ধতি নয়। অভিজ্ঞ ব্যক্তির কাছে উদ্ভিদের সঠিক পরিচয় ও প্রথা যাচাই করুন; মূল খাবেন না এবং চিকিৎসার বিকল্প হিসেবে ব্যবহার করবেন না।",reportLanguage)}</p>
-              </section>
+
                             {aiReport.disclaimer?.trim() && <div className="ai-disclaimer">{aiReport.disclaimer}</div>}
             </div>}
           </div>
