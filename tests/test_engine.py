@@ -27,6 +27,12 @@ def test_phase_two_chart_shape_and_dasha_balance():
     result = JyotishCalculator(AstrologySettings()).generate_horoscope(birth).to_dict()
     assert len(result["planets"]) == 9
     assert len(result["houses"]) == 12
+    assert result["bhava_chalit"]["method"] == "sripati"
+    assert len(result["bhava_chalit"]["houses"]) == 12
+    assert len(result["bhava_chalit"]["placements"]) == 9
+    assert all(1 <= item["bhava_house"] <= 12 for item in result["bhava_chalit"]["placements"])
+    assert all(item["shifted"] == (item["bhava_house"] != item["whole_sign_house"])
+               for item in result["bhava_chalit"]["placements"])
     assert set(result["charts"]) == {"D1", "D2", "D3", "D4", "D7", "D9", "D10", "D12", "D16", "D20", "D24", "D27"}
     for chart in result["charts"].values():
         assert len(chart["placements"]) == 9
@@ -102,3 +108,22 @@ def test_ai_chart_context_requires_core_facts():
 
     with pytest.raises(ValueError, match="essential"):
         _facts({"ascendant": {}, "planets": [], "houses": [], "charts": {}}, "overview")
+
+
+def test_sripati_house_assignment_wraps_at_zero_and_respects_boundaries():
+    from jyotish_engine.calculator import _sripati_bhava_chalit
+
+    cusps = tuple((15.0 + index * 30.0) % 360.0 for index in range(12))
+    planets = [
+        {"name":"Sun", "longitude":15.0, "sign_index":0, "sign":"Aries", "degree_in_sign":15.0, "retrograde":False},
+        {"name":"Moon", "longitude":44.999, "sign_index":1, "sign":"Taurus", "degree_in_sign":14.999, "retrograde":False},
+        {"name":"Mars", "longitude":45.0, "sign_index":1, "sign":"Taurus", "degree_in_sign":15.0, "retrograde":False},
+        {"name":"Rahu", "longitude":359.0, "sign_index":11, "sign":"Pisces", "degree_in_sign":29.0, "retrograde":True},
+    ]
+    result = _sripati_bhava_chalit(cusps, planets, 0)
+    by_name = {item["planet"]: item for item in result["placements"]}
+    assert by_name["Sun"]["bhava_house"] == 1
+    assert by_name["Moon"]["bhava_house"] == 1
+    assert by_name["Mars"]["bhava_house"] == 2
+    assert by_name["Rahu"]["bhava_house"] == 12
+    assert all(item["span_degrees"] == pytest.approx(30.0) for item in result["houses"])
