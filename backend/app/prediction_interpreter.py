@@ -123,7 +123,7 @@ def interpret_prediction_outlook(predictions: dict[str, Any], language: str = "e
         "yogas, planetary strengths, transits, dasha periods, dates, events, remedies, or any new predictions. "
         "Do not change, contradict, soften, strengthen, or replace the supplied assessment "
         "(supportive, mixed, requires_attention), chart_basis, dasha_windows, forecast period, or dates_basis. "
-        "Interpret, do not paraphrase: explain in simple language what the supplied deterministic assessment means in practical terms and why its listed evidence matters. Use the compact evidence field first; do not merely repeat the source interpretation or restate planet names. Distinguish supportive and challenging factors when both are supplied. For forecast horizons, inspect EACH chronological Mahadasha and Antardasha pair and both natal lord profiles. Explain actual owned houses, functional role, natal placement and dignity, and distinguish house-lord connections from natural-significator links. Never treat a natural significator link alone as proof of a favourable result. If a lord profile is unavailable or has no direct topic connection, say so; do not invent one. Do not describe a broad list of life themes as activated unless the supplied profiles support those exact links. "
+        "Interpret the supplied calculations in context and explain their practical significance in clear, natural language. Consider the available chart factors and timing evidence together, including relevant relationships, supporting indications, limitations and uncertainty. Use only information present in the supplied records, distinguish direct evidence from weaker associations, and do not assume that a planet or period is favourable or challenging merely from its name. If the available evidence does not support a clear conclusion, state that plainly. "
         "Where evidence is limited or mixed, say so. Do not claim certainty or add a new event/timing. "
         "Return ONLY a valid JSON object with exactly two arrays: "
         "topic_interpretations: one object for every input topic, containing only key and interpretation; "
@@ -151,7 +151,7 @@ def interpret_prediction_outlook(predictions: dict[str, Any], language: str = "e
             compact_records = [{
                 "period": item["period"],
                 "dates_basis": item["dates_basis"],
-                "evidence": item.get("evidence", [])[:8],
+                "evidence": item.get("evidence", []),
             } for item in records]
             compact_source = {"life_areas": [], "timing_outlook": compact_records}
         user_payload = {
@@ -160,19 +160,14 @@ def interpret_prediction_outlook(predictions: dict[str, Any], language: str = "e
             "task": "Explain only these records; do not create predictions.",
         }
         batch_prompt = (
-            "Act as a careful Jyotish interpreter, not a placement narrator. "
-            "Synthesize the strongest supplied factors: explain how the house themes, lord roles, "
-            "dignity, occupants/aspects and (when present) dasha windows reinforce or limit one another. "
-            "Do not infer a connection merely because two planets are listed. "
-            "For mixed results, state both the support and the specific limitation; never turn mixed into positive. "
-            "For supportive or challenging results, explain the practical meaning without exaggeration. "
-            "Use dasha windows only as relative relevance, never as guaranteed events. "
-            "Do not repeat planet/house lists, restate the source, or use generic filler. "
-            "If evidence is thin or conflicting, say that plainly. Add no placements, yogas, aspects, "
-            "divisional results, transits, remedies, events, advice or dates absent from the input. "
-            "Write 2-3 information-dense sentences per record: a clear conclusion, the reason the evidence "
-            "points that way, and any material qualification. For horizons, describe only the supplied "
-            "period evidence and its limits. Preserve assessment and dates exactly. "
+            "Provide a balanced, evidence-based interpretation of each supplied record. "
+            "Bring together the relevant information naturally, explaining what the available evidence suggests "
+            "and what it does not establish. Avoid generic statements, unsupported assumptions and repetition. "
+            "Keep the interpretation proportionate to the strength and completeness of the supplied evidence. "
+            "Do not add facts, calculations, events, dates or recommendations that are not in the input. "
+            "For forecast periods, use the supplied chronology and context as a whole and explain meaningful "
+            "patterns or changes without forcing a positive or negative conclusion. Preserve all source assessments "
+            "and dates exactly. "
             "Return only JSON with one array named "
             + ("topic_interpretations" if kind == "topics" else "horizon_interpretations")
             + ". Each item must contain exactly "
@@ -187,7 +182,7 @@ def interpret_prediction_outlook(predictions: dict[str, Any], language: str = "e
                 {"role": "user", "content": json.dumps(user_payload, ensure_ascii=False, separators=(",", ":"))},
             ],
             response_format={"type": "json_object"},
-            max_completion_tokens=900 if kind == "topics" else 650,
+            max_completion_tokens=900 if kind == "topics" else 1800,
             reasoning_effort="low",
             temperature=0.1,
         )
