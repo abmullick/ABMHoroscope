@@ -74,3 +74,7 @@ footer{display:flex;justify-content:space-between;border-top:1px solid #ffffff12
 
 .dasha-workspace-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}.dasha-workspace-heading h3{margin-bottom:17px}.dasha-workspace-button{flex:0 0 auto;border:1px solid #b89b6570;border-radius:6px;background:#202d3d;color:#dec995;padding:9px 12px;font:600 10px 'DM Sans',sans-serif;cursor:pointer}.dasha-workspace-open{position:fixed!important;z-index:1000;inset:12px;margin:0!important;overflow-y:auto;max-height:calc(100vh - 24px);padding:24px!important;background:#101a27!important;border:1px solid #b89b65!important;box-shadow:0 18px 70px #000b}.dasha-workspace-open .dasha-explorer{margin-bottom:20px}.dasha-workspace-open .dasha-timeline{min-height:68px}
 @media(max-width:560px){.dasha-workspace-heading{align-items:flex-start;flex-direction:column}.dasha-workspace-button{width:100%}.dasha-workspace-open{inset:5px;max-height:calc(100vh - 10px);padding:14px!important}}
+
+
+/* Bhava Chalit — twelve Sripati houses and their graha placements */
+.bhava-house-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 18px}.bhava-house-grid .placement{min-height:88px}.bhava-house-grid .placement b{color:#d8bd84}.bhava-house-grid .placement span{color:#e7d3a5}.bhava-house-grid .placement small{line-height:1.45}@media(max-width:560px){.bhava-house-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.bhava-house-grid .placement{padding:9px;min-height:82px}}
