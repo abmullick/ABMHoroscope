@@ -171,7 +171,8 @@ def interpret_prediction_outlook(predictions: dict[str, Any], language: str = "e
             "topic_interpretations": topic_results,
             "horizon_interpretations": horizon_results,
             "source": "prediction_outlook.py",
-            "source_is_immutable": True,\n            "selected_topic_key": selected_topic_key,
+            "source_is_immutable": True,
+            "selected_topic_key": selected_topic_key,
         }
     except PredictionInterpretationError:
         raise
