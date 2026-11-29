@@ -105,6 +105,10 @@ def _valid_session_token(token: str) -> bool:
 
 @app.middleware("http")
 async def require_web_login(request: Request, call_next):
+    # Browser CORS preflight requests do not carry the bearer token.
+    # Let CORSMiddleware handle OPTIONS before enforcing application authentication.
+    if request.method == "OPTIONS":
+        return await call_next(request)
     public_paths={"/","/health","/api/v1/metadata","/api/v1/auth/login"}
     if request.url.path not in public_paths and not request.url.path.startswith(("/docs","/redoc","/openapi.json")):
         auth=request.headers.get("authorization","")
