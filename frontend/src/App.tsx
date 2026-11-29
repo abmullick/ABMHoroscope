@@ -254,13 +254,13 @@ export default function App() {
   const [reportLanguage,setReportLanguage]=useState<ReportLanguage>(()=>{const v=localStorage.getItem("abm-horoscope-report-language");return v==="bn"||v==="both"?v:"en";});
   useEffect(()=>{localStorage.setItem("abm-horoscope-report-language",reportLanguage);},[reportLanguage]);
   const t=(v:string)=>T(v,reportLanguage); const a=(v:string)=>A(v,reportLanguage);
-  const [name, setName] = useState("");
-  const [date, setDate] = useState("");
-  const [time, setTime] = useState("");
+  const [name, setName] = useState("Amar Bose");
+  const [date, setDate] = useState("1967-01-01");
+  const [time, setTime] = useState("12:34");
   const [offset, setOffset] = useState("+05:30");
-  const [place, setPlace] = useState("");
-  const [lat, setLat] = useState("");
-  const [lon, setLon] = useState("");
+  const [place, setPlace] = useState("Kolkata, West Bengal, India");
+  const [lat, setLat] = useState("22.5726");
+  const [lon, setLon] = useState("88.3639");
   const [nodeType, setNodeType] = useState<"" | "mean" | "true">("");
   const [dashaYearDays, setDashaYearDays] = useState("");
   const [calendarMethod, setCalendarMethod] = useState<"drik" | "surya_siddhanta">("drik");
@@ -280,7 +280,7 @@ export default function App() {
   const [geocoding, setGeocoding] = useState(false);
   const [geoError, setGeoError] = useState("");
   const [places, setPlaces] = useState<Place[]>([]);
-  const [placeSelected, setPlaceSelected] = useState(false);
+  const [placeSelected, setPlaceSelected] = useState(true);
   const [apiStatus, setApiStatus] = useState<"checking" | "online" | "offline">("checking");
   const [apiVersion, setApiVersion] = useState("");
   const [aiEnabled, setAiEnabled] = useState(false);
