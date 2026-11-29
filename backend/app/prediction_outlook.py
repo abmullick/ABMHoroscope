@@ -50,6 +50,40 @@ def _grade(planet, sign_index):
     if sign_index in OWN.get(planet,set()): return 1, "নিজক্ষেত্র"
     return 0, "সাধারণ"
 
+def _functional_roles(asc_sign_index):
+    """Traditional whole-sign functional lordship; descriptive, not a strength score."""
+    roles={}
+    for house in range(1,13):
+        sign=(asc_sign_index+house-1)%12
+        lord=LORD[SIGNS[sign]]
+        roles.setdefault(lord,[]).append(house)
+    result={}
+    for planet, owned in roles.items():
+        trinal=bool(set(owned)&{1,5,9})
+        kendra=bool(set(owned)&{4,7,10})
+        dusthana=bool(set(owned)&{6,8,12})
+        role=("yogakaraka" if trinal and kendra else "trikona_lord" if trinal
+              else "dusthana_lord" if dusthana and not set(owned)&{1,4,5,7,9,10}
+              else "mixed_or_kendra_lord")
+        result[planet]={"owned_houses":owned,"role":role}
+    return result
+
+
+def _parashari_aspect_houses(planet, natal_house):
+    distances={"Mars":{4,7,8},"Jupiter":{5,7,9},"Saturn":{3,7,10}}
+    return sorted({((natal_house+d-2)%12)+1 for d in distances.get(planet,{7})})
+
+
+def _functional_label(role, is_bn):
+    labels={
+        "yogakaraka":"যোগকারক গ্রহ" if is_bn else "Yogakaraka",
+        "trikona_lord":"ত্রিকোণপতি" if is_bn else "Trikona lord",
+        "dusthana_lord":"ত্রিক ভাবপতি" if is_bn else "Dusthana lord",
+        "mixed_or_kendra_lord":"মিশ্র/কেন্দ্রপতি" if is_bn else "Mixed/Kendra lord",
+    }
+    return labels.get(role,"অজানা" if is_bn else "Unknown")
+
+
 def add_prediction_outlook(chart, report, language="en"):
     data=report.setdefault("data",{})
     planets={p.get("name"):p for p in chart.get("planets",[]) if p.get("name")}
@@ -70,13 +104,29 @@ def add_prediction_outlook(chart, report, language="en"):
             idx=int(p.get("sign_index", (asc+h-1)%12))
             pts, dignity=_grade(lord,idx); score+=pts
             ph=houses.get(lord,0)
-            evidence.append((f"{BN_HOUSE[h]} ভাবের অধিপতি {BN_PLANET.get(lord,lord)} {BN_HOUSE.get(ph,'অজানা')} ভাবে, {dignity} মর্যাদায়" if is_bn else f"House {h} lord {lord} is in house {ph} with {dignity} dignity"))
+            role=functional.get(lord,{}).get("role","mixed_or_kendra_lord")
+            evidence.append((f"{BN_HOUSE[h]} ভাবপতি {BN_PLANET.get(lord,lord)} {BN_HOUSE.get(ph,'অজানা')} ভাবে, {dignity}; কার্যকরী ভূমিকা {_functional_label(role,True)}" if is_bn else f"House {h} lord {lord} is in house {ph}, {dignity}; functional role {_functional_label(role,False)}"))
+        occupants=[n for n,h in houses.items() if h in hs]
+        aspectors=sorted({name for name,ph in houses.items() if set(_parashari_aspect_houses(name,ph)) & set(hs)})
         for name in karakas:
             if name in planets:
                 pts,_=_grade(name,int(planets[name].get("sign_index",0))); score+=pts
-        occupants=[n for n,h in houses.items() if h in hs]
         score += sum(1 if n in {"Jupiter","Venus","Mercury","Moon"} else -1 for n in occupants)
+        score += sum(1 if n in {"Jupiter","Venus","Mercury","Moon"} else -1 for n in aspectors)
         assessment="supportive" if score>=2 else "requires_attention" if score<=-2 else "mixed"
+        # Compact D9/D10 cross-checks only when the relevant chart and placement exist.
+        varga_evidence=[]
+        divisions=("D9","D10") if key in {"education","career_growth","business","relationships","family","property"} else ("D9",)
+        for division in divisions:
+            varga=vargas.get(division,{})
+            for lord in relevant:
+                placement=next((x for x in varga.get("placements",[]) if x.get("planet")==lord),None)
+                if placement:
+                    varga_evidence.append(f"{division}:{lord} house {placement.get('house')} sign {placement.get('sign')}")
+        if varga_evidence:
+            evidence.append(("বিভাগীয় সহায়ক তথ্য: " if is_bn else "Supporting divisional evidence: ")+", ".join(varga_evidence[:3]))
+        if aspectors:
+            evidence.append(("পরাশরীয় দৃষ্টিদাতা: "+", ".join(BN_PLANET.get(n,n) for n in aspectors)) if is_bn else "Parashari aspectors: "+", ".join(aspectors))
         if is_bn:
             tone={"supportive":"তুলনামূলক সহায়ক যোগ দেখা যায়","requires_attention":"বাধা ও সতর্কতার নির্দেশক তুলনামূলক বেশি","mixed":"অনুকূল ও প্রতিকূল—দুই ধরনের নির্দেশকই রয়েছে"}[assessment]
             text=f"{bn_title}: {tone}। বিচার করা হয়েছে {', '.join(evidence)}; সংশ্লিষ্ট কারকগ্রহ {', '.join(BN_PLANET.get(n,n) for n in karakas)}। ফল প্রকাশের ক্ষেত্রে সংশ্লিষ্ট মহাদশা–অন্তর্দশা গুরুত্বপূর্ণ; একে নিশ্চিত ঘটনা বা নির্দিষ্ট ফলের নিশ্চয়তা হিসেবে পড়বেন না।"
@@ -93,10 +143,18 @@ def add_prediction_outlook(chart, report, language="en"):
             for antar in maha.get("antardashas",[]):
                 start=_date(antar.get("start_date_utc")); end=_date(antar.get("end_date_utc"))
                 if not start or not end or end<=now or start>now+timedelta(days=3652): continue
-                if maha.get("lord") in relevant_set or antar.get("lord") in relevant_set:
-                    windows.append({"mahadasha":maha.get("lord"),"antardasha":antar.get("lord"),"start_date_utc":antar.get("start_date_utc"),"end_date_utc":antar.get("end_date_utc")})
+                md, ad=maha.get("lord"), antar.get("lord")
+                active=[name for name in (md,ad) if name in relevant_set]
+                if not active: continue
+                # Rank by direct topic connection, then functional role and natal dignity.
+                relevance=sum(2 + (1 if functional.get(name,{}).get("role") in {"yogakaraka","trikona_lord"} else 0)
+                              + dignity_by_planet.get(name,(0,""))[0] for name in active)
+                windows.append({"mahadasha":md,"antardasha":ad,"start_date_utc":antar.get("start_date_utc"),
+                    "end_date_utc":antar.get("end_date_utc"),"relevance":relevance,
+                    "connection":", ".join(active)})
+        windows.sort(key=lambda item:(-item["relevance"],item["start_date_utc"]))
         topic_lords[key]=relevant_set
-        detailed.append({"key":key,"area":area,"interpretation":text,"chart_basis":basis,"assessment":assessment,"dasha_windows":windows[:8]})
+        detailed.append({"key":key,"area":area,"interpretation":text,"chart_basis":basis,"assessment":assessment,"dasha_windows":windows[:8], "evidence":evidence[:7]})
     # The frontend already renders life_areas and timing_outlook; append rather
     # than silently replacing the existing twelve-house/topic analysis.
     data.setdefault("life_areas",[]).extend(detailed)
