@@ -13,7 +13,7 @@ import swisseph as swe
 
 from .models import AstrologySettings, BirthDetails, Horoscope
 
-ENGINE_VERSION = "0.2.0"
+ENGINE_VERSION = "0.3.0"
 SIGNS = ("Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
          "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces")
 NAKSHATRAS = (
