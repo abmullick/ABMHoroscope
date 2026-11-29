@@ -11,7 +11,20 @@ TOKENS["dasha"]=1200
 class AIProviderError(RuntimeError):
     def __init__(self,code:str): super().__init__(code); self.code=code
 def _lang(language:str)->str:
-    return {"en":"Write concise, fluent English.","bn":"Write concise, natural Bengali in Bengali script. Explain Sanskrit Jyotish terms in Bengali.","both":"For every paragraph, provide English followed by its complete Bengali equivalent. Keep both concise."}[language]
+    return {
+        "en": "Write concise, fluent English. All user-facing values must be in English.",
+        "bn": (
+            "Write concise, natural, idiomatic Bengali using Bengali script ONLY. "
+            "Every user-facing JSON string value must be Bengali, including planet/sign/nakshatra "
+            "names, headings, labels, and explanations. Do not write English sentences or headings. "
+            "Use established Bengali Jyotish terminology; retain only unavoidable technical notation "
+            "such as D1, D9, dates, and numerals. Explain Sanskrit Jyotish terms in Bengali."
+        ),
+        "both": (
+            "For every user-facing JSON string value, provide English followed by its complete, "
+            "natural Bengali equivalent. Never omit either language."
+        ),
+    }[language]
 def _facts(chart:dict[str,Any],stage:str)->dict[str,Any]:
     if not isinstance(chart,dict): raise ValueError("chart must be an object")
     planets,houses,charts,dasha=chart.get("planets",[]),chart.get("houses",[]),chart.get("charts",{}),chart.get("vimshottari",{})
@@ -31,7 +44,7 @@ def _facts(chart:dict[str,Any],stage:str)->dict[str,Any]:
     if stage=="synthesis": return {**base,"planets":planets,"divisional_charts":{k:charts.get(k,{}) for k in ("D1","D9","D10")},"vimshottari":{"starting_lord":dasha.get("starting_lord"),"balance_at_birth_years":dasha.get("balance_at_birth_years"),"mahadashas":dasha.get("mahadashas",[])[:3]}}
     raise ValueError("unknown report stage")
 def _prompt(stage:str)->str:
-    common=("You are a careful traditional Vedic Jyotish interpreter. Use only supplied calculated facts; never recalculate or invent placements, dates, aspects, Shadbala, Ashtakavarga, yogas or other calculations. Do not make deterministic medical, financial, legal or fatalistic claims. No invented scripture quotes, citations or remedies. Astrology is cultural and belief-based, not scientifically established. Return ONLY valid JSON. ")
+    common=("You are a careful traditional Vedic Jyotish interpreter. Use only supplied calculated facts; never recalculate or invent placements, dates, aspects, Shadbala, Ashtakavarga, yogas or other calculations. Do not make deterministic medical, financial, legal or fatalistic claims. No invented scripture quotes, citations or remedies. Astrology is cultural and belief-based, not scientifically established. Follow the requested output language for EVERY JSON string value, not merely the main paragraphs. Return ONLY valid JSON. ")
     prompts={
     "overview":'Write a concise executive summary and chart foundation only. JSON keys executive_summary, chart_foundation.',
     "nakshatra":'Interpret birth Nakshatra and Moon only. JSON keys nakshatra_analysis.',
@@ -68,7 +81,18 @@ def generate_report_stage(chart:dict[str,Any],stage:str,language:str="en",focus:
     except RateLimitError as exc:
         logger.warning("Groq rate limit in %s",stage); raise AIProviderError("provider_rate_limited") from exc
     except APIStatusError as exc:
-        logger.warning("Groq HTTP error in %s: %s",stage,getattr(exc,"status_code","unknown")); raise AIProviderError("provider_http_error") from exc
+        status = getattr(exc, "status_code", None)
+        # Keep the public error code compact while retaining the provider's
+        # diagnostic response in server logs (never expose credentials).
+        response_text = str(getattr(exc, "message", "") or exc)[:600]
+        logger.error("Groq HTTP failure in stage=%s status=%s detail=%s", stage, status or "unknown", response_text)
+        if status is not None and 400 <= int(status) < 500:
+            code = f"provider_http_error_{int(status)}"
+        elif status is not None:
+            code = f"provider_http_error_{int(status)}"
+        else:
+            code = "provider_http_error"
+        raise AIProviderError(code) from exc
     except APIConnectionError as exc:
         logger.warning("Groq connection failure in %s",stage); raise AIProviderError("provider_unreachable") from exc
     except (KeyError,IndexError,TypeError,json.JSONDecodeError):
