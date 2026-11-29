@@ -6,7 +6,7 @@ from backend.app.prediction_interpreter import _validate_predictions
 
 TOPIC_KEYS = [
     "education", "career_growth", "business", "foreign_travel", "investment",
-    "property", "relationships", "family", "competition", "inheritance", "spirituality",
+    "property", "relationships", "family", "competition", "inheritance", "spirituality", "health", "children",
 ]
 
 
