@@ -58,7 +58,7 @@ def _facts(chart:dict[str,Any],stage:str)->dict[str,Any]:
         }
     raise ValueError("unknown report stage")
 def _prompt(stage:str)->str:
-    common=("You are a careful traditional Vedic Jyotish interpreter. Use only supplied calculated facts; never recalculate or invent placements, dates, aspects, Shadbala, Ashtakavarga, yogas or other calculations. Do not make deterministic medical, financial, legal or fatalistic claims. No invented scripture quotes, citations or remedies. Follow the requested output language for EVERY JSON string value, not merely the main paragraphs. Return ONLY valid JSON. ")
+    common=("You are a careful traditional Vedic Jyotish interpreter. Use only supplied calculated facts; never recalculate or invent placements, dates, aspects, Shadbala, Ashtakavarga, yogas or other calculations. Do not make deterministic medical, financial, legal or fatalistic claims. Do not invent scripture quotes, citations, botanical identities, ritual rules or remedies; distinguish lineage-dependent traditions and uncertainty. Follow the requested output language for EVERY JSON string value, not merely the main paragraphs. Return ONLY valid JSON. ")
     prompts={
     "overview":'Write a concise executive summary and chart foundation only. JSON keys executive_summary, chart_foundation.',
     "nakshatra":'Interpret birth Nakshatra and Moon only. JSON keys nakshatra_analysis.',
@@ -73,8 +73,7 @@ def _prompt(stage:str)->str:
     "life_areas_1":'Discuss career, finances, education and learning only. JSON key life_areas, objects with area,interpretation,chart_basis.',
     "life_areas_2":'Discuss relationships, family, health/wellbeing and spiritual interests. Do not give medical advice. JSON keys life_areas (area,interpretation,chart_basis) and yoga_observations. Do not claim formal yogas unless all conditions are verifiable; otherwise state verification is limited.',
     "dasha":'Interpret Vimshottari periods. Use only supplied period names and exact dates; do not invent event predictions. JSON keys dasha_analysis, timing_outlook (period,interpretation,dates_basis).',
-    "synthesis":'Write concise integrated conclusions. JSON keys overall_synthesis, practical_guidance (non-harmful reflective suggestions), limitations.'
-
+    "synthesis":'Write concise integrated conclusions. JSON keys overall_synthesis, practical_guidance (non-harmful reflective suggestions), limitations.',
     "remedies":(
         "Prepare a cautious, prioritised traditional Jyotish remedies plan using ONLY supplied chart facts. "
         "Return JSON keys remedies (at most 5 objects) and overall_note. Each remedy object must have: priority "
