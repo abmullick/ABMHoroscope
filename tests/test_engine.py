@@ -71,7 +71,7 @@ def test_phase_two_chart_shape_and_dasha_balance():
 
 
 
-def test_rule_based_remedies_are_deterministic_and_do_not_invent_gemstones_or_roots():
+def test_rule_based_remedies_are_deterministic_and_show_traditional_candidates():
     birth = BirthDetails(
         name="Test",
         birth_datetime=datetime.fromisoformat("2000-01-01T12:00:00+05:30"),
@@ -83,9 +83,12 @@ def test_rule_based_remedies_are_deterministic_and_do_not_invent_gemstones_or_ro
     first = calculator.generate_horoscope(birth).to_dict()["remedies"]
     second = calculator.generate_horoscope(birth).to_dict()["remedies"]
     assert first == second
-    assert first["method"] == "deterministic_rules_v1"
-    assert all(item["gemstone"] is None and item["plant_root"] is None
-               for item in first["remedies"])
+    assert first["method"] == "deterministic_rules_v2"
+    active = [item for item in first["remedies"] if item["category"] == "dasha_focus"]
+    assert active
+    assert all(item["gemstone"] and item["plant_root"] for item in active)
+    assert all(item["period_type"] in {"mahadasha", "antardasha"} for item in active)
+    assert all("not a prescription to wear" in item["gemstone"] for item in active)
     assert [item["priority"] for item in first["remedies"]] == list(
         range(1, len(first["remedies"]) + 1)
     )
