@@ -84,6 +84,45 @@ const ASTRO_BN: Record<string,string> = {
 };
 const T=(v:string,l:ReportLanguage)=>l==='en'?v:l==='bn'?(REPORT_BN[v]||ASTRO_BN[v]||v):(REPORT_BN[v]?v+' / '+REPORT_BN[v]:ASTRO_BN[v]?v+' / '+ASTRO_BN[v]:v);
 const reportUi=(en:string,bn:string,l:ReportLanguage)=>l==='bn'?bn:l==='both'?en+' / '+bn:en;
+const REMEDY_BN: Record<string,string> = {
+"High for current period calculation; traditional association only for gemstone/root":"চলমান দশা গণনার ক্ষেত্রে উচ্চ নির্ভরযোগ্যতা; রত্ন ও বৃক্ষমূলের ক্ষেত্রে কেবল ঐতিহ্যগত সংযোগ",
+"High for calculated house placement; interpretive significance requires further review":"ভাবের অবস্থান গণনায় উচ্চ নির্ভরযোগ্যতা; তাৎপর্য নির্ধারণে আরও বিচার প্রয়োজন",
+"Recommended focus:":"প্রস্তাবিত করণীয়:","Gemstone:":"রত্নের প্রচলিত সংযোগ:","Plant root:":"বৃক্ষমূলের প্রচলিত সংযোগ:","Mantra:":"মন্ত্র:","Simple alternative:":"সহজ বিকল্প:","Caution:":"সতর্কতা:",
+"Ruby":"চুনি","Natural pearl":"মুক্তা","Red coral":"প্রবাল","Emerald":"পান্না","Yellow sapphire":"পোখরাজ","Diamond":"হীরা","Blue sapphire":"নীলম","Hessonite garnet":"গোমেদ","Cat's eye chrysoberyl":"বৈদূর্য / লহসুনিয়া",
+"traditional association only":"কেবল প্রচলিত ঐতিহ্যগত সংযোগ","not a prescription to wear":"ধারণের নির্দেশ নয়",
+"Aegle marmelos":"Aegle marmelos","Manilkara hexandra":"Manilkara hexandra","Hemidesmus indicus":"Hemidesmus indicus","Argyreia speciosa":"Argyreia speciosa","Curcuma longa":"Curcuma longa","Chrysopogon zizanioides":"Chrysopogon zizanioides","Prosopis cineraria":"Prosopis cineraria","Cynodon dactylon":"Cynodon dactylon","Desmostachya bipinnata":"Desmostachya bipinnata",
+"Do not wear this gemstone solely because its planet rules the current period.":"শুধু চলমান দশার অধিপতি বলে এই রত্ন ধারণ করবেন না।",
+"House occupancy alone is not proof of affliction.":"শুধু ভাবে অবস্থান করলেই গ্রহদোষ প্রমাণিত হয় না।",
+"This is timing context, not an affliction.":"এটি সময়কাল নির্দেশ করে, কোনো গ্রহদোষ নয়।",
+"Jyotish remedies are cultural beliefs":"জ্যোতিষীয় প্রতিকার সাংস্কৃতিক বিশ্বাস",
+"Current Vimshottari Mahadasha:":"চলমান বিংশোত্তরী মহাদশা:","Current Vimshottari Antardasha:":"চলমান বিংশোত্তরী অন্তর্দশা:",
+"Mahadasha focus:":"মহাদশার প্রেক্ষিত:","Antardasha focus:":"অন্তর্দশার প্রেক্ষিত:","Mahadasha":"মহাদশা","Antardasha":"অন্তর্দশা",
+"Review the ":"পর্যালোচনা করুন: ","before considering any strengthening remedy":"কোনো গ্রহকে শক্তিশালী করার প্রতিকার বিবেচনার আগে",
+"Use this period for measured, practical decisions.":"এই সময়ে সংযত ও বাস্তবসম্মত সিদ্ধান্ত নিন।",
+"A brief daily reflection and one constructive action; no gemstone or root is required.":"প্রতিদিন অল্প সময় আত্মসমীক্ষা ও একটি গঠনমূলক কাজ; কোনো রত্ন বা মূল ধারণ আবশ্যক নয়।",
+"qualified practitioner":"যোগ্য জ্যোতিষ-পরামর্শদাতা"
+};
+const remedyText=(value:string|undefined,l:ReportLanguage)=>{
+ if(!value)return "";
+ if(l==="en")return value;
+ let out=value;
+ for(const [en,bn] of Object.entries(ASTRO_BN))out=out.replace(new RegExp("\\b"+en+"\\b","g"),bn);
+ for(const [en,bn] of Object.entries(REMEDY_BN))if(out.includes(en))out=out.replaceAll(en,bn);
+ out=out.replace(/sign ([A-Za-z]+)/g,(_m,sign)=>"রাশি "+(ASTRO_BN[sign]||sign))
+  .replace(/Sripati Bhava (\\d+)/g,"শ্রীপতি ভাব $1").replace(/Bhava (\\d+)/g,"ভাব $1")
+  .replace(/Current Vimshottari Mahadasha:/g,"চলমান বিংশোত্তরী মহাদশা:")
+  .replace(/Current Vimshottari Antardasha:/g,"চলমান বিংশোত্তরী অন্তর্দশা:")
+  .replace(/Om ([A-Za-z]+) Namah/g,(_m,p)=>"ওঁ "+(ASTRO_BN[p]||p)+"ায় নমঃ")
+  .replace(/traditional association only/g,"কেবল প্রচলিত ঐতিহ্যগত সংযোগ")
+  .replace(/This is timing context, not an affliction\\./g,"এটি সময়কাল নির্দেশ করে, কোনো গ্রহদোষ নয়।")
+  .replace(/House occupancy alone is not proof of affliction\\./g,"শুধু ভাবে অবস্থান করলেই গ্রহদোষ প্রমাণিত হয় না।")
+  .replace(/never ingest or apply a root medicinally based on this display\\./g,"এই তথ্যের ভিত্তিতে কোনো মূল খাবেন না বা শরীরে প্রয়োগ করবেন না।")
+  .replace(/regional and lineage catalogues vary\\./g,"আঞ্চলিক ও পরম্পরাভেদে তালিকায় পার্থক্য রয়েছে।")
+  .replace(/not personalised prescriptions/g,"ব্যক্তিগত ধারণের নির্দেশ নয়")
+  .replace(/not scientifically established interventions/g,"বৈজ্ঞানিকভাবে প্রমাণিত হস্তক্ষেপ নয়");
+ return l==="both"?value+" / "+out:out;
+};
+
 const REPORT_STAGE_NAMES=[
   ["Executive summary","সারসংক্ষেপ"],["Birth Nakshatra","জন্মনক্ষত্র"],["Personality","ব্যক্তিত্ব"],
   ["Planets 1–3","প্রথম তিনটি গ্রহ"],["Planets 4–6","পরবর্তী তিনটি গ্রহ"],["Planets 7–9","শেষ তিনটি গ্রহ"],
@@ -571,18 +610,18 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
             <div className="section-kicker">{reportUi("RULE-BASED · NO AI","নিয়মভিত্তিক · AI-বিহীন",reportLanguage)}</div>
             <h3>{reportUi("Personalised remedies, gemstones & plant roots","ব্যক্তিগত প্রতিকার, রত্ন ও বৃক্ষমূল ধারণ",reportLanguage)}</h3>
             <p className="chart-intro">{reportUi("Fixed, explainable rules using the calculated chart and current Vimshottari period. This section appears before the AI report and does not call an AI service.","গণনাকৃত জন্মছক ও চলমান বিংশোত্তরী দশার ভিত্তিতে নির্দিষ্ট ও ব্যাখ্যাযোগ্য নিয়ম। এই বিভাগ AI রিপোর্টের আগে দেখানো হয় এবং AI পরিষেবা ব্যবহার করে না।",reportLanguage)}</p>
-            <p className="remedies-note">{result.remedies.overall_note}</p>
+            <p className="remedies-note">{remedyText(result.remedies.overall_note,reportLanguage)}</p>
             {result.remedies.remedies.length ? result.remedies.remedies.map((item,index)=><article className="report-entry remedy-entry" key={item.priority+"-"+index}>
-              <div className="remedy-priority">{reportUi("Priority","অগ্রাধিকার",reportLanguage)} {item.priority} · {item.confidence}</div>
-              <h5>{item.issue}</h5><p>{item.chart_basis}</p>
-              <p><b>{reportUi("Recommended focus:","প্রস্তাবিত করণীয়:",reportLanguage)}</b> {item.recommended_focus}</p>
-              {item.gemstone && <p><b>{reportUi("Gemstone:","রত্ন:",reportLanguage)}</b> {item.gemstone}</p>}
-              {item.plant_root && <p><b>{reportUi("Plant root:","বৃক্ষমূল:",reportLanguage)}</b> {item.plant_root}</p>}
-              {item.mantra && <p><b>{reportUi("Mantra:","মন্ত্র:",reportLanguage)}</b> {item.mantra}</p>}
-              {item.simple_alternative && <p><b>{reportUi("Simple alternative:","সহজ বিকল্প:",reportLanguage)}</b> {item.simple_alternative}</p>}
-              {item.caution && <small className="remedy-caution">{reportUi("Caution:","সতর্কতা:",reportLanguage)} {item.caution}</small>}
-            </article>) : <p>{reportUi("No specific remedy was triggered by the current conservative ruleset.","বর্তমান সংযত নিয়মসমষ্টিতে নির্দিষ্ট কোনো প্রতিকার প্রযোজ্য হয়নি।",reportLanguage)}</p>}
-            <p className="disclaimer">{reportUi("Gemstones and plant-root wearing are not prescribed until a reviewed tradition catalogue is available. Jyotish remedies are cultural beliefs, not scientifically established interventions.","পর্যালোচিত প্রথাভিত্তিক তালিকা তৈরি না হওয়া পর্যন্ত রত্ন বা বৃক্ষমূল ধারণের সুপারিশ করা হচ্ছে না। জ্যোতিষীয় প্রতিকার সাংস্কৃতিক বিশ্বাস, বৈজ্ঞানিকভাবে প্রমাণিত পদ্ধতি নয়।",reportLanguage)}</p>
+              <div className="remedy-priority">{reportUi("Priority","অগ্রাধিকার",reportLanguage)} {item.priority} · {remedyText(item.confidence,reportLanguage)}</div>
+              <h5>{remedyText(item.issue,reportLanguage)}</h5><p>{remedyText(item.chart_basis,reportLanguage)}</p>
+              <p><b>{reportUi("Recommended focus:","প্রস্তাবিত করণীয়:",reportLanguage)}</b> {remedyText(item.recommended_focus,reportLanguage)}</p>
+              {item.gemstone && <p><b>{reportUi("Gemstone:","রত্নের প্রচলিত সংযোগ:",reportLanguage)}</b> {remedyText(item.gemstone,reportLanguage)}</p>}
+              {item.plant_root && <p><b>{reportUi("Plant root:","বৃক্ষমূলের প্রচলিত সংযোগ:",reportLanguage)}</b> {remedyText(item.plant_root,reportLanguage)}</p>}
+              {item.mantra && <p><b>{reportUi("Mantra:","মন্ত্র:",reportLanguage)}</b> {remedyText(item.mantra,reportLanguage)}</p>}
+              {item.simple_alternative && <p><b>{reportUi("Simple alternative:","সহজ বিকল্প:",reportLanguage)}</b> {remedyText(item.simple_alternative,reportLanguage)}</p>}
+              {item.caution && <small className="remedy-caution">{reportUi("Caution:","সতর্কতা:",reportLanguage)} {remedyText(item.caution,reportLanguage)}</small>}
+            </article>) : <p>{reportUi("No specific remedy was triggered by the current conservative ruleset.","বর্তমান সংযত নিয়মে নির্দিষ্ট কোনো প্রতিকার-সংকেত পাওয়া যায়নি।",reportLanguage)}</p>}
+            <p className="disclaimer">{reportUi("Traditional gemstone and plant-root associations are cultural references, not scientifically established interventions. Do not wear a gemstone or ingest/apply a plant root without independent expert advice.","রত্ন ও বৃক্ষমূলের প্রচলিত সংযোগ সাংস্কৃতিক তথ্য, বৈজ্ঞানিকভাবে প্রমাণিত চিকিৎসা নয়। বিশেষজ্ঞের পরামর্শ ছাড়া রত্ন ধারণ বা কোনো মূল খাওয়া/শরীরে প্রয়োগ করবেন না।",reportLanguage)}</p>
           </div>
 
           <div className="chart-card ai-card">
