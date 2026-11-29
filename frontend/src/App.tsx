@@ -17,6 +17,7 @@ type Mahadasha = {
 type Horoscope = {
   birth: { name: string; place_name: string; birth_datetime: string; birth_datetime_utc: string };
   settings: { ayanamsa: string; node_type: string; dasha_year_days: number };
+  bengali_calendar: { method: string; month: string; day: number; bangabda_year: number; calculation_scope: string; boundary_rule: string };
   ascendant: { sign: string; degree_in_sign: number; nakshatra: { name: string; pada: number } };
   nakshatra: { name: string; pada: number };
   panchanga: { tithi: { number:number; name:string; paksha:string; elapsed_fraction:number }; yoga:{index:number;name:string}; karana:{index:number;name:string}; sunrise_local:string|null; sunset_local:string|null; ishtakaal_ghati:number|null; ishtakaal_pala:number|null };
@@ -169,6 +170,7 @@ export default function App() {
   const [lon, setLon] = useState("");
   const [nodeType, setNodeType] = useState<"" | "mean" | "true">("");
   const [dashaYearDays, setDashaYearDays] = useState("");
+  const [calendarMethod, setCalendarMethod] = useState<"drik" | "surya_siddhanta">("drik");
   const [result, setResult] = useState<Horoscope | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -252,7 +254,8 @@ export default function App() {
           place_name: place,
           // Core chart generation always supplies stable engine defaults.
           node_type: nodeType || "mean",
-          dasha_year_days: Number(dashaYearDays || "365.25")
+          dasha_year_days: Number(dashaYearDays || "365.25"),
+          calendar_method: calendarMethod
         })
       });
       const payload = await response.json();
@@ -358,7 +361,8 @@ export default function App() {
               <option value="">{t("Use engine default")}</option><option value="365.25">365.25 days</option><option value="360">360 days</option>
             </select>
           </label>
-          <p>You can leave both settings on “Use engine default”. The standard calculation uses Mean lunar node and a 365.25-day Dasha year. These choices are not required to generate a chart.</p>
+          <label>বাংলা পঞ্জিকা পদ্ধতি / Bengali calendar method<select value={calendarMethod} onChange={e=>setCalendarMethod(e.target.value as "drik" | "surya_siddhanta")}><option value="drik">দৃক্‌ সিদ্ধান্ত · Drik Siddhanta</option><option value="surya_siddhanta">সূর্য সিদ্ধান্ত · Surya Siddhanta (প্রায়োগিক মডেল)</option></select></label>
+          <p>You can leave the other settings on their defaults. Surya Siddhanta mode uses a documented classical solar mean-motion and manda model; its traditional local sunrise edge cases are not yet fully validated.</p>
         </div>}
         <button className="primary" onClick={generate} disabled={busy}>
           {busy ? <LoaderCircle className="spin" size={17}/> : <Sparkles size={17}/>}
