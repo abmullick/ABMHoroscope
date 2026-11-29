@@ -31,6 +31,11 @@ def test_complete_rule_report_has_all_life_topics_and_timing_context():
     assert topics["marriage"]["houses"] == [7] and topics["marriage"]["karakas"] == ["Venus", "Jupiter"]
     assert topics["children"]["houses"] == [5] and topics["children"]["karakas"] == ["Jupiter"]
     assert "combined_dasha_transit_analysis" in data
+    for topic in topics.values():
+        for window in topic["dasha_windows"]:
+            assert "transit_snapshot" in window
+            assert "combined_relevance_score" in window
+            assert window["transit_snapshot"]["Jupiter"]["house"] in range(1, 13)
     assert data["transit_analysis"]["positions"]["Jupiter"]["house"] in range(1, 13)
     assert data["current_dasha"]["mahadasha"] == chart["vimshottari"]["current"]["mahadasha"]
     assert all(item["period"] and item["interpretation"] and item["dates_basis"]
