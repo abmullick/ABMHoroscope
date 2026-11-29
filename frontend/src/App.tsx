@@ -118,31 +118,41 @@ const remedyText=(value:string|undefined,l:ReportLanguage)=>{
  if(!value)return "";
  if(l==="en")return value;
  let out=value;
+ const planet=(v:string)=>ASTRO_BN[v]||v;
+ const sign=(v:string)=>ASTRO_BN[v]||v;
+ const periodName=(v:string)=>v==="Mahadasha"?"মহাদশা":"অন্তর্দশা";
+ // Translate complete rule-engine sentences first, so no English fragments leak through.
+ let m=out.match(/^(Mahadasha|Antardasha) focus: ([A-Za-z]+)$/);
+ if(m)out=periodName(m[1])+": "+planet(m[2]);
+ m=out.match(/^Bhava (\d+) placement to review$/);
+ if(m)out="ভাব "+m[1]+"-এর অবস্থান পর্যালোচনা";
+ m=out.match(/^Current Vimshottari (Mahadasha|Antardasha): ([A-Za-z]+); sign ([A-Za-z]+)(?:, Sripati Bhava (\d+))?\. This is timing context, not an affliction\.$/);
+ if(m)out="চলমান বিংশোত্তরী "+periodName(m[1])+": "+planet(m[2])+"; রাশি "+sign(m[3])+(m[4]?" · শ্রীপতি ভাব "+m[4]:"")+"। এটি সময়কাল নির্দেশ করে, কোনো গ্রহদোষ নয়।";
+ m=out.match(/^([A-Za-z]+) is placed in Sripati Bhava (\d+); sign ([A-Za-z]+)\. House occupancy alone is not proof of affliction\.$/);
+ if(m)out=planet(m[1])+" শ্রীপতি ভাব "+m[2]+"-এ অবস্থান করছে; রাশি "+sign(m[3])+"। শুধু ভাবে অবস্থান করলেই গ্রহদোষ প্রমাণিত হয় না।";
+ const exact:Record<string,string>={
+ "Review the mahadasha lord's functional role, dignity, aspects and Navamsha before considering any strengthening remedy. Use this period for measured, practical decisions.":"কোনো গ্রহকে শক্তিশালী করার প্রতিকার বিবেচনার আগে মহাদশার অধিপতির কার্যকরী শুভাশুভ ভূমিকা, গ্রহবল, দৃষ্টি ও নবাংশ বিচার করুন। এই সময়ে সংযত ও বাস্তবসম্মত সিদ্ধান্ত নিন।",
+ "Review the antardasha lord's functional role, dignity, aspects and Navamsha before considering any strengthening remedy. Use this period for measured, practical decisions.":"কোনো গ্রহকে শক্তিশালী করার প্রতিকার বিবেচনার আগে অন্তর্দশার অধিপতির কার্যকরী শুভাশুভ ভূমিকা, গ্রহবল, দৃষ্টি ও নবাংশ বিচার করুন। এই সময়ে সংযত ও বাস্তবসম্মত সিদ্ধান্ত নিন।",
+ "Review the house lord, planetary dignity, aspects, functional role and Navamsha before selecting any remedial measure.":"কোনো প্রতিকার বেছে নেওয়ার আগে সংশ্লিষ্ট ভাবের অধিপতি, গ্রহের বল, দৃষ্টি, কার্যকরী শুভাশুভ ভূমিকা ও নবাংশ বিচার করুন।",
+ "A brief daily reflection and one constructive action; no gemstone or root is required.":"প্রতিদিন কিছুক্ষণ আত্মসমীক্ষা ও একটি গঠনমূলক কাজ করুন; কোনো রত্ন বা বৃক্ষমূল ধারণের প্রয়োজন নেই।",
+ "Optional no-cost reflective or charitable practice; no specific ritual is required.":"ইচ্ছা করলে বিনা খরচে আত্মসমীক্ষা বা জনহিতকর কাজ করতে পারেন; বিশেষ কোনো আচার পালনের প্রয়োজন নেই।",
+ "Do not wear this gemstone solely because its planet rules the current period. Confirm functional beneficence, strength, affliction and divisional-chart support with a qualified practitioner. Plant identification and ritual practice vary by region; never ingest or apply a root medicinally based on this display.":"শুধু চলমান দশার অধিপতি বলে এই রত্ন ধারণ করবেন না। রত্ন ধারণের আগে গ্রহটির কার্যকরী শুভাশুভ ভূমিকা, বল, পীড়িত অবস্থা ও বিভাগীয় চক্রে তার সমর্থন অভিজ্ঞ জ্যোতিষীর কাছে যাচাই করুন। অঞ্চলভেদে উদ্ভিদের পরিচয় ও আচারপদ্ধতি ভিন্ন হতে পারে। এই তথ্যের ভিত্তিতে কোনো বৃক্ষমূল খাবেন না বা শরীরে প্রয়োগ করবেন না।",
+ "Do not strengthen this planet with a gemstone solely because it occupies this house.":"শুধু এই ভাবে অবস্থান করছে বলে রত্ন ধারণের মাধ্যমে গ্রহটিকে শক্তিশালী করার চেষ্টা করবেন না।"
+ };
+ if(exact[out])out=exact[out];
  for(const [en,bn] of Object.entries(ASTRO_BN))out=out.replace(new RegExp("\\b"+en+"\\b","g"),bn);
  for(const [en,bn] of Object.entries(REMEDY_BN))if(out.includes(en))out=out.replaceAll(en,bn);
- out=out.replace(/Mahadasha focus:/g,"মহাদশার প্রেক্ষিত:")
+ out=out
+  .replace(/Om ([A-Za-z]+) Namah/g,(_m,p)=>"ওঁ "+(ASTRO_BN[p]||p)+"ায় নমঃ")
+  .replace(/Mahadasha focus:/g,"মহাদশার প্রেক্ষিত:")
   .replace(/Antardasha focus:/g,"অন্তর্দশার প্রেক্ষিত:")
-  .replace(/sign ([A-Za-z]+)/g,(_m,sign)=>"রাশি "+(ASTRO_BN[sign]||sign))
+  .replace(/sign ([A-Za-z]+)/g,(_m,p)=>"রাশি "+sign(p))
   .replace(/Sripati Bhava (\d+)/g,"শ্রীপতি ভাব $1")
   .replace(/Bhava (\d+)/g,"ভাব $1")
-  .replace(/Current Vimshottari Mahadasha:/g,"চলমান বিংশোত্তরী মহাদশা:")
-  .replace(/Current Vimshottari Antardasha:/g,"চলমান বিংশোত্তরী অন্তর্দশা:")
-  .replace(/Om ([A-Za-z]+) Namah/g,(_m,p)=>"ওঁ "+(ASTRO_BN[p]||p)+"ায় নমঃ")
-  .replace(/This is timing context, not an affliction\./g,"এটি সময়কাল নির্দেশ করে, কোনো গ্রহদোষ নয়।")
-  .replace(/House occupancy alone is not proof of affliction\./g,"শুধু ভাবে অবস্থান করলেই গ্রহদোষ প্রমাণিত হয় না।")
-  .replace(/Review the mahadasha lord's/g,"মহাদশার অধিপতির বিচার করুন")
-  .replace(/Review the antardasha lord's/g,"অন্তর্দশার অধিপতির বিচার করুন")
-  .replace(/functional role, dignity, aspects and Navamsha/g,"কার্যকরী শুভাশুভ ভূমিকা, গ্রহবল, দৃষ্টি ও নবাংশ")
-  .replace(/before considering any strengthening remedy/g,"কোনো গ্রহকে শক্তিশালী করার প্রতিকার বিবেচনার আগে")
-  .replace(/Use this period for measured, practical decisions\./g,"এই সময়ে সংযত ও বাস্তবসম্মত সিদ্ধান্ত নিন।")
-  .replace(/Do not wear this gemstone solely because its planet rules the current period\./g,"শুধু চলমান দশার অধিপতি বলে এই রত্ন ধারণ করবেন না।")
-  .replace(/Confirm functional beneficence, strength, affliction and divisional-chart support with a qualified practitioner\./g,"কার্যকরী শুভাশুভ ভূমিকা, গ্রহবল, পীড়িত অবস্থা ও বিভাগীয় চক্রের সমর্থন যোগ্য জ্যোতিষ-পরামর্শদাতার কাছে যাচাই করুন।")
-  .replace(/Plant identification and ritual practice vary by region;/g,"উদ্ভিদের পরিচয় ও আচার আঞ্চলিকভাবে ভিন্ন হতে পারে;")
-  .replace(/never ingest or apply a root medicinally based on this display\./g,"এই তথ্যের ভিত্তিতে কোনো মূল খাবেন না বা শরীরে প্রয়োগ করবেন না।")
-  .replace(/A brief daily reflection and one constructive action; no gemstone or root is required\./g,"প্রতিদিন অল্প সময় আত্মসমীক্ষা ও একটি গঠনমূলক কাজ; কোনো রত্ন বা মূল ধারণ আবশ্যক নয়।")
-  .replace(/regional and lineage catalogues vary\./g,"আঞ্চলিক ও পরম্পরাভেদে তালিকায় পার্থক্য রয়েছে।")
-  .replace(/not personalised prescriptions/g,"ব্যক্তিগত ধারণের নির্দেশ নয়")
-  .replace(/not scientifically established interventions/g,"বৈজ্ঞানিকভাবে প্রমাণিত হস্তক্ষেপ নয়");
+  .replace(/Navamsha/g,"নবাংশ")
+  .replace(/functional role/g,"কার্যকরী ভূমিকা")
+  .replace(/dignity/g,"গ্রহবল")
+  .replace(/aspects/g,"দৃষ্টি");
  return l==="both"?value+" / "+out:out;
 };
 
