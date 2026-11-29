@@ -128,12 +128,17 @@ def interpret_prediction_outlook(predictions: dict[str, Any], language: str = "e
             "task": "Explain these supplied deterministic records only. Do not generate predictions.",
         }
         batch_prompt = (
-            "You explain deterministic Jyotish output; supplied records are the only source of truth. "
-            "Do not infer or invent placements, yogas, dates, events, remedies, assessments or timing. "
-            "Preserve every supplied meaning and evidence item; explain only what it says. "
-            "Return only JSON with exactly one array named "
+            "Interpret, do not paraphrase. Using only the supplied deterministic Jyotish evidence, "
+            "explain in plain language what the result means and why the cited factors matter in this life area. "
+            "Translate technical terms into practical implications; connect supportive and challenging factors "
+            "when both are present. Do not repeat the source wording or list the same placements again. "
+            "Do not add astrological facts, events, advice, certainty or timing not explicitly supported by the input. "
+            "Keep each explanation focused and concise: 2-4 useful sentences. "
+            "For forecast horizons, clarify the overall direction and what the supplied outlook implies for that "
+            "time span, without inventing events. Preserve the original assessment and all dates. "
+            "Return only JSON with one array named "
             + ("topic_interpretations" if kind == "topics" else "horizon_interpretations")
-            + ". Each object must contain exactly "
+            + ". Each item must contain exactly "
             + ('key and interpretation; copy each key exactly and preserve order.' if kind == "topics"
                else 'period and interpretation; copy each period exactly and preserve order.')
             + " Include every input record exactly once. " + _language_instruction(language)
@@ -145,7 +150,7 @@ def interpret_prediction_outlook(predictions: dict[str, Any], language: str = "e
                 {"role": "user", "content": json.dumps(user_payload, ensure_ascii=False, separators=(",", ":"))},
             ],
             response_format={"type": "json_object"},
-            max_completion_tokens=1800 if kind == "topics" else 1200,
+            max_completion_tokens=900 if kind == "topics" else 650,
             reasoning_effort="low",
             temperature=0.1,
         )
