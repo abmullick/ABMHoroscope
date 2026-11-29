@@ -81,6 +81,31 @@ def generate_report_stage(chart:dict[str,Any],stage:str,language:str="en",focus:
         {"role":"system","content":_prompt(stage)+" "+_lang(language)+" Keep every requested field concise but complete. Do not add keys."},
         {"role":"user","content":json.dumps(user,ensure_ascii=False,separators=(",",":"))},
     ]
+
+    def result_from(completion, used_model:str):
+        choice=completion.choices[0]
+        content=choice.message.content or ""
+        if not content.strip() or choice.finish_reason=="length":
+            raise AIProviderError("stage_truncated")
+        data=json.loads(content)
+        if not isinstance(data,dict):
+            raise AIProviderError("invalid_model_schema")
+        return {"stage":stage,"data":data,"provider":"Groq","model":used_model}
+
+    def fallback_result(reason:str):
+        if fallback_model==model:
+            return None
+        try:
+            logger.warning("Trying secondary Groq model stage=%s primary=%s fallback=%s reason=%s",stage,model,fallback_model,reason)
+            fallback_completion=client.chat.completions.create(
+                model=fallback_model,messages=messages,response_format={"type":"json_object"},
+                max_completion_tokens=min(TOKENS[stage]*2,5200),reasoning_effort="low",temperature=0.1,
+            )
+            return result_from(fallback_completion,fallback_model)
+        except Exception as fallback_exc:
+            logger.error("Secondary Groq model failed stage=%s model=%s error=%s",stage,fallback_model,str(fallback_exc)[:500])
+            return None
+
     try:
         try:
             completion=client.chat.completions.create(
@@ -102,31 +127,30 @@ def generate_report_stage(chart:dict[str,Any],stage:str,language:str="en",focus:
                 model=model,messages=retry_messages,response_format={"type":"json_object"},
                 max_completion_tokens=min(TOKENS[stage]*2,5200),reasoning_effort="low",temperature=0.1,
             )
-        choice=completion.choices[0]
-        content=choice.message.content or ""
-        if not content.strip() or choice.finish_reason=="length":
-            raise AIProviderError("stage_truncated")
-        data=json.loads(content)
-        if not isinstance(data,dict):
-            raise AIProviderError("invalid_model_schema")
-        return {"stage":stage,"data":data,"provider":"Groq","model":model}
+        return result_from(completion,model)
 
     except RateLimitError as exc:
-        logger.warning("Groq rate limit in %s",stage); raise AIProviderError("provider_rate_limited") from exc
+        fallback=fallback_result("rate_limited")
+        if fallback is not None:
+            return fallback
+        logger.warning("Groq rate limit in %s",stage)
+        raise AIProviderError("provider_rate_limited") from exc
     except APIStatusError as exc:
         status = getattr(exc, "status_code", None)
-        # Keep the public error code compact while retaining the provider's
-        # diagnostic response in server logs (never expose credentials).
         response_text = str(getattr(exc, "message", "") or exc)[:600]
         logger.error("Groq HTTP failure in stage=%s status=%s detail=%s", stage, status or "unknown", response_text)
-        if status is not None and 400 <= int(status) < 500:
-            code = f"provider_http_error_{int(status)}"
-        elif status is not None:
-            code = f"provider_http_error_{int(status)}"
-        else:
-            code = "provider_http_error"
+        retryable = status in {400,403,404,408,409,429,498,500,502,503,504}
+        if retryable:
+            fallback=fallback_result(f"http_{status}")
+            if fallback is not None:
+                return fallback
+        code = f"provider_http_error_{int(status)}" if status is not None else "provider_http_error"
         raise AIProviderError(code) from exc
     except APIConnectionError as exc:
-        logger.warning("Groq connection failure in %s",stage); raise AIProviderError("provider_unreachable") from exc
+        fallback=fallback_result("connection_error")
+        if fallback is not None:
+            return fallback
+        logger.warning("Groq connection failure in %s",stage)
+        raise AIProviderError("provider_unreachable") from exc
     except (KeyError,IndexError,TypeError,json.JSONDecodeError):
         raise AIProviderError("invalid_provider_response") from None
