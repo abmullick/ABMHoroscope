@@ -78,3 +78,5 @@ footer{display:flex;justify-content:space-between;border-top:1px solid #ffffff12
 
 /* Bhava Chalit — twelve Sripati houses and their graha placements */
 .bhava-house-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 18px}.bhava-house-grid .placement{min-height:88px}.bhava-house-grid .placement b{color:#d8bd84}.bhava-house-grid .placement span{color:#e7d3a5}.bhava-house-grid .placement small{line-height:1.45}@media(max-width:560px){.bhava-house-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.bhava-house-grid .placement{padding:9px;min-height:82px}}
+
+.bhava-house-grid.bhava-north{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:560px){.bhava-house-grid.bhava-north{grid-template-columns:repeat(2,minmax(0,1fr))}}
