@@ -173,6 +173,21 @@ def add_prediction_outlook(chart, report, language="en"):
             label=f"{BN_PLANET.get(md,md)}–{BN_PLANET.get(ad,ad)}" if is_bn else f"{md}–{ad}"
             if label not in unique: unique.append(label)
         period_text="; ".join(unique[:6]) if unique else ("দশার তথ্য অনুপলব্ধ" if is_bn else "Dasha data unavailable")
+        period_evidence=[]
+        for start,finish,md,ad in active:
+            connected=[topic for topic, lord_set in topic_lords.items() if md in lord_set or ad in lord_set]
+            if connected:
+                label=("; ".join(connected[:4]) if is_bn else "; ".join(connected[:4]))
+                period_evidence.append({"mahadasha":md,"antardasha":ad,"connected_topics":connected[:4],
+                    "connection":"Mahadasha/Antardasha lord is a house lord or natural significator for these topics"})
+        # Keep the AI payload compact: only distinct, directly connected period/topic pairs.
+        compact_period_evidence=[]
+        seen_connections=set()
+        for item in period_evidence:
+            identity=(item["mahadasha"],item["antardasha"],tuple(item["connected_topics"]))
+            if identity not in seen_connections:
+                seen_connections.add(identity); compact_period_evidence.append(item)
+            if len(compact_period_evidence)>=6: break
         if is_bn:
             title=f"আগামী {years} বছরের সময়চিত্র"
             interpretation=f"এই সময়সীমায় প্রযোজ্য দশা-অন্তর্দশার ক্রম: {period_text}। কোন জীবনক্ষেত্রে ফল সক্রিয় হবে তা সংশ্লিষ্ট দশাপতির জন্মছকের ভাব-অধিপত্য ও অবস্থান দিয়ে বিচার করতে হবে; সময়কাল একা ঘটনা নিশ্চিত করে না।"
@@ -181,7 +196,7 @@ def add_prediction_outlook(chart, report, language="en"):
             title=f"Next {years}-year outlook"
             interpretation=f"Vimshottari periods falling within this horizon: {period_text}. Which life themes are activated must be judged from each period lord's natal house ownership and placement; a period alone does not guarantee an event."
             basis=f"Calculated Vimshottari Mahadasha and Antardasha; report date {now.date().isoformat()}."
-        horizons.append({"period":title,"interpretation":interpretation,"dates_basis":basis})
+        horizons.append({"period":title,"interpretation":interpretation,"dates_basis":basis,"evidence":compact_period_evidence})
     data.setdefault("timing_outlook",[]).extend(horizons)
     data["prediction_method_note"] = ("এই পূর্বাভাসগুলি গণনাকৃত জন্মছক, ভাবপতি, মৌলিক গ্রহমর্যাদা ও বিংশোত্তরী দশার নিয়মভিত্তিক সাংস্কৃতিক জ্যোতিষীয় পাঠ; নিশ্চিত ভবিষ্যৎ, চিকিৎসা, আর্থিক বা আইনি পরামর্শ নয়।" if is_bn else "These are deterministic traditional Jyotish readings from calculated placements, house lords, basic planetary dignity and Vimshottari periods; they are not certainties or medical, financial or legal advice.")
     return report
