@@ -106,7 +106,7 @@ def interpret_prediction_outlook(predictions: dict[str, Any], language: str = "e
         "yogas, planetary strengths, transits, dasha periods, dates, events, remedies, or any new predictions. "
         "Do not change, contradict, soften, strengthen, or replace the supplied assessment "
         "(supportive, mixed, requires_attention), chart_basis, dasha_windows, forecast period, or dates_basis. "
-        "Explain in accessible language what the supplied interpretation and evidence mean. "
+        "Interpret, do not paraphrase: explain in simple language what the supplied deterministic assessment means in practical terms and why its listed evidence matters. Use the compact evidence field first; do not merely repeat the source interpretation or restate planet names. Distinguish supportive and challenging factors when both are supplied. "
         "Where evidence is limited or mixed, say so. Do not claim certainty or add a new event/timing. "
         "Return ONLY a valid JSON object with exactly two arrays: "
         "topic_interpretations: one object for every input topic, containing only key and interpretation; "
