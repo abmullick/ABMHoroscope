@@ -144,6 +144,7 @@ class AIPredictionInterpretationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     predictions: dict = Field(...)
     language: str = Field(default="en", pattern="^(en|bn|both)$")
+    selected_topic_key: str | None = Field(default=None, pattern="^(education|career_growth|business|foreign_travel|investment|property|relationships|family|competition|inheritance|spirituality)$")
 
 
 @app.post("/api/v1/interpretation/predictions")
@@ -152,7 +153,7 @@ def interpret_deterministic_predictions(request: AIPredictionInterpretationReque
     if not os.getenv("GROQ_API_KEY"):
         raise HTTPException(status_code=503, detail="AI interpretation is not configured")
     try:
-        return interpret_prediction_outlook(request.predictions, request.language)
+        return interpret_prediction_outlook(request.predictions, request.language, request.selected_topic_key)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except PredictionInterpretationError as exc:
