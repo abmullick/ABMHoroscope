@@ -63,8 +63,25 @@ def _validate_predictions(predictions: dict[str, Any]) -> dict[str, Any]:
         if item["assessment"] not in {"supportive", "mixed", "requires_attention"}:
             raise ValueError("Unknown deterministic assessment")
     for item in horizons:
-        if not isinstance(item, dict) or not {"period", "interpretation", "dates_basis"}.issubset(item):
+        if not isinstance(item, dict) or not {"period", "interpretation", "dates_basis", "evidence"}.issubset(item):
             raise ValueError("A deterministic forecast horizon is incomplete")
+        if not isinstance(item["evidence"], list):
+            raise ValueError("Forecast horizon evidence must be a list")
+        for period in item["evidence"]:
+            required_period_fields = {
+                "mahadasha", "antardasha", "start_date_utc", "end_date_utc",
+                "mahadasha_lord_profile", "antardasha_lord_profile", "connected_topics",
+            }
+            if not isinstance(period, dict) or not required_period_fields.issubset(period):
+                raise ValueError("Forecast horizon is missing natal dasha-lord evidence")
+            for profile_key in ("mahadasha_lord_profile", "antardasha_lord_profile"):
+                profile = period[profile_key]
+                if not isinstance(profile, dict) or not {
+                    "planet", "available", "owned_houses", "functional_role",
+                    "placement_house", "dignity", "direct_topic_connections",
+                    "natural_significator_for",
+                }.issubset(profile):
+                    raise ValueError("A dasha-lord natal profile is incomplete")
     # Forward the exact deterministic output; do not reconstruct or recalculate it.
     return {
         "life_areas": topics,
