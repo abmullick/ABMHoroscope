@@ -142,7 +142,7 @@ def generate_horoscope(request: HoroscopeRequest):
 class AIReportStageRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     chart: dict = Field(...)
-    stage: str = Field(..., pattern="^(overview|nakshatra|personality|planets_[123]|houses_[1234]|life_areas_[12]|dasha|synthesis)$")
+    stage: str = Field(..., pattern="^(overview|nakshatra|personality|planets_[123]|life_areas_[12]|dasha|synthesis)$")
     language: str = Field(default="en", pattern="^(en|bn|both)$")
     focus: str = Field(default="general", max_length=80)
     question: str = Field(default="", max_length=800)
