@@ -40,6 +40,24 @@ def test_phase_two_chart_shape_and_dasha_balance():
     assert marriage["evidence"]
     assert all(item["start_date_utc"] < item["end_date_utc"] for item in marriage["timing_windows"])
     assert all(len(period["antardashas"]) == 9 for period in result["vimshottari"]["mahadashas"])
+    assert all(len(sub["pratyantardashas"]) == 9
+               for period in result["vimshottari"]["mahadashas"]
+               for sub in period["antardashas"])
+    dasha = result["vimshottari"]
+    assert 0 <= dasha["elapsed_fraction"] < 1
+    assert dasha["elapsed_fraction_percent"] == pytest.approx(dasha["elapsed_fraction"] * 100)
+    assert dasha["elapsed_at_birth_years"] + dasha["balance_at_birth_years"] == pytest.approx(
+        {"Ketu":7,"Venus":20,"Sun":6,"Moon":10,"Mars":7,"Rahu":18,"Jupiter":16,"Saturn":19,"Mercury":17}[dasha["starting_lord"]]
+    )
+    assert len(dasha["dasha_sandhi"]) == 8
+    assert dasha["current"]["as_of_utc"].endswith("Z")
+    for maha in dasha["mahadashas"]:
+        assert len(maha["antardashas"]) == 9
+        assert maha["antardashas"][0]["start_julian_day"] == pytest.approx(maha["start_julian_day"])
+        assert maha["antardashas"][-1]["end_julian_day"] == pytest.approx(maha["end_julian_day"])
+        for antar in maha["antardashas"]:
+            assert antar["pratyantardashas"][0]["start_julian_day"] == pytest.approx(antar["start_julian_day"])
+            assert antar["pratyantardashas"][-1]["end_julian_day"] == pytest.approx(antar["end_julian_day"])
     first = result["vimshottari"]["mahadashas"][0]
     remaining_days = first["end_julian_day"] - result["julian_day_ut"]
     expected_days = result["vimshottari"]["balance_at_birth_years"] * 365.25
