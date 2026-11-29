@@ -360,7 +360,7 @@ export default function App() {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail || "Calculation request failed");
-      setResult(payload); setChart("D1"); setSelectedDasha(Math.max(0, payload.vimshottari.mahadashas.findIndex((d:Mahadasha)=>d.lord===payload.vimshottari.current?.mahadasha))); setSelectedAntardasha(0); setAiReport(null);
+      setResult(payload); setTopicAI({}); setTopicAIErrors({}); setChart("D1"); setSelectedDasha(Math.max(0, payload.vimshottari.mahadashas.findIndex((d:Mahadasha)=>d.lord===payload.vimshottari.current?.mahadasha))); setSelectedAntardasha(0); setAiReport(null);
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to reach the calculation service"); }
     finally { setBusy(false); }
   }
@@ -715,50 +715,6 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
             <p className="disclaimer">{result.predictions.method_note}</p>
           </div>}
           
-          <div className="chart-card ai-card">
-            <div className="ai-heading">
-              <div>
-                <div className="section-kicker">{reportUi("AI EXPLANATION · DETERMINISTIC SOURCE","সহজ ভাষায় জ্যোতিষীয় ব্যাখ্যা",reportLanguage)}</div>
-                <h3>{reportUi("Understand your calculated predictions","আপনার পূর্বাভাসের সহজ ব্যাখ্যা",reportLanguage)}</h3>
-                <p>{reportUi("Your birth-chart and planetary-period results are explained in clear language. The original calculations and predictions remain unchanged.","আপনার জন্মছক ও গ্রহদশার বিচার থেকে পাওয়া ফলাফলগুলি সহজ ভাষায় বুঝিয়ে দেওয়া হবে। মূল গণনা ও পূর্বাভাস অপরিবর্তিত থাকবে।",reportLanguage)}</p>
-              </div>
-              
-            </div>
-            <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy || !aiEnabled || !result?.predictions}>
-              {aiBusy ? <><LoaderCircle className="spin" size={15}/> {reportUi("Interpreting deterministic results…","গণনাকৃত ফলের ব্যাখ্যা তৈরি হচ্ছে…",reportLanguage)}</> : !aiEnabled ? <><Info size={15}/> {reportUi("Add GROQ_API_KEY to enable AI","AI চালু করতে GROQ_API_KEY যোগ করুন",reportLanguage)}</> : <><Sparkles size={15}/> {reportUi("Explain my predictions","পূর্বাভাসের সহজ ব্যাখ্যা দেখুন",reportLanguage)}</>}
-            </button>
-            {aiError && <div className="error">{aiError}</div>}
-            {aiReport && <div className="ai-report ai-full-report">
-              <div className="report-intro"><span>{reportUi("DETERMINISTIC PREDICTION INTERPRETATION","নিয়মভিত্তিক পূর্বাভাসের ব্যাখ্যা",reportLanguage)}</span><small>{reportUi("Original calculations and predictions unchanged","মূল গণনা ও পূর্বাভাস অপরিবর্তিত",reportLanguage)}</small></div>
-              <section className="report-section">
-                <h4>{reportUi("Topic-wise interpretation","বিষয়ভিত্তিক ব্যাখ্যা",reportLanguage)}</h4>
-                {result.predictions.life_areas.map((item,index)=>{
-                  const explanation=aiReport.topic_interpretations.find(entry=>entry.key===item.key)?.interpretation;
-                  return <article className="report-entry" key={item.key}>
-                    <h5>{index+1}. {item.area}</h5>
-                    <p><strong>{reportUi("Deterministic result:","নিয়মভিত্তিক ফল:",reportLanguage)}</strong> {item.interpretation}</p>
-                    <small>{reportUi("Assessment:","মূল্যায়ন:",reportLanguage)} {item.assessment} · {reportUi("Chart evidence:","জন্মছকের প্রমাণ:",reportLanguage)} {item.chart_basis}</small>
-                    {explanation && <p className="ai-explanation"><strong>{reportUi("Explanation:","সহজ ব্যাখ্যা:",reportLanguage)}</strong> {explanation}</p>}
-                    {!!item.dasha_windows?.length && <small>{reportUi("Relevant calculated Dasha windows:","সংশ্লিষ্ট গণনাকৃত দশার সময়:",reportLanguage)} {item.dasha_windows.map(w=>`${a(w.mahadasha)}–${a(w.antardasha)} (${dateLabel(w.start_date_utc,reportLanguage)}–${dateLabel(w.end_date_utc,reportLanguage)})`).join(" · ")}</small>}
-                  </article>;
-                })}
-              </section>
-              <section className="report-section">
-                <h4>{reportUi("1, 3, 5 and 10-year timeline","১, ৩, ৫ ও ১০ বছরের সময়রেখা",reportLanguage)}</h4>
-                {result.predictions.timing_outlook.map(item=>{
-                  const explanation=aiReport.horizon_interpretations.find(entry=>entry.period===item.period)?.interpretation;
-                  return <article className="report-entry" key={item.period}>
-                    <h5>{item.period}</h5>
-                    <p><strong>{reportUi("Deterministic result:","নিয়মভিত্তিক ফল:",reportLanguage)}</strong> {item.interpretation}</p>
-                    <small>{reportUi("Calculated basis:","গণনার ভিত্তি:",reportLanguage)} {item.dates_basis}</small>
-                    {explanation && <p className="ai-explanation"><strong>{reportUi("AI explanation:","AI-এর ব্যাখ্যা:",reportLanguage)}</strong> {explanation}</p>}
-                  </article>;
-                })}
-              </section>
-              <div className="ai-disclaimer">{reportUi("The deterministic engine remains the source of every astrological assessment and date. AI provides explanatory wording only.","প্রতিটি জ্যোতিষীয় মূল্যায়ন ও তারিখের একমাত্র উৎস নিয়মভিত্তিক গণনাযন্ত্র। AI শুধু ব্যাখ্যামূলক ভাষা যোগ করে।",reportLanguage)}</div>
-            </div>}
-          </div>
-
           <div className="chart-card calculation-meta">
             <div className="section-kicker">{t("CALCULATION RECORD")}</div><h3>{t("Technical details")}</h3>
             <div className="meta-grid"><div><span>{t("Ayanamsa")}</span><b>{t(result.settings.ayanamsa)} · {result.ayanamsa_degrees.toFixed(6)}°</b></div><div><span>{t("Lunar nodes")}</span><b>{t(result.settings.node_type)}</b></div><div><span>{t("Dasha year")}</span><b>{result.settings.dasha_year_days} {t("days")}</b></div><div><span>{t("Julian day UT")}</span><b>{result.julian_day_ut.toFixed(5)}</b></div></div>
