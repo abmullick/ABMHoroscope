@@ -51,6 +51,7 @@ class Horoscope:
     planets: list[dict[str, Any]]
     houses: list[dict[str, Any]]
     nakshatra: dict[str, Any]
+    panchanga: dict[str, Any]
     charts: dict[str, Any]
     vimshottari: dict[str, Any]
     marriage_analysis: dict[str, Any]
