@@ -1,5 +1,6 @@
 """Frontend schema adapter for the deterministic Jyotish report."""
 from .advanced_rule_interpretation import generate_complete_report as _generate
+from .prediction_outlook import add_prediction_outlook
 from .rule_interpretation import PLANET_BN, SIGN_BN, HOUSE_BN
 
 
@@ -57,4 +58,6 @@ def generate_complete_report(chart, language="en"):
         else:
             trans_text = ", ".join(f"{name}: {pos.get('sign')} / house {pos.get('house')}" for name, pos in positions.items())
             data["dasha_analysis"] += "\nCurrent sidereal transits: " + trans_text
+    # Explicit predictions are rule-derived and available before optional AI.
+    report = add_prediction_outlook(chart, report, language)
     return report
