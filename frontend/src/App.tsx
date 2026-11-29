@@ -90,6 +90,15 @@ const DIVISION_BN: Record<string,string> = {
   D20:"বিংশাংশ", D24:"চতুর্বিংশাংশ", D27:"সপ্তবিংশাংশ", D30:"ত্রিংশাংশ",
   D40:"খবেদাংশ", D45:"অক্ষবেদাংশ", D60:"ষষ্ট্যংশ"
 };
+const calendarText=(value:string,l:ReportLanguage)=>{
+ const translations:Record<string,string>={
+  "Swiss Ephemeris Lahiri sidereal Sun":"সুইস এফিমেরিসে লাহিড়ী অয়নাংশ অনুসারে সূর্যের অবস্থান",
+  "Surya Siddhanta mean motion with Calendar Reform Committee solar manda equation; approximate traditional model":"সূর্যসিদ্ধান্তের গড় গতি ও পঞ্জিকা সংস্কার কমিটির সৌর মন্দফল সমীকরণ; আনুমানিক ঐতিহ্যগত মডেল",
+  "month begins on the local civil day after solar ingress; sunrise-near ingress exceptions require traditional panjika validation":"সূর্যের রাশিপরিবর্তনের পরের স্থানীয় দিন থেকে মাস শুরু হয়; সূর্যোদয়ের কাছাকাছি পরিবর্তনের বিশেষ ক্ষেত্রে প্রচলিত পঞ্জিকা দিয়ে যাচাই প্রয়োজন।"
+ };
+ const bn=translations[value]||value;
+ return l==="en"?value:l==="both"&&bn!==value?value+" / "+bn:bn;
+};
 const divisionLabel=(key:string,l:ReportLanguage)=>{
   const bn=DIVISION_BN[key] || key;
   return l==="bn"?bn:l==="both"?bn+" · "+key:key;
@@ -460,7 +469,7 @@ export default function App() {
               <option value="">{t("Use engine default")}</option><option value="365.25">365.25 days</option><option value="360">360 days</option>
             </select>
           </label>
-          <label>বাংলা পঞ্জিকা পদ্ধতি / Bengali calendar method<select value={calendarMethod} onChange={e=>setCalendarMethod(e.target.value as "drik" | "surya_siddhanta")}><option value="drik">দৃক্‌ সিদ্ধান্ত · Drik Siddhanta</option><option value="surya_siddhanta">সূর্য সিদ্ধান্ত · Surya Siddhanta (প্রায়োগিক মডেল)</option></select></label>
+          <label>{reportUi("Bengali calendar method","বাংলা পঞ্জিকা পদ্ধতি",reportLanguage)}<select value={calendarMethod} onChange={e=>setCalendarMethod(e.target.value as "drik" | "surya_siddhanta")}><option value="drik">দৃক্‌ সিদ্ধান্ত</option><option value="surya_siddhanta">সূর্য সিদ্ধান্ত (প্রায়োগিক মডেল)</option></select></label>
           <p>{t("You can leave the other settings on their defaults. Surya Siddhanta mode uses a documented classical solar mean-motion and manda model; its traditional local sunrise edge cases are not yet fully validated.")}</p>
         </div>}
         <button className="primary" onClick={generate} disabled={busy}>
@@ -477,9 +486,9 @@ export default function App() {
           <div className="result-head"><div><div className="section-kicker">{t("02 / YOUR HOROSCOPE")}</div><h2>{result.birth.name || "Birth chart"}</h2><p>{result.birth.place_name} · {new Date(result.birth.birth_datetime).toLocaleString(reportLanguage==="bn"?"bn-BD":"en-GB")}</p></div><button className="icon-button" onClick={downloadJson}><Download size={16}/> {t("Export JSON")}</button></div>
 
           <div className="summary-grid">
-            <div className="metric"><span><Orbit size={12}/> LAGNA · লগ্ন</span><strong>{a(result.ascendant.sign)}</strong><small>{result.ascendant.degree_in_sign.toFixed(2)}° · {a(result.ascendant.nakshatra.name)}</small></div>
-            <div className="metric"><span><Moon size={12}/> JANMA RASHI · জন্মরাশি</span><strong>{a(result.planets.find(p=>p.name==="Moon")?.sign || "—")}</strong><small>{t("চন্দ্রের অবস্থান অনুযায়ী · Moon sign")}</small></div>
-            <div className="metric"><span><Moon size={12}/> JANMA NAKSHATRA · জন্মনক্ষত্র</span><strong>{a(result.nakshatra.name)}</strong><small>{t("Pada")} {result.nakshatra.pada}</small></div>
+            <div className="metric"><span><Orbit size={12}/> {t("LAGNA · লগ্ন")}</span><strong>{a(result.ascendant.sign)}</strong><small>{result.ascendant.degree_in_sign.toFixed(2)}° · {a(result.ascendant.nakshatra.name)}</small></div>
+            <div className="metric"><span><Moon size={12}/> {t("JANMA RASHI · জন্মরাশি")}</span><strong>{a(result.planets.find(p=>p.name==="Moon")?.sign || "—")}</strong><small>{t("চন্দ্রের অবস্থান অনুযায়ী · Moon sign")}</small></div>
+            <div className="metric"><span><Moon size={12}/> {t("JANMA NAKSHATRA · জন্মনক্ষত্র")}</span><strong>{a(result.nakshatra.name)}</strong><small>{t("Pada")} {result.nakshatra.pada}</small></div>
             <div className="metric"><span><Activity size={12}/> {t("ENGINE")}</span><strong>v{result.engine_version}</strong><small>{t("Swiss Ephemeris · Lahiri")}</small></div>
           </div>
 
@@ -487,8 +496,8 @@ export default function App() {
             <div className="section-kicker">{reportUi("BENGALI DATE","বাংলা তারিখ",reportLanguage)}</div>
             <h3>{result.bengali_calendar.day} {a(result.bengali_calendar.month)} · {result.bengali_calendar.bangabda_year}</h3>
             <p>{result.bengali_calendar.method === "drik" ? "দৃক্‌ সিদ্ধান্ত" : "সূর্য সিদ্ধান্ত"}</p>
-            <small>{result.bengali_calendar.calculation_scope}</small>
-            <small>{result.bengali_calendar.boundary_rule}</small>
+            <small>{calendarText(result.bengali_calendar.calculation_scope,reportLanguage)}</small>
+            <small>{calendarText(result.bengali_calendar.boundary_rule,reportLanguage)}</small>
           </section>
 
           <section className="chart-card panchanga-card">
