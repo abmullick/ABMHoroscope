@@ -164,43 +164,84 @@ def add_prediction_outlook(chart, report, language="en"):
     # than silently replacing the existing twelve-house/topic analysis.
     data.setdefault("life_areas",[]).extend(detailed)
     horizons=[]
+    # Build chart-grounded profiles for every Mahadasha/Antardasha lord.
+    # A planet is connected to a topic only through an actual topic-house lordship
+    # or an explicitly listed natural significator role; the two are kept distinct.
+    topic_specs={key:{"houses":hs,"karakas":karakas} for key,hs,karakas,_,_ in TOPICS}
+    def dasha_lord_profile(name):
+        if not name:
+            return {"planet":name,"available":False}
+        natal=planets.get(name)
+        owned=functional.get(name,{}).get("owned_houses",[])
+        role=functional.get(name,{}).get("role","unknown")
+        dignity_score,dignity=dignity_by_planet.get(name,(0,"তথ্য অনুপলব্ধ" if is_bn else "unavailable"))
+        placement_house=houses.get(name)
+        sign_index=int(natal.get("sign_index",0)) if natal else None
+        profile={
+            "planet":name,"available":bool(natal),
+            "owned_houses":owned,"functional_role":role,
+            "placement_house":houses.get(name),
+            "sign":natal.get("sign") if natal else None,
+            "dignity":dignity,"dignity_score":dignity_score,
+            "retrograde":bool(natal.get("retrograde",False)) if natal else None,
+        }
+        direct=[]; karaka_for=[]
+        for topic_key,spec in topic_specs.items():
+            owned_topic_houses=sorted(set(owned).intersection(spec["houses"]))
+            is_karaka=name in spec["karakas"]
+            if owned_topic_houses:
+                direct.append({"topic":topic_key,"connection":"house_lordship","houses":owned_topic_houses})
+            if is_karaka:
+                karaka_for.append(topic_key)
+        profile["direct_topic_connections"]=direct
+        profile["natural_significator_for"]=karaka_for
+        return profile
+
     for years in (1,3,5,10):
-        end=now+timedelta(days=365.25*years)
+        horizon_end=now+timedelta(days=365.25*years)
         active=[]
         for maha in dasha:
             for antar in maha.get("antardashas",[]):
-                start=_date(antar.get("start_date_utc")); finish=_date(antar.get("end_date_utc"))
-                if not start or not finish or finish<=now or start>=end: continue
-                active.append((start,finish,maha.get("lord"),antar.get("lord")))
+                start_dt=_date(antar.get("start_date_utc")); finish_dt=_date(antar.get("end_date_utc"))
+                if not start_dt or not finish_dt or finish_dt<=now or start_dt>=horizon_end: continue
+                active.append((start_dt,finish_dt,maha.get("lord"),antar.get("lord")))
         active.sort(key=lambda x:x[0])
         unique=[]
-        for start,finish,md,ad in active:
+        period_evidence=[]
+        for start_dt,finish_dt,md,ad in active:
             label=f"{BN_PLANET.get(md,md)}–{BN_PLANET.get(ad,ad)}" if is_bn else f"{md}–{ad}"
             if label not in unique: unique.append(label)
-        period_text="; ".join(unique[:6]) if unique else ("দশার তথ্য অনুপলব্ধ" if is_bn else "Dasha data unavailable")
-        period_evidence=[]
-        for start,finish,md,ad in active:
-            connected=[topic for topic, lord_set in topic_lords.items() if md in lord_set or ad in lord_set]
-            if connected:
-                label=("; ".join(connected[:4]) if is_bn else "; ".join(connected[:4]))
-                period_evidence.append({"mahadasha":md,"antardasha":ad,"connected_topics":connected[:4],
-                    "connection":"Mahadasha/Antardasha lord is a house lord or natural significator for these topics"})
-        # Keep the AI payload compact: only distinct, directly connected period/topic pairs.
-        compact_period_evidence=[]
-        seen_connections=set()
-        for item in period_evidence:
-            identity=(item["mahadasha"],item["antardasha"],tuple(item["connected_topics"]))
-            if identity not in seen_connections:
-                seen_connections.add(identity); compact_period_evidence.append(item)
-            if len(compact_period_evidence)>=6: break
+            md_profile=dasha_lord_profile(md)
+            ad_profile=dasha_lord_profile(ad)
+            connected=sorted({
+                c["topic"] for profile in (md_profile,ad_profile)
+                for c in profile.get("direct_topic_connections",[])
+            } | {
+                topic for profile in (md_profile,ad_profile)
+                for topic in profile.get("natural_significator_for",[])
+            })
+            period_evidence.append({
+                "mahadasha":md,"antardasha":ad,
+                "start_date_utc":start_dt.isoformat().replace("+00:00","Z"),
+                "end_date_utc":finish_dt.isoformat().replace("+00:00","Z"),
+                "mahadasha_lord_profile":md_profile,
+                "antardasha_lord_profile":ad_profile,
+                "connected_topics":connected,
+                "connection_basis":"Only explicit natal house lordship and listed natural-significator links are counted; these links do not by themselves establish a favourable result."
+            })
+        period_text="; ".join(unique[:8]) if unique else ("দশার তথ্য অনুপলব্ধ" if is_bn else "Dasha data unavailable")
+        # Preserve chronological order and show up to eight actual period pairs.
+        # Do not discard periods simply because a lord has no direct topic link:
+        # an explicit absence of a connection is useful evidence for the interpreter.
+        compact_period_evidence=period_evidence[:8]
         if is_bn:
             title=f"আগামী {years} বছরের সময়চিত্র"
-            interpretation=f"এই সময়সীমায় প্রযোজ্য দশা-অন্তর্দশার ক্রম: {period_text}। কোন জীবনক্ষেত্রে ফল সক্রিয় হবে তা সংশ্লিষ্ট দশাপতির জন্মছকের ভাব-অধিপত্য ও অবস্থান দিয়ে বিচার করতে হবে; সময়কাল একা ঘটনা নিশ্চিত করে না।"
-            basis=f"গণনাকৃত বিংশোত্তরী মহাদশা ও অন্তর্দশা; প্রতিবেদন তৈরির তারিখ {now.date().isoformat()}।"
+            interpretation=f"এই সময়সীমায় গণনাকৃত মহাদশা–অন্তর্দশার ক্রম: {period_text}। প্রতিটি সময়পর্বের ফল সংশ্লিষ্ট দুই দশাপতির লগ্নভিত্তিক ভাব-অধিপত্য, জন্মছকে অবস্থান, গ্রহমর্যাদা এবং আলোচ্য জীবনক্ষেত্রের সঙ্গে প্রত্যক্ষ সংযোগ মিলিয়ে বিচার করতে হবে। কেবল দশার নাম বা প্রাকৃতিক কারকত্ব অনুকূল ফল প্রমাণ করে না; সংযোগ অপর্যাপ্ত হলে সিদ্ধান্ত অনির্দিষ্ট থাকবে।"
+            basis=f"গণনাকৃত বিংশোত্তরী মহাদশা ও অন্তর্দশা; প্রতিটি দশাপতির জন্মছকভিত্তিক প্রোফাইল সংযুক্ত; প্রতিবেদন তৈরির তারিখ {now.date().isoformat()}।"
         else:
             title=f"Next {years}-year outlook"
-            interpretation=f"Vimshottari periods falling within this horizon: {period_text}. Which life themes are activated must be judged from each period lord's natal house ownership and placement; a period alone does not guarantee an event."
-            basis=f"Calculated Vimshottari Mahadasha and Antardasha; report date {now.date().isoformat()}."
+            interpretation=f"Calculated Mahadasha–Antardasha sequence: {period_text}. Each period must be assessed from both lords' ascendant-specific house ownership, natal placement, dignity and direct connection to the life theme. A planet's name or natural-significator status alone does not establish a favourable result; where links are insufficient, the conclusion remains indeterminate."
+            basis=f"Calculated Vimshottari Mahadasha and Antardasha with natal profiles for each period lord; report date {now.date().isoformat()}."
         horizons.append({"period":title,"interpretation":interpretation,"dates_basis":basis,"evidence":compact_period_evidence})
     data.setdefault("timing_outlook",[]).extend(horizons)
     data["prediction_method_note"] = ("এই পূর্বাভাসগুলি গণনাকৃত জন্মছক, ভাবপতি, মৌলিক গ্রহমর্যাদা ও বিংশোত্তরী দশার নিয়মভিত্তিক সাংস্কৃতিক জ্যোতিষীয় পাঠ; নিশ্চিত ভবিষ্যৎ, চিকিৎসা, আর্থিক বা আইনি পরামর্শ নয়।" if is_bn else "These are deterministic traditional Jyotish readings from calculated placements, house lords, basic planetary dignity and Vimshottari periods; they are not certainties or medical, financial or legal advice.")
