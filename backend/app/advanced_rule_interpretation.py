@@ -189,9 +189,26 @@ def generate_complete_report(chart:dict[str,Any],language:str="en")->dict[str,An
             if graha in {"Jupiter","Saturn"} and pos["house"] in topic_houses:
                 transit_hits.append(graha)
         for window in windows:
-            window["transit_support"] = transit_hits
-            window["combined_relevance_score"] = window["traditional_relevance_score"] + len(transit_hits)
-            window["combined_basis"] = "Natal Vimshottari lord connection" + (("; current transit of "+", ".join(transit_hits)+" through a relevant house") if transit_hits else "; no current Jupiter/Saturn transit hit for these houses")
+            start_dt=datetime.fromisoformat(window["start_date_utc"].replace("Z","+00:00"))
+            end_dt=datetime.fromisoformat(window["end_date_utc"].replace("Z","+00:00"))
+            sample_start=max(start_dt,now)
+            sample_dt=sample_start+(end_dt-sample_start)/2 if end_dt>sample_start else sample_start
+            future_snapshot=_transits(chart,sample_dt)
+            future_hits=[]
+            for graha in ("Jupiter","Saturn"):
+                pos=future_snapshot["positions"][graha]
+                transit_house=pos["house"]
+                aspect_houses={((transit_house+d-2)%12)+1 for d in SPECIAL_ASPECTS[graha]}
+                if transit_house in topic_houses or aspect_houses.intersection(topic_houses):
+                    future_hits.append(graha)
+            window["transit_support"] = future_hits
+            window["transit_snapshot"] = {
+                "sample_date_utc":sample_dt.isoformat().replace("+00:00","Z"),
+                "Jupiter":future_snapshot["positions"]["Jupiter"],
+                "Saturn":future_snapshot["positions"]["Saturn"],
+            }
+            window["combined_relevance_score"] = window["traditional_relevance_score"] + len(future_hits)
+            window["combined_basis"] = "Natal Vimshottari lord connection" + (("; Jupiter/Saturn transit aspect or occupancy at period midpoint: "+", ".join(future_hits)) if future_hits else "; no Jupiter/Saturn transit occupancy/aspect on the relevant houses at period midpoint")
         requested_topics.append({
             "key":key,"area":_sentence(title,title,language),
             "houses":topic_houses,"house_lords":topic_lords,
