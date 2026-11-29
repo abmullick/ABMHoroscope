@@ -267,7 +267,7 @@ def _rule_based_remedies(asc_sign: int, planets: list[dict[str, Any]],
         findings.append({
             "priority": len(findings) + 1, "category": "dasha_focus",
             "planet": lord, "period_type": period_type,
-            "issue": f"{period_label} focus: {lord} ({bengali_planets[lord]})",
+            "issue": f"{period_label} focus: {lord}",
             "chart_basis": f"Current Vimshottari {period_label}: {lord}; sign {planet['sign']}"
                 + (f", Sripati Bhava {bhava}" if bhava else "")
                 + ". This is timing context, not an affliction.",
