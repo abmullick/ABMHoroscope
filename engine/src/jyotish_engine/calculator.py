@@ -14,7 +14,7 @@ import swisseph as swe
 from .models import AstrologySettings, BirthDetails, Horoscope
 from .bengali_calendar import bengali_solar_date
 
-ENGINE_VERSION = "0.3.0"
+ENGINE_VERSION = "0.4.0"
 SIGNS = ("Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
          "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces")
 NAKSHATRAS = (
@@ -92,6 +92,46 @@ def _varga_sign(longitude: float, division: int) -> int:
         start = (0, 3, 6, 9)[element]
         return (start + part) % 12
     raise ValueError(f"Unsupported divisional chart D{division}")
+
+
+def _forward_arc(start, end):
+    return (end - start) % 360.0
+
+
+def _sripati_bhava_chalit(cusps, planets, asc_sign_index):
+    if len(cusps) != 12:
+        raise ValueError('Swiss Ephemeris did not return twelve Sripati cusps')
+    boundaries = [float(value) % 360.0 for value in cusps]
+    spans = [_forward_arc(boundaries[i], boundaries[(i + 1) % 12]) for i in range(12)]
+    if any(span <= 0.0 for span in spans) or abs(sum(spans) - 360.0) > 1e-5:
+        raise ValueError('Invalid Sripati house boundaries returned by Swiss Ephemeris')
+    placements = []
+    occupants = {house: [] for house in range(1, 13)}
+    for planet in planets:
+        longitude = float(planet['longitude']) % 360.0
+        bhava_house = next((i + 1 for i, (start, span) in enumerate(zip(boundaries, spans))
+                            if _forward_arc(start, longitude) < span), None)
+        if bhava_house is None:
+            raise ValueError('Unable to assign a planet to a Sripati bhava')
+        whole_sign_house = ((int(planet['sign_index']) - asc_sign_index) % 12) + 1
+        occupants[bhava_house].append(planet['name'])
+        placements.append({'planet': planet['name'], 'longitude': round(longitude, 8),
+            'sign_index': int(planet['sign_index']), 'sign': planet['sign'],
+            'degree_in_sign': round(float(planet['degree_in_sign']), 8),
+            'retrograde': bool(planet['retrograde']), 'bhava_house': bhava_house,
+            'whole_sign_house': whole_sign_house, 'shifted': bhava_house != whole_sign_house})
+    houses = []
+    for i, (start, span) in enumerate(zip(boundaries, spans)):
+        madhya = (start + span / 2.0) % 360.0
+        sign_index, degree = _sign(madhya)
+        houses.append({'house': i + 1, 'start_longitude': round(start, 8),
+            'end_longitude': round(boundaries[(i + 1) % 12], 8),
+            'span_degrees': round(span, 8), 'madhya_longitude': round(madhya, 8),
+            'madhya_sign_index': sign_index, 'madhya_sign': SIGNS[sign_index],
+            'madhya_degree_in_sign': round(degree, 8), 'planets': occupants[i + 1]})
+    return {'method': 'sripati', 'method_label': 'Sripati Paddhati',
+            'boundary_convention': 'Bhava sandhi; half-open arcs [start, end)',
+            'houses': houses, 'placements': placements}
 
 
 PANCHANGA_YOGAS = (
@@ -243,6 +283,11 @@ class JyotishCalculator:
             houses.append({"house": house_number, "sign_index": sign_index,
                            "sign": SIGNS[sign_index], "planets": occupants})
 
+        sripati_cusps, _sripati_ascmc = swe.houses_ex(
+            jd, birth.latitude, birth.longitude, b"S", swe.FLG_SIDEREAL
+        )
+        bhava_chalit = _sripati_bhava_chalit(sripati_cusps, planet_rows, asc_sign)
+
         charts = {f"D{division}": self._chart(longitudes, asc_longitude, division)
                   for division in VARGAS}
         moon_nak = _nakshatra(longitudes["Moon"])
@@ -266,7 +311,7 @@ class JyotishCalculator:
             ascendant={"longitude": round(asc_longitude, 8), "sign_index": asc_sign,
                        "sign": SIGNS[asc_sign], "degree_in_sign": round(asc_degree, 8),
                        "nakshatra": _nakshatra(asc_longitude)},
-            planets=planet_rows, houses=houses, nakshatra=moon_nak,
+            planets=planet_rows, houses=houses, bhava_chalit=bhava_chalit, nakshatra=moon_nak,
             panchanga=panchanga, bengali_calendar=bengali_calendar, charts=charts, vimshottari=dasha, marriage_analysis=marriage,
         )
 
