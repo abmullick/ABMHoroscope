@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Sparkles, CalendarDays, MapPin, Moon, Sun, Download, LoaderCircle,
   ChevronDown, ChevronUp, Orbit, ChartNoAxesCombined, Clock3, Settings2,
-  Info, ShieldCheck, Activity, Telescope
+  Info, ShieldCheck, Activity, Telescope, Menu, X, BookOpen, LogOut, HelpCircle
 } from "lucide-react";
 
 const API = import.meta.env.VITE_API_BASE_URL || "https://abm-horoscope-api.onrender.com";
@@ -283,6 +283,8 @@ export default function App() {
   const [showDashaExplorer, setShowDashaExplorer] = useState(false);
   const [dashaWorkspaceOpen, setDashaWorkspaceOpen] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [infoPanel, setInfoPanel] = useState<"about" | "help" | null>(null);
   const [geocoding, setGeocoding] = useState(false);
   const [geoError, setGeoError] = useState("");
   const [places, setPlaces] = useState<Place[]>([]);
@@ -494,7 +496,45 @@ export default function App() {
     <header className="topbar">
       <a className="brand" href="#"><span className="brand-mark">ॐ</span><span>ABM <b>HOROSCOPE</b><small>{t("VEDIC ASTROLOGY")}</small></span></a>
       <div className="report-language"><label htmlFor="report-language">{t("REPORT LANGUAGE / প্রতিবেদনের ভাষা")}</label><select id="report-language" value={reportLanguage} onChange={e=>{const next=e.target.value as ReportLanguage;setReportLanguage(next);}}><option value="en">{t("English")}</option><option value="bn">বাংলা</option><option value="both">{t("English + Bengali")}</option></select></div><div className="top-status"><span className={`status-dot ${apiStatus}`}/><span>{t(apiStatus === "online" ? "CALCULATION ENGINE ONLINE" : apiStatus === "checking" ? "CONNECTING TO ENGINE" : "ENGINE UNAVAILABLE")}</span></div>
+      <div className="app-menu-wrap">
+        <button className={`app-menu-trigger ${menuOpen?"is-open":""}`} type="button" aria-expanded={menuOpen} aria-label={reportLanguage==="bn"?"প্রধান মেনু":"Open main menu"} onClick={()=>setMenuOpen(v=>!v)}><Menu size={18}/><span>{reportLanguage==="bn"?"মেনু":"Menu"}</span><ChevronDown size={13}/></button>
+        {menuOpen&&<div className="app-menu-popover">
+          <div className="app-menu-caption">{reportLanguage==="bn"?"ABM HOROSCOPE":"WORKSPACE"}</div>
+          <button type="button" onClick={()=>{setInfoPanel("about");setMenuOpen(false);}}><Info size={16}/><span><b>{reportLanguage==="bn"?"পরিচিতি":"About"}</b><small>{reportLanguage==="bn"?"অ্যাপ ও গণনাপদ্ধতি":"Application and methodology"}</small></span></button>
+          <button type="button" onClick={()=>{setInfoPanel("help");setMenuOpen(false);}}><BookOpen size={16}/><span><b>{reportLanguage==="bn"?"বিস্তারিত সহায়িকা":"Detailed help"}</b><small>{reportLanguage==="bn"?"জন্মছক ও প্রতিবেদন ব্যবহারের নির্দেশিকা":"A guide to charts and reports"}</small></span></button>
+          <div className="app-menu-divider"/>
+          <button type="button" className="app-menu-logout" onClick={()=>{setMenuOpen(false);logout();}}><LogOut size={16}/><span><b>{reportLanguage==="bn"?"সাইন আউট":"Sign out"}</b><small>{reportLanguage==="bn"?"এই সেশন শেষ করুন":"End this session"}</small></span></button>
+        </div>}
+      </div>
     </header>
+
+
+    {infoPanel&&<div className="info-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setInfoPanel(null);}}>
+      <section className="info-modal" role="dialog" aria-modal="true" aria-labelledby="info-modal-title">
+        <header className="info-modal-header">
+          <div><span className="info-modal-kicker">ABM HOROSCOPE · {infoPanel==="about"?(reportLanguage==="bn"?"পরিচিতি":"ABOUT"):(reportLanguage==="bn"?"সহায়িকা":"HELP CENTRE")}</span>
+          <h2 id="info-modal-title">{infoPanel==="about"?(reportLanguage==="bn"?"ABM Horoscope সম্পর্কে":"About ABM Horoscope"):(reportLanguage==="bn"?"বিস্তারিত ব্যবহার নির্দেশিকা":"Detailed Help Guide")}</h2></div>
+          <button type="button" className="info-modal-close" onClick={()=>setInfoPanel(null)} aria-label="Close"><X size={19}/></button>
+        </header>
+        {infoPanel==="about"?<div className="info-modal-content">
+          <div className="about-emblem"><span>ॐ</span><div><b>ABM HOROSCOPE</b><small>{reportLanguage==="bn"?"বৈদিক জ্যোতিষ · গণনাভিত্তিক বিশ্লেষণ":"VEDIC ASTROLOGY · CALCULATION-LED INSIGHT"}</small></div></div>
+          <p>{reportLanguage==="bn"?"ABM Horoscope একটি গণনাভিত্তিক বৈদিক জ্যোতিষ অ্যাপ্লিকেশন। জন্মতথ্য থেকে গ্রহের অবস্থান, লগ্ন, ভাব, বিভাগীয় ছক এবং বিংশোত্তরী দশা নির্ণয় করে প্রতিবেদন তৈরি করে।":"ABM Horoscope is a calculation-led Vedic astrology application. It derives planetary positions, ascendant, houses, divisional charts and Vimshottari Dasha from the supplied birth details."}</p>
+          <div className="about-facts"><div><small>{reportLanguage==="bn"?"গণনা ইঞ্জিন":"CALCULATION ENGINE"}</small><b>{apiVersion||"ABM Jyotish Engine"}</b></div><div><small>{reportLanguage==="bn"?"অয়নাংশ":"AYANAMSA"}</small><b>Lahiri</b></div><div><small>{reportLanguage==="bn"?"জ্যোতির্বৈজ্ঞানিক ভিত্তি":"EPHEMERIS"}</small><b>Swiss Ephemeris</b></div></div>
+          <p className="info-modal-note">{reportLanguage==="bn"?"এটি ঐতিহ্যগত জ্যোতিষচর্চার তথ্যভিত্তিক উপস্থাপনা; নিশ্চিত ভবিষ্যদ্বাণী বা চিকিৎসা, আর্থিক কিংবা আইনি পরামর্শ নয়।":"Astrological interpretations are traditional and informational, not guaranteed predictions or medical, financial or legal advice."}</p>
+        </div>:<div className="info-modal-content help-content">
+          <p className="help-intro">{reportLanguage==="bn"?"নির্ভুল ফলের জন্য জন্মতথ্য সাবধানে পূরণ করুন। নিচের নির্দেশিকায় প্রতিটি অংশের ব্যবহার ব্যাখ্যা করা হয়েছে।":"Enter birth details carefully for reliable calculations. This guide explains the main sections and how to read the results."}</p>
+          <details open><summary>{reportLanguage==="bn"?"১. জন্মতথ্য ও স্থানাঙ্ক":"1. Birth details and coordinates"}</summary><p>{reportLanguage==="bn"?"জন্মতারিখ, স্থানীয় জন্মসময় এবং জন্মসময়ের UTC পার্থক্য লিখুন। স্থান অনুসন্ধানের তালিকা থেকে সঠিক শহর নির্বাচন করুন; অক্ষাংশ ও দ্রাঘিমাংশ সেই নির্বাচনের সঙ্গে মিলবে। সময় বা স্থান ভুল হলে লগ্ন, ভাব ও দশার ফল বদলে যেতে পারে।":"Enter the local birth date and time, plus the UTC offset applicable at birth. Select the correct birthplace from the suggestions; latitude and longitude are populated from that selection. Incorrect time or location can change the ascendant, houses and Dasha calculations."}</p></details>
+          <details><summary>{reportLanguage==="bn"?"২. উন্নত বিকল্প":"2. Advanced options"}</summary><p>{reportLanguage==="bn"?"রাহু-কেতুর মধ্যম বা প্রকৃত অবস্থান, দশাবর্ষের দৈর্ঘ্য এবং বাংলা পঞ্জিকা পদ্ধতি বেছে নেওয়া যায়। কোনো বিশেষ প্রয়োজন না থাকলে ইঞ্জিনের পূর্বনির্ধারিত মান ব্যবহার করুন।":"You can select mean or true lunar nodes, the Dasha-year length and the Bengali calendar method. Leave the engine defaults unchanged unless you have a specific calculation convention to follow."}</p></details>
+          <details><summary>{reportLanguage==="bn"?"৩. জন্মছক, রাশি ও ভাবচক্র":"3. Birth chart, Rashi and Bhava charts"}</summary><p>{reportLanguage==="bn"?"D1 বা রাশিচক্র মূল জন্মছক। ভাবচক্রে গ্রহের ভাব-অবস্থান নির্বাচিত ভাবপদ্ধতি অনুযায়ী দেখানো হয়। রাশি ও ভাবের অবস্থান এক নাও হতে পারে। পূর্ব ভারতীয় বাংলা ছক অথবা উত্তর ভারতীয় হীরকাকৃতি ছক নির্বাচন করা যায়।":"D1 or Rashi is the principal natal chart. The Bhava chart displays house placement according to the selected house method; sign and house positions need not be identical. Choose the Eastern Indian Bengali layout or the North Indian diamond layout."}</p></details>
+          <details><summary>{reportLanguage==="bn"?"৪. বিভাগীয় ছক":"4. Divisional charts"}</summary><p>{reportLanguage==="bn"?"নবাংশ (D9), দশমাংশ (D10) এবং অন্যান্য বিভাগীয় ছক নির্দিষ্ট জীবনক্ষেত্রের সূক্ষ্ম বিচার করতে ব্যবহৃত হয়। প্রতিটি বিভাগীয় ছককে D1-এর বিকল্প হিসেবে নয়, সহায়ক যাচাই হিসেবে পড়ুন।":"Navamsa (D9), Dashamsha (D10) and other divisional charts provide focused views of specific themes. Read them as supporting checks alongside D1, not as replacements for the natal chart."}</p></details>
+          <details><summary>{reportLanguage==="bn"?"৫. বিংশোত্তরী মহাদশা ও অন্তর্দশা":"5. Vimshottari Mahadasha and Antardasha"}</summary><p>{reportLanguage==="bn"?"জন্মনক্ষত্রে চন্দ্রের সুনির্দিষ্ট অবস্থান থেকে জন্মকালীন মহাদশার অবশিষ্টাংশ নির্ণীত হয়। সময়রেখায় মহাদশা, অন্তর্দশা এবং উপলভ্য হলে প্রত্যন্তরদশার সময়সীমা দেখুন। তারিখগুলি নির্বাচিত দশাবর্ষের নিয়মের উপর নির্ভরশীল।":"The birth balance is derived from the Moon's exact position within its birth Nakshatra. The timeline presents Mahadasha, Antardasha and, where available, Pratyantardasha periods. Dates depend on the selected Dasha-year convention."}</p></details>
+          <details><summary>{reportLanguage==="bn"?"৬. বিষয়ভিত্তিক পূর্বাভাস ও AI ব্যাখ্যা":"6. Topic outlook and AI explanations"}</summary><p>{reportLanguage==="bn"?"বিষয়ভিত্তিক পূর্বাভাস প্রথমে নির্ধারিত গণনানিয়মে তৈরি হয়। AI ব্যাখ্যা চাইলে সেটি প্রদত্ত ভাবপতি, গ্রহের অবস্থা ও দশার প্রমাণ সহজ ভাষায় ব্যাখ্যা করে; নতুন গ্রহ-অবস্থান বা যোগ গণনা করে না। অনুকূল, মিশ্র ও সতর্কতামূলক নির্দেশক একসঙ্গে বিবেচনা করুন।":"Topic outlooks are first produced by deterministic rules. When requested, AI explains the supplied house-lord, planetary and Dasha evidence in plain language; it does not calculate new placements or yogas. Consider supportive, mixed and cautionary indicators together."}</p></details>
+          <details><summary>{reportLanguage==="bn"?"৭. পাথর, বৃক্ষমূল ও সতর্কতা":"7. Gemstones, plant roots and cautions"}</summary><p>{reportLanguage==="bn"?"প্রতিকার-সংক্রান্ত অংশকে ঐতিহ্যগত বিশ্বাস হিসেবে দেখুন, নিশ্চিত ফলের প্রতিশ্রুতি হিসেবে নয়। পাথর বা বৃক্ষমূল ধারণের আগে সংশ্লিষ্ট সতর্কতা পড়ুন; স্বাস্থ্য, অর্থ বা আইনি সিদ্ধান্তে পেশাদার পরামর্শের বিকল্প হিসেবে ব্যবহার করবেন না।":"Treat remedies as traditional cultural suggestions, not guaranteed interventions. Read the cautions before considering gemstones or plant roots; do not use them as substitutes for professional medical, financial or legal advice."}</p></details>
+          <details><summary>{reportLanguage==="bn"?"৮. প্রতিবেদন ভাষা ও গোপনীয়তা":"8. Report language and privacy"}</summary><p>{reportLanguage==="bn"?"প্রতিবেদনের ভাষা বাংলা, ইংরেজি অথবা উভয় করা যায়। জন্মতথ্য গণনার জন্য সাময়িকভাবে প্রক্রিয়া করা হয়; এই অ্যাপ সেগুলি স্থায়ীভাবে সংরক্ষণ করে না। সাইন আউট করলে বর্তমান সেশন শেষ হবে।":"Choose English, Bengali or both for the report. Birth details are processed to perform calculations and are not persistently stored by this application. Signing out ends the current session."}</p></details>
+        </div>}
+        <footer className="info-modal-footer"><span>ABM HOROSCOPE</span><button type="button" onClick={()=>setInfoPanel(null)}>{reportLanguage==="bn"?"বন্ধ করুন":"Close"}</button></footer>
+      </section>
+    </div>}
 
     <section className="hero">
       <div className="eyebrow"><Sparkles size={14}/> {t("ANCIENT WISDOM · PRECISION CALCULATIONS")}</div>
