@@ -482,7 +482,7 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
                     {(["all","past","current","upcoming"] as const).map(filter=><button type="button" key={filter} className={dashaFilter===filter?"active":""} onClick={()=>setDashaFilter(filter)}>{filter==="all"?reportUi("All","সব",reportLanguage):filter==="past"?reportUi("Past","অতীত",reportLanguage):filter==="current"?reportUi("Current","বর্তমান",reportLanguage):reportUi("Upcoming","আসন্ন",reportLanguage)}</button>)}
                   </div>
                 </div>
-                <p className="dasha-explorer-note">{reportUi("Exact period boundaries are shown in UTC. Dates are calculated using","প্রতিটি সময়সীমার সঠিক শুরু ও শেষ UTC-তে দেখানো হয়েছে। গণনায় ব্যবহৃত হয়েছে")} {result.settings.dasha_year_days} {reportUi("days per Dasha year.","দিনের দশাবর্ষ।")}</p>
+                <p className="dasha-explorer-note">{reportUi("Exact period boundaries are shown in UTC. Dates are calculated using","প্রতিটি সময়সীমার সঠিক শুরু ও শেষ UTC-তে দেখানো হয়েছে। গণনায় ব্যবহৃত হয়েছে",reportLanguage)} {result.settings.dasha_year_days} {reportUi("days per Dasha year.","দিনের দশাবর্ষ।",reportLanguage)}</p>
                 <div className="dasha-explorer-list">
                   {filteredMahadashas.map(({period,index})=>{
                     const start=new Date(period.start_date_utc).getTime(),end=new Date(period.end_date_utc).getTime();
