@@ -20,8 +20,8 @@ type Horoscope = {
   ascendant: { sign: string; degree_in_sign: number; nakshatra: { name: string; pada: number } };
   nakshatra: { name: string; pada: number };
   planets: Array<{
-    name: string; sign: string; degree_in_sign: number; retrograde: boolean;
-    daily_motion_degrees: number | null; nakshatra: { name: string; pada: number };
+    name: string; sign: string; longitude: number; degree_in_sign: number; retrograde: boolean;
+    daily_motion_degrees: number | null; nakshatra: { name: string; pada: number; longitude_within_nakshatra_degrees: number };
   }>;
   charts: Record<string, DivisionalChart>;
   vimshottari: { starting_lord: string; balance_at_birth_years: number; mahadashas: Mahadasha[]; note: string };
@@ -62,6 +62,21 @@ const REPORT_STAGE_NAMES=[
 const A=(v:string,l:ReportLanguage)=>l==='en'?v:l==='bn'?(ASTRO_BN[v]||REPORT_BN[v]||v):(ASTRO_BN[v]?v+' / '+ASTRO_BN[v]:v);
 
 
+
+const formatDMS = (value:number) => {
+  const totalSeconds=Math.round((value % 30)*3600);
+  const degrees=Math.floor(totalSeconds/3600);
+  const minutes=Math.floor((totalSeconds%3600)/60);
+  const seconds=totalSeconds%60;
+  return `${degrees}° ${String(minutes).padStart(2,"0")}′ ${String(seconds).padStart(2,"0")}″`;
+};
+const formatZodiacDMS = (value:number) => {
+  const totalSeconds=Math.round((value % 360)*3600);
+  const degrees=Math.floor(totalSeconds/3600);
+  const minutes=Math.floor((totalSeconds%3600)/60);
+  const seconds=totalSeconds%60;
+  return `${degrees}° ${String(minutes).padStart(2,"0")}′ ${String(seconds).padStart(2,"0")}″`;
+};
 
 const dateLabel = (value?: string, language: ReportLanguage = "en") => value
   ? new Date(value).toLocaleDateString(language === "bn" ? "bn-BD" : "en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" })
@@ -319,7 +334,7 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
           <div className="chart-card">
             <div className="section-kicker">{t("GRAHA POSITIONS")}</div><h3>{t("Planetary details")}</h3>
             <div className="planet-table"><div className="planet-row planet-header"><b>{t("Planet")}</b><b>{t("Sign")}</b><b>{t("Degree")}</b><b>{t("Nakshatra")}</b><b>{t("Motion")}</b></div>
-              {result.planets.map(p=><div className="planet-row" key={p.name}><b>{a(p.name)}</b><span>{a(p.sign)}</span><span>{p.degree_in_sign.toFixed(2)}°</span><span>{a(p.nakshatra.name)} · {t('Pada')} {p.nakshatra.pada}</span><small>{p.retrograde?t("Retrograde"):t("Direct")}</small></div>)}
+              {result.planets.map(p=><div className="planet-row" key={p.name}><b>{a(p.name)}</b><span>{a(p.sign)}</span><span className="planet-degree"><strong>{formatDMS(p.degree_in_sign)}</strong><small>{reportUi("Absolute", "সম্পূর্ণ দ্রাঘিমা", reportLanguage)}: {formatZodiacDMS(p.longitude)}</small></span><span className="planet-nakshatra"><strong>{a(p.nakshatra.name)} · {t('Pada')} {p.nakshatra.pada}</strong><small>{formatDMS(p.nakshatra.longitude_within_nakshatra_degrees)} {reportUi("within nakshatra","নক্ষত্রের মধ্যে",reportLanguage)}</small></span><small>{p.retrograde?t("Retrograde"):t("Direct")}</small></div>)}
             </div>
           </div>
 
