@@ -69,6 +69,7 @@ export default function App() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [chart, setChart] = useState("D1");
+  const [chartStyle, setChartStyle] = useState("bengali");
   const [selectedDasha, setSelectedDasha] = useState(0);
   const [showSettings, setShowSettings] = useState(false);
   const [geocoding, setGeocoding] = useState(false);
@@ -264,7 +265,10 @@ export default function App() {
           <div className="chart-card">
             <div className="chart-head"><div><div className="section-kicker">{t("VARGA EXPLORER")}</div><h3>{t("Divisional chart placements")}</h3></div><span className="chart-count">{chartKeys.length} charts available</span></div>
             <div className="varga-tabs">{chartKeys.map(key=><button key={key} className={chart===key?"active":""} onClick={()=>setChart(key)}>{key}</button>)}</div>
-            {activeChart && <><div className="varga-summary"><span>{a(activeChart.name)} · {t('Ascendant')} {a(activeChart.ascendant_sign)}</span><span>Whole-sign houses</span></div><div className="placements">{activeChart.placements.map(p=><div className="placement" key={p.planet}><b>{a(p.planet)}</b><span>{a(p.sign)}</span><small>House {p.house}</small></div>)}</div></>}
+            {activeChart && <><div className="varga-summary"><span>{a(activeChart.name)} · {t("Ascendant")} {a(activeChart.ascendant_sign)}</span><span>Whole-sign houses</span></div>
+<div className="kundli-style-tabs"><button className={chartStyle==="bengali"?"active":""} onClick={()=>setChartStyle("bengali")}>Bengali</button><button className={chartStyle==="north"?"active":""} onClick={()=>setChartStyle("north")}>North Indian</button><button className={chartStyle==="south"?"active":""} onClick={()=>setChartStyle("south")}>South Indian</button></div>
+<div className="kundli-frame"><svg className="kundli-svg" viewBox="0 0 400 340" role="img" aria-label="Traditional birth chart"><rect x="1" y="1" width="398" height="338" fill="#182534" stroke="#b89b65" strokeWidth="2"/><path d="M100 0V340 M200 0V340 M300 0V340 M0 85H400 M0 170H400 M0 255H400" stroke="#b89b65" fill="none"/><rect x="100" y="85" width="200" height="170" fill="#111c29" stroke="#b89b65"/>{activeChart.placements.map(p=>{const pts=[[50,43],[150,43],[250,43],[350,43],[350,128],[350,213],[350,298],[250,298],[150,298],[50,298],[50,213],[50,128]];const pt=pts[(p.house-1)%12];return <g key={p.planet}><text x={pt[0]} y={pt[1]} fill="#f0dfb9" fontSize="12" textAnchor="middle">{p.planet.slice(0,2)}</text><text x={pt[0]-38} y={pt[1]-17} fill="#c8ad78" fontSize="8">{p.house}</text></g>;})}<text x="200" y="164" fill="#d8bd84" fontSize="13" textAnchor="middle">{activeChart.name}</text><text x="200" y="183" fill="#91a0af" fontSize="10" textAnchor="middle">Ascendant · {activeChart.ascendant_sign}</text></svg></div>
+<div className="placements">{activeChart.placements.map(p=><div className="placement" key={p.planet}><b>{a(p.planet)}</b><span>{a(p.sign)}</span><small>House {p.house}</small></div>)}</div></>}
           </div>
 
           <div className="chart-card">
