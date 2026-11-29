@@ -413,6 +413,13 @@ export default function App() {
         reportData = mergeReportData(reportData,payload.data);
         provider = payload.provider || provider;
         model = payload.model || model;
+        // Publish each completed stage immediately instead of withholding all
+        // report content until the final stage succeeds.
+        setAiReport({
+          provider, model, language:reportLanguage, report_version:"6.0",
+          interpretation:{...reportData} as AIInterpretation["interpretation"],
+          disclaimer:reportData.limitations || ""
+        });
       }
       if (reportData.planetary_analysis.length !== 9 || reportData.house_analysis.length !== 12) {
         throw new Error("The AI interpretation returned an incomplete report.");
