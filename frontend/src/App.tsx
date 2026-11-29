@@ -69,7 +69,6 @@ export default function App() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [chart, setChart] = useState("D1");
-  const [chartStyle, setChartStyle] = useState("bengali");
   const [selectedDasha, setSelectedDasha] = useState(0);
   const [showSettings, setShowSettings] = useState(false);
   const [geocoding, setGeocoding] = useState(false);
@@ -266,7 +265,7 @@ export default function App() {
             <div className="chart-head"><div><div className="section-kicker">{t("VARGA EXPLORER")}</div><h3>{t("Divisional chart placements")}</h3></div><span className="chart-count">{chartKeys.length} charts available</span></div>
             <div className="varga-tabs">{chartKeys.map(key=><button key={key} className={chart===key?"active":""} onClick={()=>setChart(key)}>{key}</button>)}</div>
             {activeChart && <><div className="varga-summary"><span>{a(activeChart.name)} · {t("Ascendant")} {a(activeChart.ascendant_sign)}</span><span>Whole-sign houses</span></div>
-<div className="kundli-style-tabs"><button className={chartStyle==="bengali"?"active":""} onClick={()=>setChartStyle("bengali")}>Bengali</button><button className={chartStyle==="north"?"active":""} onClick={()=>setChartStyle("north")}>North Indian</button><button className={chartStyle==="south"?"active":""} onClick={()=>setChartStyle("south")}>South Indian</button></div>
+<div className="kundli-style-tabs"><span className="active">Eastern Indian · Bengali style</span></div>
 <div className="kundli-frame eastern-kundli"><svg className="kundli-svg eastern-kundli-svg" viewBox="0 0 400 340" role="img" aria-label="Eastern Indian Bengali Rashi Kundli">
 <rect x="1" y="1" width="398" height="338" fill="#182534" stroke="#c5a66d" strokeWidth="2"/>
 <path d="M100 0V85 M200 0V85 M300 0V85 M100 255V340 M200 255V340 M300 255V340 M0 85H100 M0 170H100 M0 255H100 M300 85H400 M300 170H400 M300 255H400 M100 85H300V255H100Z" stroke="#b89b65" strokeWidth="1.35" fill="none"/>
@@ -284,7 +283,7 @@ return <g key={cell.sign} className={`eastern-sign-cell ${asc?"is-ascendant":""}
 <text x="200" y="157" className="eastern-center-title" textAnchor="middle">{activeChart.name} · রাশিচক্র</text>
 <text x="200" y="178" className="eastern-center-subtitle" textAnchor="middle">Eastern Indian · Bengali Style</text>
 <text x="200" y="197" className="eastern-center-subtitle" textAnchor="middle">লগ্ন · {a(activeChart.ascendant_sign)}</text>
-</svg></div>>
+</svg></div>
 <div className="placements">{activeChart.placements.map(p=><div className="placement" key={p.planet}><b>{a(p.planet)}</b><span>{a(p.sign)}</span><small>House {p.house}</small></div>)}</div></>}
           </div>
 
