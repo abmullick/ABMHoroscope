@@ -76,7 +76,11 @@ footer{display:flex;justify-content:space-between;border-top:1px solid #ffffff12
 @media(max-width:560px){.dasha-workspace-heading{align-items:flex-start;flex-direction:column}.dasha-workspace-button{width:100%}.dasha-workspace-open{inset:5px;max-height:calc(100vh - 10px);padding:14px!important}}
 
 
-/* Bhava Chalit — twelve Sripati houses and their graha placements */
-.bhava-house-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 18px}.bhava-house-grid .placement{min-height:88px}.bhava-house-grid .placement b{color:#d8bd84}.bhava-house-grid .placement span{color:#e7d3a5}.bhava-house-grid .placement small{line-height:1.45}@media(max-width:560px){.bhava-house-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.bhava-house-grid .placement{padding:9px;min-height:82px}}
-
-.bhava-house-grid.bhava-north{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:560px){.bhava-house-grid.bhava-north{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Bhava Chalit — render the twelve Sripati houses in the same kundli frame as D1/Vargas */
+.bhava-kundli{margin:12px auto 18px}
+.bhava-sign-label{font:600 10px 'DM Sans',sans-serif;fill:#e7d3a5}
+.bhava-planet-label{font-size:10px}
+.bhava-kundli .eastern-sign-number{font-size:9px}
+.bhava-kundli .eastern-house-number{font-size:7px}
+.bhava-kundli .north-house-cell.is-ascendant .bhava-sign-label{fill:#f0c978;font-weight:800}
+@media(max-width:560px){.bhava-sign-label{font-size:9px}.bhava-planet-label{font-size:9px}.bhava-kundli .eastern-sign-number{font-size:8px}.bhava-kundli .eastern-house-number{font-size:6.5px}}
