@@ -408,3 +408,116 @@ footer,.app-footer{border-color:var(--lux-line)}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Cinematic motion system — charts, planetary data, dashas and every report section */
+@keyframes abmRiseIn{
+  from{opacity:0;transform:translate3d(0,18px,0);filter:blur(3px)}
+  to{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}
+}
+@keyframes abmSoftReveal{from{opacity:0}to{opacity:1}}
+@keyframes abmGoldSweep{0%{stroke-dashoffset:900;opacity:.35}100%{stroke-dashoffset:0;opacity:1}}
+@keyframes abmChartGlow{0%,100%{filter:drop-shadow(0 0 0 rgba(217,189,131,0))}50%{filter:drop-shadow(0 0 5px rgba(217,189,131,.42))}}
+@keyframes abmOrbitFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes abmPulseDot{0%,100%{opacity:.7;transform:scale(.94)}50%{opacity:1;transform:scale(1.08)}}
+@keyframes abmTimelineFill{from{transform:scaleX(0);transform-origin:left}to{transform:scaleX(1);transform-origin:left}}
+
+/* Main sections enter in a calm, staggered sequence */
+.result-head,.summary-grid>.metric,.panchanga-card,.primary-kundli-card,
+.chart-card,.calculation-meta,.prediction-outlook-card,.app-footer{
+  animation:abmRiseIn .72s cubic-bezier(.2,.72,.22,1) both;
+}
+.summary-grid>.metric:nth-child(2){animation-delay:.07s}
+.summary-grid>.metric:nth-child(3){animation-delay:.14s}
+.summary-grid>.metric:nth-child(4){animation-delay:.21s}
+.results>.chart-card:nth-of-type(2){animation-delay:.06s}
+.results>.chart-card:nth-of-type(3){animation-delay:.11s}
+
+/* Kundli / Rashi / Bhava Chalit / divisional chart drawing */
+.kundli-frame{animation:abmRiseIn .85s cubic-bezier(.2,.72,.22,1) both}
+.kundli-svg path,.kundli-svg line,.kundli-svg polygon,.kundli-svg polyline,
+.eastern-kundli-svg path,.eastern-kundli-svg line,.eastern-kundli-svg polygon,
+.north-kundli-svg path,.north-kundli-svg line,.north-kundli-svg polygon{
+  stroke-dasharray:900;stroke-dashoffset:0;
+  animation:abmGoldSweep 1.45s cubic-bezier(.2,.7,.2,1) both;
+}
+.kundli-svg text,.eastern-kundli-svg text,.north-kundli-svg text{
+  animation:abmSoftReveal .65s ease-out both;
+}
+.kundli-svg text:nth-of-type(2n),.eastern-kundli-svg text:nth-of-type(2n),
+.north-kundli-svg text:nth-of-type(2n){animation-delay:.12s}
+.eastern-planets,.eastern-lagna,.north-house-cell{animation:abmChartGlow 4.5s ease-in-out 1.2s 1}
+.orbit{animation:abmOrbitFloat 5s ease-in-out infinite}
+
+/* Planet positions and placement grids */
+.planet-row,.placement,.meta-grid>div,.panchanga-grid>.metric{
+  animation:abmRiseIn .58s cubic-bezier(.2,.72,.22,1) both;
+}
+.planet-row:nth-child(2),.placement:nth-child(2){animation-delay:.05s}
+.planet-row:nth-child(3),.placement:nth-child(3){animation-delay:.1s}
+.planet-row:nth-child(4),.placement:nth-child(4){animation-delay:.15s}
+.planet-row:nth-child(5),.placement:nth-child(5){animation-delay:.2s}
+.planet-row:nth-child(6),.placement:nth-child(6){animation-delay:.25s}
+.planet-row:nth-child(7),.placement:nth-child(7){animation-delay:.3s}
+.planet-row:nth-child(8),.placement:nth-child(8){animation-delay:.35s}
+.planet-row:nth-child(9),.placement:nth-child(9){animation-delay:.4s}
+.planet-row:hover,.placement:hover{background-color:#d9bd830b;transition:background .25s,transform .25s}
+.planet-row:hover{transform:translateX(3px)}
+
+/* Mahadasha, Antardasha and Pratyantardasha */
+.dasha,.dasha-segment,.antardasha-row,.pratyantar-row,.dasha-explorer-item,
+.dasha-sandhi>div,.prediction-dasha-row{
+  animation:abmRiseIn .56s cubic-bezier(.2,.72,.22,1) both;
+}
+.dasha-segment{position:relative;overflow:hidden}
+.dasha-segment:after{content:"";position:absolute;inset:0 auto 0 0;width:2px;background:linear-gradient(180deg,transparent,#e5c98f,transparent);opacity:0;transition:opacity .25s}
+.dasha-segment.selected:after{opacity:1}
+.dasha-segment.selected{animation:abmChartGlow 2.8s ease-in-out infinite}
+.dasha-timeline:after{content:"";position:absolute}
+.current-dasha{animation:abmRiseIn .65s ease-out both}
+.current-dasha strong{animation:abmSoftReveal .9s ease-out .2s both}
+
+/* Marriage, health, children, remedies and topic-wise interpretation */
+.marriage-card .marriage-summary>.metric,
+.marriage-evidence>.report-entry,.remedy-entry,
+.prediction-topic-card,.prediction-horizon-card,
+.ai-theme,.report-section,.report-entry,.prediction-evidence{
+  animation:abmRiseIn .65s cubic-bezier(.2,.72,.22,1) both;
+}
+.marriage-evidence>.report-entry:nth-child(2n),
+.remedy-entry:nth-child(2n),.prediction-topic-card:nth-child(2n){animation-delay:.08s}
+.report-section{transform-origin:top center}
+.report-entry{transition:border-color .25s,background .25s,transform .25s}
+.report-entry:hover{border-color:#d9bd8345;transform:translateY(-2px)}
+.prediction-topic-card[open] .prediction-topic-body,
+.help-content details[open] p{
+  animation:abmRiseIn .48s cubic-bezier(.2,.72,.22,1) both;
+}
+.prediction-topic-card[open] summary{color:var(--lux-gold-bright)}
+.prediction-horizon-marker span{animation:abmPulseDot 3.2s ease-in-out infinite}
+.progress-track span{animation:abmTimelineFill .9s cubic-bezier(.2,.72,.22,1) both}
+
+/* Tabs and interactive focus states */
+.primary-chart-tabs button,.advanced-varga-tabs button,.varga-tabs button,
+.kundli-style-tabs button,.tabs button,.dasha-filter-tabs button{
+  transition:transform .22s ease,box-shadow .22s ease,background .22s ease,border-color .22s ease;
+}
+.primary-chart-tabs button:hover,.advanced-varga-tabs button:hover,.varga-tabs button:hover,
+.kundli-style-tabs button:hover,.tabs button:hover,.dasha-filter-tabs button:hover{
+  transform:translateY(-2px);box-shadow:0 7px 18px rgba(0,0,0,.22);
+}
+button:active{transition-duration:.08s}
+@media(prefers-reduced-motion:reduce){
+  .result-head,.summary-grid>.metric,.panchanga-card,.primary-kundli-card,.chart-card,
+  .calculation-meta,.prediction-outlook-card,.app-footer,.kundli-frame,.planet-row,
+  .placement,.meta-grid>div,.panchanga-grid>.metric,.dasha,.dasha-segment,
+  .antardasha-row,.pratyantar-row,.dasha-explorer-item,.report-section,.report-entry,
+  .prediction-topic-card,.prediction-horizon-card,.ai-theme,.prediction-evidence{
+    animation:none!important;filter:none!important;transform:none!important
+  }
+  .kundli-svg path,.kundli-svg line,.kundli-svg polygon,.kundli-svg polyline,
+  .eastern-kundli-svg path,.eastern-kundli-svg line,.eastern-kundli-svg polygon,
+  .north-kundli-svg path,.north-kundli-svg line,.north-kundli-svg polygon{
+    animation:none!important;stroke-dasharray:none!important;stroke-dashoffset:0!important
+  }
+}
