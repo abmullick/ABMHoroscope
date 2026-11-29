@@ -124,11 +124,12 @@ def bengali_solar_date(instant: datetime, method: str = "drik") -> dict[str, Any
     if not candidates:
         raise ValueError("Unable to determine Bengali solar month")
     start, month, ingress_jd = max(candidates, key=lambda item: item[0])
-    bangabda = local_day.year - 593
-    if (local_day.month, local_day.day) >= (4, 14):
-        bangabda = local_day.year - 593
-    else:
-        bangabda = local_day.year - 594
+    boishakh_starts = []
+    for ingress_year in (year - 1, year):
+        ingress = _solar_ingress_jd(method, ingress_year, 0.0)
+        boishakh_starts.append(_jd_to_local_date(ingress, instant.tzinfo) + timedelta(days=1))
+    latest_boishakh = max((value for value in boishakh_starts if value <= local_day), default=None)
+    bangabda = (local_day.year - 593) if latest_boishakh and latest_boishakh.year == local_day.year else (local_day.year - 594)
     return {
         "method": method,
         "calendar": "West Bengal traditional solar",
