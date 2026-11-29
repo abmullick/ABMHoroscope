@@ -40,3 +40,17 @@ footer{display:flex;justify-content:space-between;border-top:1px solid #ffffff12
 .summary-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:900px){.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.summary-grid{grid-template-columns:1fr}}
+
+/* Main kundli first; specialist Vargas stay in a quiet disclosure */
+.primary-kundli-card{border-color:rgba(197,166,109,.34)}
+.primary-chart-tabs{margin-top:14px;gap:9px}
+.primary-chart-tabs button{min-width:112px;padding:11px 15px;font-weight:700}
+.chart-intro{margin:6px 0 0;color:var(--muted,#9aa8b8);font-size:12px;line-height:1.55}
+.advanced-vargas{margin:14px 0 18px;border:1px solid rgba(160,174,192,.18);border-radius:12px;background:rgba(7,15,25,.22);padding:0 13px}
+.advanced-vargas summary{cursor:pointer;list-style:none;padding:13px 2px;color:#aeb9c7;font-size:12px;font-weight:600}
+.advanced-vargas summary::-webkit-details-marker{display:none}
+.advanced-vargas summary:after{content:"＋";float:right;color:#c8ad78}
+.advanced-vargas[open] summary:after{content:"−"}
+.advanced-varga-tabs{padding:0 0 13px;display:flex;flex-wrap:wrap;gap:7px}
+.advanced-varga-tabs button{padding:8px 12px;font-size:11px}
+@media(max-width:560px){.primary-chart-tabs{display:grid;grid-template-columns:1fr 1fr}.primary-chart-tabs button{min-width:0}.advanced-varga-tabs{display:flex}}
