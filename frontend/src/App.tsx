@@ -267,7 +267,7 @@ export default function App() {
     const apiBase = API.endsWith("/") ? API.slice(0,-1) : API;
     setAiBusy(true); setAiError("");
     const empty = {executive_summary:"",chart_foundation:"",nakshatra_analysis:"",personality_and_temperament:"",divisional_chart_analysis:"",strengths_and_challenges:[],planetary_analysis:[],house_analysis:[],life_areas:[],yoga_observations:[],dasha_analysis:"",timing_outlook:[],overall_synthesis:"",practical_guidance:[],limitations:""};
-    let combined = aiReport || {provider:"Groq",model:"openai/gpt-oss-120b",language:reportLanguage,report_version:"4.0",interpretation:empty,disclaimer:reportUi("Astrological interpretations are traditional and belief-based, not scientifically established predictions.","জ্যোতিষশাস্ত্রীয় ব্যাখ্যা ঐতিহ্য ও বিশ্বাসভিত্তিক; এগুলি বৈজ্ঞানিকভাবে প্রতিষ্ঠিত ভবিষ্যদ্বাণী নয়।",reportLanguage)};
+    let combined = aiReport || {provider:"Groq",model:"openai/gpt-oss-120b",language:reportLanguage,report_version:"4.0",interpretation:empty,disclaimer:""};
     const first = aiReport ? aiStage : 0;
     let failedIndex = first;
     if (!aiReport) setAiReport(combined);
@@ -477,7 +477,7 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
               <section className="report-section"><h4>{reportUi("15 · Detailed analysis of all 12 houses","১৫ · বারোটি ভাবের বিস্তারিত বিশ্লেষণ",reportLanguage)}</h4>
                 {aiReport.interpretation.house_analysis.map((item,index)=><article className="report-entry" key={index}><h5>{item.house} · {item.signification}</h5><p>{item.interpretation}</p><small>{reportUi("Chart basis:","জন্মছকের ভিত্তি:",reportLanguage)} {item.chart_basis}</small></article>)}
               </section>
-              <div className="ai-disclaimer">{aiReport.disclaimer}</div>
+              {aiReport.disclaimer?.trim() && <div className="ai-disclaimer">{aiReport.disclaimer}</div>}
             </div>}
           </div>
 
