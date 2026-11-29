@@ -84,3 +84,12 @@ footer{display:flex;justify-content:space-between;border-top:1px solid #ffffff12
 .bhava-kundli .eastern-house-number{font-size:7px}
 .bhava-kundli .north-house-cell.is-ascendant .bhava-sign-label{fill:#f0c978;font-weight:800}
 @media(max-width:560px){.bhava-sign-label{font-size:9px}.bhava-planet-label{font-size:9px}.bhava-kundli .eastern-sign-number{font-size:8px}.bhava-kundli .eastern-house-number{font-size:6.5px}}
+
+/* Prioritised traditional remedy recommendations */
+.remedies-section .remedies-note{padding:12px 14px;background:#111c29;border-left:2px solid #b89b65;border-radius:5px;color:#c6d0d9;line-height:1.65}
+.remedy-entry{padding:14px 15px;margin:10px 0;background:#111c29;border:1px solid #ffffff12;border-radius:7px}
+.remedy-priority{display:inline-flex;align-items:center;gap:6px;margin-bottom:7px;color:#d8bd84;font-size:10px;font-weight:700;letter-spacing:.4px}
+.remedy-entry h5{margin:3px 0 8px;color:#f0e5d0;font-size:14px}
+.remedy-entry p{margin:6px 0;line-height:1.65}
+.remedy-entry p b{color:#d8bd84}
+.remedy-caution{display:block;margin-top:8px;color:#c9a77a;line-height:1.55}
