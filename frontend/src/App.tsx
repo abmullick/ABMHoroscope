@@ -51,6 +51,14 @@ const ASTRO_BN: Record<string,string> = {
 "Ashwini":"অশ্বিনী","Bharani":"ভরণী","Krittika":"কৃত্তিকা","Rohini":"রোহিণী","Mrigashira":"মৃগশিরা","Ardra":"আর্দ্রা","Punarvasu":"পুনর্বসু","Pushya":"পুষ্যা","Ashlesha":"অশ্লেষা","Magha":"মঘা","Purva Phalguni":"পূর্বফাল্গুনী","Uttara Phalguni":"উত্তরফাল্গুনী","Hasta":"হস্তা","Chitra":"চিত্রা","Swati":"স্বাতী","Vishakha":"বিশাখা","Anuradha":"অনুরাধা","Jyeshtha":"জ্যেষ্ঠা","Mula":"মূলা","Purva Ashadha":"পূর্বাষাঢ়া","Uttara Ashadha":"উত্তরাষাঢ়া","Shravana":"শ্রবণা","Dhanishta":"ধনিষ্ঠা","Shatabhisha":"শতভিষা","Purva Bhadrapada":"পূর্বভাদ্রপদ","Uttara Bhadrapada":"উত্তরভাদ্রপদ","Revati":"রেবতী"
 };
 const T=(v:string,l:ReportLanguage)=>l==='en'?v:l==='bn'?(REPORT_BN[v]||ASTRO_BN[v]||v):(REPORT_BN[v]?v+' / '+REPORT_BN[v]:ASTRO_BN[v]?v+' / '+ASTRO_BN[v]:v);
+const reportUi=(en:string,bn:string,l:ReportLanguage)=>l==='bn'?bn:l==='both'?en+' / '+bn:en;
+const REPORT_STAGE_NAMES=[
+  ["Executive summary","সারসংক্ষেপ"],["Birth Nakshatra","জন্মনক্ষত্র"],["Personality","ব্যক্তিত্ব"],
+  ["Planets 1–3","প্রথম তিনটি গ্রহ"],["Planets 4–6","পরবর্তী তিনটি গ্রহ"],["Planets 7–9","শেষ তিনটি গ্রহ"],
+  ["Houses 1–3","প্রথম তিনটি ভাব"],["Houses 4–6","পরবর্তী তিনটি ভাব"],["Houses 7–9","পরবর্তী তিনটি ভাব"],["Houses 10–12","শেষ তিনটি ভাব"],
+  ["Career, finances and education","কর্মজীবন, অর্থ ও শিক্ষা"],["Relationships, wellbeing and spirituality","সম্পর্ক, সুস্থতা ও আধ্যাত্মিকতা"],
+  ["Vimshottari Dasha","বিংশোত্তরী দশা"],["Final synthesis","সামগ্রিক উপসংহার"]
+] as const;
 const A=(v:string,l:ReportLanguage)=>l==='en'?v:l==='bn'?(ASTRO_BN[v]||REPORT_BN[v]||v):(ASTRO_BN[v]?v+' / '+ASTRO_BN[v]:v);
 
 
@@ -173,7 +181,7 @@ export default function App() {
     const apiBase = API.endsWith("/") ? API.slice(0,-1) : API;
     setAiBusy(true); setAiError("");
     const empty = {executive_summary:"",chart_foundation:"",nakshatra_analysis:"",personality_and_temperament:"",divisional_chart_analysis:"",strengths_and_challenges:[],planetary_analysis:[],house_analysis:[],life_areas:[],yoga_observations:[],dasha_analysis:"",timing_outlook:[],overall_synthesis:"",practical_guidance:[],limitations:""};
-    let combined = aiReport || {provider:"Groq",model:"openai/gpt-oss-120b",language:reportLanguage,report_version:"4.0",interpretation:empty,disclaimer:"Astrological interpretations are traditional and belief-based, not scientifically established predictions."};
+    let combined = aiReport || {provider:"Groq",model:"openai/gpt-oss-120b",language:reportLanguage,report_version:"4.0",interpretation:empty,disclaimer:reportUi("Astrological interpretations are traditional and belief-based, not scientifically established predictions.","জ্যোতিষশাস্ত্রীয় ব্যাখ্যা ঐতিহ্য ও বিশ্বাসভিত্তিক; এগুলি বৈজ্ঞানিকভাবে প্রতিষ্ঠিত ভবিষ্যদ্বাণী নয়।",reportLanguage)};
     const first = aiReport ? aiStage : 0;
     if (!aiReport) setAiReport(combined);
     try {
@@ -191,7 +199,11 @@ export default function App() {
       }
       setAiError("");
     } catch(e) {
-      setAiError((e instanceof Error?e.message:"AI report failed")+". Any completed sections are retained; tap পূর্ণাঙ্গ প্রতিবেদন চালিয়ে যান to retry this section.");
+      const raw=e instanceof Error?e.message:"AI report failed";
+      const failedStage=REPORT_STAGE_NAMES[Math.min(aiStage,13)];
+      const reason=raw.match(/provider_http_error(?:_(\\d+))?/);
+      const detail=reason?.[1]?reportUi("Provider HTTP "+reason[1],"তথ্য-সরবরাহকারী সংস্থার HTTP ত্রুটি "+reason[1],reportLanguage):reason?reportUi("Provider HTTP error","তথ্য-সরবরাহকারী সংস্থার HTTP ত্রুটি",reportLanguage):raw;
+      setAiError(reportUi("Report section failed: "+failedStage[0]+". "+detail+". Completed sections are retained; continue to retry this section.","প্রতিবেদনের "+failedStage[1]+" অংশটি তৈরি করা যায়নি। "+detail+"। ইতিমধ্যে তৈরি অংশগুলি সংরক্ষিত আছে; চালিয়ে গেলে এই অংশটি আবার তৈরি হবে।",reportLanguage));
     } finally {setAiBusy(false);}
   }
 
@@ -322,34 +334,34 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
 
           <div className="chart-card ai-card">
             <div className="ai-heading"><div><div className="section-kicker">কৃত্রিম বুদ্ধিমত্তাভিত্তিক জ্যোতিষ বিশ্লেষণ</div><h3>আপনার জন্মছক বুঝুন</h3><p>Groq AI গণনা করা জন্মছক বিশ্লেষণ করে। জ্যোতির্বৈজ্ঞানিক গণনা অপরিবর্তিত থাকে।</p></div><span className="ai-provider">GROQ · GPT-OSS-120B</span></div>
-            <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy || !aiEnabled || aiStage>=14}>{aiBusy ? <><LoaderCircle className="spin" size={15}/> {aiWaitSeconds>0 ? `Cooldown · ${aiWaitSeconds}s` : `Stage ${Math.min(aiStage+1,14)} of 14 · ${["Executive summary","Birth Nakshatra","Personality","Planets 1–3","Planets 4–6","Planets 7–9","Houses 1–3","Houses 4–6","Houses 7–9","Houses 10–12","Career, finances and education","Relationships, wellbeing and spirituality","Vimshottari Dasha","Final synthesis"][Math.min(aiStage,13)] || "Complete"}`}</> : !aiEnabled ? <><Info size={15}/> AI চালু করতে ব্যাকএন্ড সেটিংসে GROQ_API_KEY যোগ করুন</> : <><Sparkles size={15}/> {aiStage>0 && aiStage<14 ? "Continue comprehensive report" : "পূর্ণাঙ্গ জন্মপত্রিকা তৈরি করুন"}</>}</button>
-            {aiBusy && <div className="report-progress"><p>Stage {Math.min(aiStage+1,14)} of 14 · {aiWaitSeconds>0 ? `Waiting ${aiWaitSeconds}s to respect Groq free-tier limits` : "Generating section…"}</p><div className="progress-track"><span style={{width:`${(aiStage/14)*100}%`}}/></div></div>}
+            <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy || !aiEnabled || aiStage>=14}>{aiBusy ? <><LoaderCircle className="spin" size={15}/> {aiWaitSeconds>0 ? `Cooldown · ${aiWaitSeconds}s` : `Stage ${Math.min(aiStage+1,14)} of 14 · ${["Executive summary","Birth Nakshatra","Personality","Planets 1–3","Planets 4–6","Planets 7–9","Houses 1–3","Houses 4–6","Houses 7–9","Houses 10–12","Career, finances and education","Relationships, wellbeing and spirituality","Vimshottari Dasha","Final synthesis"][Math.min(aiStage,13)] || "Complete"}`}</> : !aiEnabled ? <><Info size={15}/> AI চালু করতে ব্যাকএন্ড সেটিংসে GROQ_API_KEY যোগ করুন</> : <><Sparkles size={15}/> {aiStage>0 && aiStage<14 ? reportUi("Continue comprehensive report","পূর্ণাঙ্গ প্রতিবেদন চালিয়ে যান",reportLanguage) : "পূর্ণাঙ্গ জন্মপত্রিকা তৈরি করুন"}</>}</button>
+            {aiBusy && <div className="report-progress"><p>{reportUi("Section","অংশ",reportLanguage)} {Math.min(aiStage+1,14)} / 14 · {aiWaitSeconds>0 ? reportUi("Waiting "+aiWaitSeconds+"s to respect provider limits","পরিষেবার সীমা মেনে "+aiWaitSeconds+" সেকেন্ড অপেক্ষা",reportLanguage) : reportUi("Generating section…","অংশ তৈরি হচ্ছে…",reportLanguage)}</p><div className="progress-track"><span style={{width:`${(aiStage/14)*100}%`}}/></div></div>}
             {aiError && <div className="error">{aiError}</div>}
             {aiReport && <div className="ai-report ai-full-report">
-              <div className="report-intro"><span>COMPREHENSIVE HOROSCOPE · REPORT 4.0</span><small>Generated in {aiReport.language === "bn" ? "Bengali" : aiReport.language === "both" ? "English + Bengali" : "English"}</small></div>
-              <section className="report-section"><h4>01 · Executive summary</h4><p>{aiReport.interpretation.executive_summary}</p></section>
-              <section className="report-section"><h4>02 · Birth chart foundation</h4><p>{aiReport.interpretation.chart_foundation}</p></section>
-              <section className="report-section"><h4>03 · Birth Nakshatra analysis</h4><p>{aiReport.interpretation.nakshatra_analysis}</p></section>
-              <section className="report-section"><h4>04 · Personality and temperament</h4><p>{aiReport.interpretation.personality_and_temperament}</p></section>
-              <section className="report-section"><h4>05 · Divisional chart synthesis</h4><p>{aiReport.interpretation.divisional_chart_analysis}</p></section>
-              <section className="report-section"><h4>06 · Strengths and balancing factors</h4>{aiReport.interpretation.strengths_and_challenges.map((item,index)=><article className="report-entry" key={index}><h5>{item.theme}</h5><p>{item.interpretation}</p><small>Supporting: {item.supporting_factors} · Balancing: {item.balancing_factors}</small></article>)}</section>
-              <section className="report-section"><h4>04 · Planet-by-planet interpretation</h4>
-                {aiReport.interpretation.planetary_analysis.map((item,index)=><article className="report-entry" key={index}><h5>{item.planet} · {item.placement}</h5><p>{item.interpretation}</p></article>)}
+              <div className="report-intro"><span>{reportUi("COMPREHENSIVE HOROSCOPE · REPORT 4.0","পূর্ণাঙ্গ জন্মপত্রিকা · প্রতিবেদন ৪.০",reportLanguage)}</span><small>{reportUi("Generated in","প্রতিবেদনের ভাষা",reportLanguage)} {aiReport.language === "bn" ? "বাংলা" : aiReport.language === "both" ? "বাংলা ও ইংরেজি" : "English"}</small></div>
+              <section className="report-section"><h4>{reportUi("01 · Executive summary","০১ · সারসংক্ষেপ",reportLanguage)}</h4><p>{aiReport.interpretation.executive_summary}</p></section>
+              <section className="report-section"><h4>{reportUi("02 · Birth chart foundation","০২ · জন্মছকের ভিত্তি",reportLanguage)}</h4><p>{aiReport.interpretation.chart_foundation}</p></section>
+              <section className="report-section"><h4>{reportUi("03 · Birth Nakshatra analysis","০৩ · জন্মনক্ষত্র বিশ্লেষণ",reportLanguage)}</h4><p>{aiReport.interpretation.nakshatra_analysis}</p></section>
+              <section className="report-section"><h4>{reportUi("04 · Personality and temperament","০৪ · ব্যক্তিত্ব ও মানসিক প্রকৃতি",reportLanguage)}</h4><p>{aiReport.interpretation.personality_and_temperament}</p></section>
+              <section className="report-section"><h4>{reportUi("05 · Divisional chart synthesis","০৫ · বিভাগীয় জন্মছকের সমন্বিত বিশ্লেষণ",reportLanguage)}</h4><p>{aiReport.interpretation.divisional_chart_analysis}</p></section>
+              <section className="report-section"><h4>{reportUi("06 · Strengths and balancing factors","০৬ · শক্তির দিক ও ভারসাম্য রক্ষার উপাদান",reportLanguage)}</h4>{aiReport.interpretation.strengths_and_challenges.map((item,index)=><article className="report-entry" key={index}><h5>{item.theme}</h5><p>{item.interpretation}</p><small>{reportUi("Supporting:","সহায়ক দিক:",reportLanguage)} {item.supporting_factors} · {reportUi("Balancing:","ভারসাম্যের দিক:",reportLanguage)} {item.balancing_factors}</small></article>)}</section>
+              <section className="report-section"><h4>{reportUi("07 · Planet-by-planet interpretation","০৭ · প্রতিটি গ্রহের বিশ্লেষণ",reportLanguage)}</h4>
+                {aiReport.interpretation.planetary_analysis.map((item,index)=><article className="report-entry" key={index}><h5>{a(item.planet)} · {item.placement}</h5><p>{item.interpretation}</p></article>)}
               </section>
-              <section className="report-section"><h4>05 · Detailed analysis of all 12 houses</h4>
-                {aiReport.interpretation.house_analysis.map((item,index)=><article className="report-entry" key={index}><h5>{item.house} · {item.signification}</h5><p>{item.interpretation}</p><small>Chart basis: {item.chart_basis}</small></article>)}
+              <section className="report-section"><h4>{reportUi("08 · Detailed analysis of all 12 houses","০৮ · বারোটি ভাবের বিস্তারিত বিশ্লেষণ",reportLanguage)}</h4>
+                {aiReport.interpretation.house_analysis.map((item,index)=><article className="report-entry" key={index}><h5>{item.house} · {item.signification}</h5><p>{item.interpretation}</p><small>{reportUi("Chart basis:","জন্মছকের ভিত্তি:",reportLanguage)} {item.chart_basis}</small></article>)}
               </section>
-              <section className="report-section"><h4>06 · Major areas of life</h4>
+              <section className="report-section"><h4>{reportUi("09 · Major areas of life","০৯ · জীবনের গুরুত্বপূর্ণ ক্ষেত্র",reportLanguage)}</h4>
                 {aiReport.interpretation.life_areas.map((item,index)=><article className="report-entry" key={index}><h5>{item.area}</h5><p>{item.interpretation}</p><small>Chart basis: {item.chart_basis}</small></article>)}
               </section>
-              <section className="report-section"><h4>07 · Yoga observations</h4><ul>{aiReport.interpretation.yoga_observations.map((item,index)=><li key={index}>{item}</li>)}</ul></section>
-              <section className="report-section"><h4>08 · Vimshottari Dasha interpretation</h4><p>{aiReport.interpretation.dasha_analysis}</p></section>
-              <section className="report-section"><h4>09 · Period-wise outlook</h4>
-                {aiReport.interpretation.timing_outlook.map((item,index)=><article className="report-entry" key={index}><h5>{item.period}</h5><p>{item.interpretation}</p><small>Calculated dates: {item.dates_basis}</small></article>)}
+              <section className="report-section"><h4>{reportUi("10 · Yoga observations","১০ · যোগ-সংক্রান্ত পর্যবেক্ষণ",reportLanguage)}</h4><ul>{aiReport.interpretation.yoga_observations.map((item,index)=><li key={index}>{item}</li>)}</ul></section>
+              <section className="report-section"><h4>{reportUi("11 · Vimshottari Dasha interpretation","১১ · বিংশোত্তরী দশার বিশ্লেষণ",reportLanguage)}</h4><p>{aiReport.interpretation.dasha_analysis}</p></section>
+              <section className="report-section"><h4>{reportUi("12 · Period-wise outlook","১২ · সময়কালভিত্তিক সম্ভাবনার বিশ্লেষণ",reportLanguage)}</h4>
+                {aiReport.interpretation.timing_outlook.map((item,index)=><article className="report-entry" key={index}><h5>{item.period}</h5><p>{item.interpretation}</p><small>{reportUi("Calculated dates:","গণনাকৃত সময়সীমা:",reportLanguage)} {item.dates_basis}</small></article>)}
               </section>
-              <section className="report-section"><h4>10 · Overall synthesis</h4><p>{aiReport.interpretation.overall_synthesis}</p></section>
-              <section className="report-section"><h4>11 · Practical guidance</h4><ul>{aiReport.interpretation.practical_guidance.map((item,index)=><li key={index}>{item}</li>)}</ul></section>
-              <section className="report-section"><h4>12 · Scope and limitations</h4><p>{aiReport.interpretation.limitations}</p></section>
+              <section className="report-section"><h4>{reportUi("13 · Overall synthesis","১৩ · সামগ্রিক মূল্যায়ন",reportLanguage)}</h4><p>{aiReport.interpretation.overall_synthesis}</p></section>
+              <section className="report-section"><h4>{reportUi("14 · Practical guidance","১৪ · বাস্তবসম্মত পরামর্শ",reportLanguage)}</h4><ul>{aiReport.interpretation.practical_guidance.map((item,index)=><li key={index}>{item}</li>)}</ul></section>
+              <section className="report-section"><h4>{reportUi("15 · Scope and limitations","১৫ · বিশ্লেষণের পরিধি ও সীমাবদ্ধতা",reportLanguage)}</h4><p>{aiReport.interpretation.limitations}</p></section>
               <div className="ai-disclaimer">{aiReport.disclaimer}</div>
             </div>}
           </div>
