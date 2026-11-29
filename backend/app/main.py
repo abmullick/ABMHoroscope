@@ -82,6 +82,7 @@ def metadata():
         "ai_interpretation_enabled": bool(os.getenv("GROQ_API_KEY")),
         "ai_provider": "Groq" if os.getenv("GROQ_API_KEY") else None,
         "ai_model": os.getenv("GROQ_MODEL", "openai/gpt-oss-120b") if os.getenv("GROQ_API_KEY") else None,
+        "ai_fallback_model": os.getenv("GROQ_FALLBACK_MODEL", "openai/gpt-oss-20b") if os.getenv("GROQ_API_KEY") else None,
     }
 
 
