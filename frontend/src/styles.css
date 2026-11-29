@@ -93,3 +93,13 @@ footer{display:flex;justify-content:space-between;border-top:1px solid #ffffff12
 .remedy-entry p{margin:6px 0;line-height:1.65}
 .remedy-entry p b{color:#d8bd84}
 .remedy-caution{display:block;margin-top:8px;color:#c9a77a;line-height:1.55}
+
+
+.marriage-timing-details{margin-top:14px;padding:0 12px;background:#111b28;border:1px solid #ffffff12;border-radius:7px}
+.marriage-timing-details>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;cursor:pointer;list-style:none}
+.marriage-timing-details>summary::-webkit-details-marker{display:none}
+.marriage-timing-details>summary h4{margin:0;color:#d8bd84;font-size:13px;line-height:1.45}
+.marriage-timing-details>summary:after{content:"＋";flex:0 0 auto;color:#c8ad78;font-size:17px;font-weight:500}
+.marriage-timing-details[open]>summary:after{content:"−"}
+.marriage-timing-details>.antardasha-list{padding:0 0 8px}
+.marriage-timing-details>.disclaimer{margin:8px 0 12px}
