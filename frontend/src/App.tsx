@@ -46,17 +46,15 @@ type Horoscope = {
   julian_day_ut: number;
 };
 type Place = { label: string; lat: number; lon: number };
-type AIInterpretation = { provider: string; model: string; language: ReportLanguage; interpretation: {
-  executive_summary: string; chart_foundation: string; nakshatra_analysis: string; personality_and_temperament: string;
-  divisional_chart_analysis: string; strengths_and_challenges: Array<{theme:string;supporting_factors:string;balancing_factors:string;interpretation:string}>;
-  report_version?: string;
-  planetary_analysis: Array<{planet:string;placement:string;interpretation:string}>;
-  life_areas: Array<{area:string;interpretation:string;chart_basis:string;key?:string;assessment?:string;dasha_windows?:Array<{mahadasha:string;antardasha:string;start_date_utc:string;end_date_utc:string}>}>;
-  yoga_observations: string[]; dasha_analysis: string;
-  timing_outlook: Array<{period:string;interpretation:string;dates_basis:string}>;
-  overall_synthesis: string; practical_guidance: string[]; limitations: string;
-   remedies: Array<{priority:number;issue:string;chart_basis:string;recommended_focus:string;gemstone:string;plant_root:string;mantra:string;simple_alternative:string;caution:string;confidence:string}>; overall_note: string;
-}; disclaimer: string };
+type AIInterpretation = {
+  provider: string;
+  model: string;
+  language: ReportLanguage;
+  topic_interpretations: Array<{key:string;interpretation:string}>;
+  horizon_interpretations: Array<{period:string;interpretation:string}>;
+  source: "prediction_outlook.py";
+  source_is_immutable: true;
+};
 type ReportLanguage = 'en' | 'bn' | 'both';
 const REPORT_BN: Record<string,string> = {
 "01 / BIRTH DETAILS":"০১ / জন্মের বিবরণ","Build your birth chart":"জন্মছক তৈরি করুন","Date of birth":"জন্মতারিখ","Birth time":"জন্মসময়","UTC offset at birth":"জন্মসময়ের UTC পার্থক্য","Birthplace":"জন্মস্থান","Advanced options":"উন্নত বিকল্প","OPTIONAL":"ঐচ্ছিক","Rahu / Ketu calculation":"রাহু / কেতু গণনা","Use engine default":"ইঞ্জিনের পূর্বনির্ধারিত মান","Mean lunar node":"মধ্যম চন্দ্রনোড","True lunar node":"প্রকৃত চন্দ্রনোড","Vimshottari Dasha year":"বিংশোত্তরী দশাবর্ষ","Generate horoscope":"জন্মপত্রিকা তৈরি করুন","Calculating horoscope…":"জন্মপত্রিকা গণনা হচ্ছে…","Export JSON":"JSON রপ্তানি","02 / YOUR HOROSCOPE":"০২ / আপনার জন্মপত্রিকা","ASCENDANT":"লগ্ন","JANMA NAKSHATRA":"জন্মনক্ষত্র","VARGA EXPLORER":"বর্গচক্র অনুসন্ধান","Divisional chart placements":"বিভাগীয় চক্রে গ্রহের অবস্থান","GRAHA POSITIONS":"গ্রহের অবস্থান","Planetary details":"গ্রহের বিস্তারিত","Planet":"গ্রহ","Sign":"রাশি","Degree":"ডিগ্রি","Nakshatra":"নক্ষত্র","Motion":"গতি","Retrograde":"বক্রী","Direct":"মার্গী","Panchanga":"পঞ্জিকা","Tithi":"তিথি","Paksha":"পক্ষ","Yoga":"যোগ","Karana":"করণ","Sunrise":"সূর্যোদয়","Sunset":"সূর্যাস্ত","Ishtakaal":"ইষ্টকাল","Shukla":"শুক্লপক্ষ","Krishna":"কৃষ্ণপক্ষ","VIMSHOTTARI TIMELINE":"বিংশোত্তরী দশার সময়রেখা","Mahadasha & Antardasha":"মহাদশা ও অন্তর্দশা","SUB-PERIODS":"অন্তর্দশা","CALCULATION RECORD":"গণনার নথি","Technical details":"গণনার বিবরণ","Ayanamsa":"অয়নাংশ","Lunar nodes":"চন্দ্রনোড","Dasha year":"দশাবর্ষ","Julian day UT":"জুলিয়ান দিবস (UT)","Your chart awaits":"আপনার জন্মছকের অপেক্ষায়","Ascendant":"লগ্ন","House":"ভাব","Pada":"পদ","Name":"নাম","Latitude":"অক্ষাংশ","Longitude":"দ্রাঘিমাংশ","Coordinates selected ·":"নির্বাচিত স্থানাঙ্ক ·","Finding matching places…":"স্থান খোঁজা হচ্ছে…","SELECT THE CORRECT LOCATION":"সঠিক জন্মস্থানটি নির্বাচন করুন","Start typing a city or place…":"শহর বা স্থানের নাম লিখুন…","Birth balance":"জন্মকালীন অবশিষ্ট দশা","Starting lord":"দশাপতি","Mahadasha":"মহাদশা","Antardasha":"অন্তর্দশা","Antardashas":"টি অন্তর্দশা","years":"বছর","days":"দিন","mean":"মধ্যম","true":"প্রকৃত","Whole-sign houses":"পূর্ণরাশি ভাবপদ্ধতি","Eastern Indian · Bengali style":"পূর্ব ভারতীয় পদ্ধতি · বাংলা রীতি","Eastern Indian · Bengali Style":"পূর্ব ভারতীয় পদ্ধতি · বাংলা রীতি","Advanced divisional charts · অন্যান্য বিভাগীয় চক্র":"উন্নত বিভাগীয় চক্র","ANCIENT WISDOM · PRECISION CALCULATIONS":"প্রাচীন জ্যোতিষজ্ঞান · নির্ভুল জ্যোতির্বৈজ্ঞানিক গণনা","Your Cosmic Story,":"আপনার মহাজাগতিক কাহিনি,","Unveiled.":"উন্মোচিত।","Ancient Wisdom. A Deeper Understanding of You.":"প্রাচীন জ্যোতিষজ্ঞান। নিজেকে জানার আরও গভীর উপলব্ধি।","A journey through your stars, planetary alignments and life’s possibilities.":"আপনার নক্ষত্র, গ্রহের অবস্থান এবং জীবনের সম্ভাবনার এক যাত্রা।","REPORT LANGUAGE / প্রতিবেদনের ভাষা":"প্রতিবেদনের ভাষা","Birth details are processed in memory and are not saved by this application.":"জন্মতথ্য সাময়িকভাবে প্রক্রিয়া করা হয়; এই অ্যাপ সেগুলি সংরক্ষণ করে না।","Generate your chart to explore planetary placements, 12 divisional charts and Vimshottari Dasha timelines.":"গ্রহের অবস্থান, ১২টি বিভাগীয় চক্র এবং বিংশোত্তরী দশার সময়রেখা দেখতে জন্মছক তৈরি করুন।","LAGNA · লগ্ন":"লগ্ন","JANMA RASHI · জন্মরাশি":"জন্মরাশি","JANMA NAKSHATRA · জন্মনক্ষত্র":"জন্মনক্ষত্র","চন্দ্রের অবস্থান অনুযায়ী · Moon sign":"চন্দ্রের অবস্থান অনুযায়ী","PRIMARY BIRTH CHART · মূল জন্মছক":"প্রধান জন্মছক · মূল জন্মছক","D1–D27 Vargas":"D1–D27 বিভাগীয় চক্র","COMPREHENSIVE HOROSCOPE · REPORT 4.0":"পূর্ণাঙ্গ জন্মপত্রিকা · প্রতিবেদন ৪.০","Bengali":"বাংলা","English + Bengali":"বাংলা ও ইংরেজি","Traditional Jyotish calculations · For informational and cultural use":"প্রচলিত জ্যোতিষশাস্ত্রীয় গণনা · তথ্য ও সাংস্কৃতিক চর্চার উদ্দেশ্যে","Person's name":"জাতক/জাতিকার নাম","Birth chart":"জন্মছক","ENGINE":"গণনাযন্ত্র","VEDIC ASTROLOGY":"বৈদিক জ্যোতিষ","CALCULATION ENGINE ONLINE":"গণনাযন্ত্র সচল","CONNECTING TO ENGINE":"গণনাযন্ত্রের সঙ্গে সংযোগ হচ্ছে","ENGINE UNAVAILABLE":"গণনাযন্ত্র অনুপলব্ধ","No matching places found. Try adding a state or country.":"কোনও স্থান মেলেনি। রাজ্য বা দেশের নাম যোগ করে দেখুন।","Location search is temporarily unavailable.":"এই মুহূর্তে স্থান অনুসন্ধান করা যাচ্ছে না।","Unable to search for this birthplace.":"জন্মস্থান খোঁজা যাচ্ছে না।","Complete the birth date, birth time and select a birthplace from the suggestions.":"জন্মতারিখ, জন্মসময় পূরণ করুন এবং তালিকা থেকে জন্মস্থান নির্বাচন করুন।","Latitude and longitude must be valid numbers.":"অক্ষাংশ ও দ্রাঘিমাংশের মান সঠিক সংখ্যা হতে হবে।","Enter the birth-time UTC offset in ±HH:MM format.":"জন্মসময়ের UTC পার্থক্য ±HH:MM বিন্যাসে লিখুন।","Calculation request failed":"গণনার অনুরোধ ব্যর্থ হয়েছে","Unable to reach the calculation service":"গণনা পরিষেবার সঙ্গে সংযোগ করা যাচ্ছে না","Privacy":"গোপনীয়তা","Chart style":"কুণ্ডলীর ধরন","North Indian · Diamond style":"উত্তর ভারতীয় পদ্ধতি · হীরকাকৃতি","North Indian":"উত্তর ভারতীয়","Eastern Indian · Bengali style":"পূর্ব ভারতীয় পদ্ধতি · বাংলা রীতি","Eastern Indian · Bengali Style":"পূর্ব ভারতীয় পদ্ধতি · বাংলা রীতি","lahiri":"লাহিড়ী","English":"ইংরেজি","English + Bengali":"বাংলা ও ইংরেজি","VEDIC ASTROLOGY":"বৈদিক জ্যোতিষ","REPORT LANGUAGE / প্রতিবেদনের ভাষা":"প্রতিবেদনের ভাষা","CALCULATION ENGINE ONLINE":"গণনাযন্ত্র সচল","CONNECTING TO ENGINE":"গণনাযন্ত্রের সঙ্গে সংযোগ হচ্ছে","ENGINE UNAVAILABLE":"গণনাযন্ত্র অনুপলব্ধ","SELECT THE CORRECT LOCATION":"সঠিক জন্মস্থানটি নির্বাচন করুন","Finding matching places…":"মিলযুক্ত স্থান খোঁজা হচ্ছে…","You can leave the other settings on their defaults. Surya Siddhanta mode uses a documented classical solar mean-motion and manda model; its traditional local sunrise edge cases are not yet fully validated.":"অন্য বিকল্পগুলি পূর্বনির্ধারিত অবস্থায় রাখতে পারেন। সূর্যসিদ্ধান্ত পদ্ধতিতে ধ্রুপদি সূর্যগতির গড় মান ও মন্দফল-ভিত্তিক মডেল ব্যবহার করা হয়; স্থানীয় সূর্যোদয়ের কিছু বিশেষ পরিস্থিতির যাচাই এখনও সম্পূর্ণ হয়নি।","Swiss Ephemeris · Lahiri":"সুইস এফিমেরিস · লাহিড়ী অয়নাংশ","days per Dasha year.":"দিনের দশাবর্ষ।","CURRENT":"বর্তমান","COMPLETED":"সমাপ্ত","UPCOMING":"আসন্ন","NOW":"এখন","No Dasha periods match this filter.":"এই বাছাইয়ে কোনো দশার সময়কাল মেলেনি।","Traditional Jyotish calculations · For informational and cultural use":"প্রচলিত জ্যোতিষশাস্ত্রীয় গণনা · তথ্য ও সাংস্কৃতিক চর্চার উদ্দেশ্যে"
@@ -191,140 +189,7 @@ const remedyText=(value:string|undefined,l:ReportLanguage)=>{
  return l==="both"?value+" / "+out:out;
 };
 
-const REPORT_STAGE_NAMES=[
-  ["Executive summary","সারসংক্ষেপ"],["Birth Nakshatra","জন্মনক্ষত্র"],["Personality","ব্যক্তিত্ব"],
-  ["Planets 1–3","প্রথম তিনটি গ্রহ"],["Planets 4–6","পরবর্তী তিনটি গ্রহ"],["Planets 7–9","শেষ তিনটি গ্রহ"],
-  ["Career, finances and education","কর্মজীবন, অর্থ ও শিক্ষা"],["Relationships, wellbeing and spirituality","সম্পর্ক, সুস্থতা ও আধ্যাত্মিকতা"],
-  ["Vimshottari Dasha","বিংশোত্তরী দশা"],["Final synthesis","সামগ্রিক উপসংহার"]
-] as const;
-const A=(v:string,l:ReportLanguage)=>{const bn=ASTRO_BN[v]||REPORT_BN[v]||v;return l==='en'?v:l==='bn'?bn:(bn===v?v:v+' / '+bn);};
 
-
-
-const formatDMS = (value:number) => {
-  const totalSeconds=Math.round((value % 30)*3600);
-  const degrees=Math.floor(totalSeconds/3600);
-  const minutes=Math.floor((totalSeconds%3600)/60);
-  const seconds=totalSeconds%60;
-  return `${degrees}° ${String(minutes).padStart(2,"0")}′ ${String(seconds).padStart(2,"0")}″`;
-};
-const formatZodiacDMS = (value:number) => {
-  const totalSeconds=Math.round((value % 360)*3600);
-  const degrees=Math.floor(totalSeconds/3600);
-  const minutes=Math.floor((totalSeconds%3600)/60);
-  const seconds=totalSeconds%60;
-  return `${degrees}° ${String(minutes).padStart(2,"0")}′ ${String(seconds).padStart(2,"0")}″`;
-};
-
-const dateLabel = (value?: string, language: ReportLanguage = "en") => {
- if(!value)return "—";
- const options:Intl.DateTimeFormatOptions={day:"2-digit",month:"short",year:"numeric",timeZone:"UTC"};
- const en=new Date(value).toLocaleDateString("en-GB",options);
- const bn=new Date(value).toLocaleDateString("bn-BD",options);
- return language==="bn"?bn:language==="both"?en+" / "+bn:en;
-};
-
-// Merge section arrays instead of shallow-replacing them. Each report stage
-// contributes a different subset (three houses/planets); retries replace the
-// matching entries without deleting results from previously completed stages.
-function mergeReportData(existing: Record<string, any>, incoming: Record<string, any>) {
-  const merged: Record<string, any> = { ...existing };
-  const identityFields: Record<string, string> = {
-        planetary_analysis: "planet",
-    life_areas: "area",
-    strengths_and_challenges: "theme",
-    timing_outlook: "period",
-  };
-  for (const [key, value] of Object.entries(incoming)) {
-    if (!Array.isArray(value)) {
-      merged[key] = value;
-      continue;
-    }
-    const current = Array.isArray(merged[key]) ? [...merged[key]] : [];
-    const identityField = identityFields[key];
-    for (const item of value) {
-      const identity = identityField && item && typeof item === "object"
-        ? String(item[identityField] ?? "").trim().toLocaleLowerCase()
-        : typeof item === "string" ? item.trim() : JSON.stringify(item);
-      const index = current.findIndex((old: any) => {
-        const oldIdentity = identityField && old && typeof old === "object"
-          ? String(old[identityField] ?? "").trim().toLocaleLowerCase()
-          : typeof old === "string" ? old.trim() : JSON.stringify(old);
-        return identity !== "" && oldIdentity === identity;
-      });
-      if (index >= 0) current[index] = item;
-      else current.push(item);
-    }
-    merged[key] = current;
-  }
-  return merged;
-}
-
-export default function App() {
-  const [reportLanguage,setReportLanguage]=useState<ReportLanguage>(()=>{const v=localStorage.getItem("abm-horoscope-report-language");return v==="bn"||v==="both"?v:"en";});
-  useEffect(()=>{localStorage.setItem("abm-horoscope-report-language",reportLanguage);},[reportLanguage]);
-  const t=(v:string)=>T(v,reportLanguage); const a=(v:string)=>A(v,reportLanguage);
-  const [name, setName] = useState("");
-  const [date, setDate] = useState("");
-  const [time, setTime] = useState("");
-  const [offset, setOffset] = useState("+05:30");
-  const [place, setPlace] = useState("");
-  const [lat, setLat] = useState("");
-  const [lon, setLon] = useState("");
-  const [nodeType, setNodeType] = useState<"" | "mean" | "true">("");
-  const [dashaYearDays, setDashaYearDays] = useState("");
-  const [calendarMethod, setCalendarMethod] = useState<"drik" | "surya_siddhanta">("drik");
-  const [result, setResult] = useState<Horoscope | null>(null);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [chart, setChart] = useState("D1");
-  const [kundliStyle, setKundliStyle] = useState<"east" | "north">(()=>{const v=localStorage.getItem("abm-horoscope-kundli-style");return v==="north"?"north":"east";});
-  useEffect(()=>{localStorage.setItem("abm-horoscope-kundli-style",kundliStyle);},[kundliStyle]);
-  const [selectedDasha, setSelectedDasha] = useState(0);
-  const [selectedAntardasha, setSelectedAntardasha] = useState(0);
-  const [dashaFilter, setDashaFilter] = useState<"all" | "past" | "current" | "upcoming">("all");
-  const [dashaSearch, setDashaSearch] = useState("");
-  const [showDashaExplorer, setShowDashaExplorer] = useState(false);
-  const [dashaWorkspaceOpen, setDashaWorkspaceOpen] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
-  const [geocoding, setGeocoding] = useState(false);
-  const [geoError, setGeoError] = useState("");
-  const [places, setPlaces] = useState<Place[]>([]);
-  const [placeSelected, setPlaceSelected] = useState(false);
-  const [apiStatus, setApiStatus] = useState<"checking" | "online" | "offline">("checking");
-  const [apiVersion, setApiVersion] = useState("");
-  const [aiEnabled, setAiEnabled] = useState(false);
-  const [aiBusy, setAiBusy] = useState(false);
-  const [aiReport, setAiReport] = useState<AIInterpretation | null>(null);
-  const [aiError, setAiError] = useState("");
-  const [aiStage, setAiStage] = useState(0);
-  const [aiWaitSeconds, setAiWaitSeconds] = useState(0);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch(`${API.replace(/\/$/, "")}/api/v1/metadata`, { signal: controller.signal })
-      .then(response => { if (!response.ok) throw new Error("API unavailable"); return response.json(); })
-      .then(data => { setApiStatus("online"); setApiVersion(data.engine_version || ""); setAiEnabled(Boolean(data.ai_interpretation_enabled)); })
-      .catch(() => { if (!controller.signal.aborted) setApiStatus("offline"); });
-    return () => controller.abort();
-  }, []);
-
-  useEffect(() => {
-    const query = place.trim();
-    if (placeSelected || query.length < 2) {
-      setPlaces([]); setGeocoding(false); setGeoError("");
-      return;
-    }
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      setGeocoding(true); setGeoError("");
-      try {
-        const response = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=6`, { signal: controller.signal });
-        if (!response.ok) throw new Error("Location search is temporarily unavailable.");
-        const data = await response.json();
-        const matches = (data.features || []).map((feature: any) => {
-          const p = feature.properties || {};
-          const coordinates = feature.geometry?.coordinates || [];
           const label = [p.name, p.city, p.state, p.country].filter((value, index, values) => value && values.indexOf(value) === index).join(", ");
           return { label, lon: Number(coordinates[0]), lat: Number(coordinates[1]) };
         }).filter((item: Place) => item.label && Number.isFinite(item.lat) && Number.isFinite(item.lon));
@@ -369,62 +234,39 @@ export default function App() {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail || "Calculation request failed");
-      setResult(payload); setChart("D1"); setSelectedDasha(Math.max(0, payload.vimshottari.mahadashas.findIndex((d:Mahadasha)=>d.lord===payload.vimshottari.current?.mahadasha))); setSelectedAntardasha(0); setAiReport(null); setAiStage(0); setAiWaitSeconds(0);
+      setResult(payload); setChart("D1"); setSelectedDasha(Math.max(0, payload.vimshottari.mahadashas.findIndex((d:Mahadasha)=>d.lord===payload.vimshottari.current?.mahadasha))); setSelectedAntardasha(0); setAiReport(null);
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to reach the calculation service"); }
     finally { setBusy(false); }
   }
 
   async function generateAIInterpretation() {
-    if (!result) return;
+    if (!result?.predictions) {
+      setAiError(reportUi("Deterministic prediction results are missing. Generate the birth chart again.","নিয়মভিত্তিক পূর্বাভাসের ফল পাওয়া যায়নি। আবার জন্মছক তৈরি করুন।",reportLanguage));
+      return;
+    }
     const apiBase = API.endsWith("/") ? API.slice(0,-1) : API;
-    const stages = ["overview","nakshatra","personality","planets_1","planets_2","planets_3","life_areas_1","life_areas_2","dasha","synthesis"];
-    const resuming = Boolean(aiReport);
-    const startIndex = resuming ? Math.min(aiStage, stages.length - 1) : 0;
-    setAiBusy(true); setAiError(""); setAiWaitSeconds(0);
-    if (!resuming) setAiStage(0);
-    let reportData: Record<string, any> = resuming ? {...aiReport!.interpretation} : {
-      executive_summary:"", chart_foundation:"", nakshatra_analysis:"", personality_and_temperament:"",
-      divisional_chart_analysis:"", strengths_and_challenges:[], planetary_analysis:[], 
-      life_areas:[], yoga_observations:[], dasha_analysis:"", timing_outlook:[], overall_synthesis:"",
-      practical_guidance:[], limitations:"", remedies:[], overall_note:""
-    };
-    let provider = resuming ? aiReport!.provider : "Groq";
-    let model = resuming ? aiReport!.model : "openai/gpt-oss-120b";
+    setAiBusy(true);
+    setAiError("");
+    setAiReport(null);
     try {
-      for (let index=startIndex; index<stages.length; index++) {
-        setAiStage(index);
-        const response = await fetch(`${apiBase}/api/v1/interpretation/stage`, {
-          method:"POST", headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({chart:result,stage:stages[index],language:reportLanguage,focus:"general",question:""})
-        });
-        const payload = await response.json().catch(()=>({}));
-        if (!response.ok) throw new Error(payload.detail || `AI report stage ${index+1} failed`);
-        if (!payload.data || typeof payload.data !== "object") throw new Error(`AI report stage ${index+1} returned invalid data`);
-        reportData = mergeReportData(reportData,payload.data);
-        provider = payload.provider || provider;
-        model = payload.model || model;
-        // Publish each completed stage immediately instead of withholding all
-        // report content until the final stage succeeds.
-        setAiReport({
-          provider, model, language:reportLanguage, report_version:"6.0",
-          interpretation:{...reportData} as AIInterpretation["interpretation"],
-          disclaimer:reportData.limitations || ""
-        });
-      }
-      if (reportData.planetary_analysis.length !== 9) {
-        throw new Error("The AI interpretation returned an incomplete report.");
-      }
-      setAiReport({
-        provider, model, language:reportLanguage, report_version:"6.0",
-        interpretation:reportData as AIInterpretation["interpretation"],
-        disclaimer:reportData.limitations || ""
+      // Only prediction_outlook.py output is sent to AI. No raw chart,
+      // planetary placements, divisional charts or independent dasha data.
+      const response = await fetch(`${apiBase}/api/v1/interpretation/predictions`, {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({predictions:result.predictions,language:reportLanguage})
       });
-      setAiStage(stages.length);
+      const payload = await response.json().catch(()=>({}));
+      if (!response.ok) throw new Error(payload.detail || "AI prediction interpretation failed");
+      if (!Array.isArray(payload.topic_interpretations) || payload.topic_interpretations.length !== result.predictions.life_areas.length ||
+          !Array.isArray(payload.horizon_interpretations) || payload.horizon_interpretations.length !== result.predictions.timing_outlook.length) {
+        throw new Error("AI response did not match the deterministic prediction results.");
+      }
+      setAiReport(payload as AIInterpretation);
     } catch (e) {
-      setAiError(e instanceof Error ? e.message : "Unable to generate the AI interpretation.");
+      setAiError(e instanceof Error ? e.message : "Unable to interpret deterministic predictions.");
     } finally {
       setAiBusy(false);
-      setAiWaitSeconds(0);
     }
   }
 
@@ -717,36 +559,49 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
           </div>}
           
           <div className="chart-card ai-card">
-            <div className="ai-heading"><div><div className="section-kicker">কৃত্রিম বুদ্ধিমত্তাভিত্তিক জ্যোতিষ বিশ্লেষণ</div><h3>আপনার জন্মছক বুঝুন</h3><p>Groq AI আপনার প্রস্তুত জন্মছক ব্যাখ্যা করে। জন্মছক ও নিয়মভিত্তিক গণনা এর আগেই সম্পন্ন হয়।</p></div><span className="ai-provider">GROQ · GPT-OSS-120B</span></div>
-            <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy || !aiEnabled || aiStage>=10}>{aiBusy ? <><LoaderCircle className="spin" size={15}/> {aiWaitSeconds>0 ? `${reportUi("Cooldown","অপেক্ষা",reportLanguage)} · ${aiWaitSeconds}s` : `${reportUi("Stage","ধাপ",reportLanguage)} ${Math.min(aiStage+1,10)} / 10 · ${reportUi(REPORT_STAGE_NAMES[Math.min(aiStage,9)][0],REPORT_STAGE_NAMES[Math.min(aiStage,13)][1],reportLanguage)}`}</> : !aiEnabled ? <><Info size={15}/> AI চালু করতে ব্যাকএন্ড সেটিংসে GROQ_API_KEY যোগ করুন</> : <><Sparkles size={15}/> {aiStage>0 && aiStage<14 ? reportUi("Continue comprehensive report","পূর্ণাঙ্গ প্রতিবেদন চালিয়ে যান",reportLanguage) : "পূর্ণাঙ্গ জন্মপত্রিকা তৈরি করুন"}</>}</button>
-            {aiBusy && <div className="report-progress"><p>{reportUi("Section","অংশ",reportLanguage)} {Math.min(aiStage+1,10)} / 10 · {aiWaitSeconds>0 ? reportUi("Waiting "+aiWaitSeconds+"s to respect provider limits","পরিষেবার সীমা মেনে "+aiWaitSeconds+" সেকেন্ড অপেক্ষা",reportLanguage) : reportUi("Generating section…","অংশ তৈরি হচ্ছে…",reportLanguage)}</p><div className="progress-track"><span style={{width:`${(aiStage/10)*100}%`}}/></div></div>}
+            <div className="ai-heading">
+              <div>
+                <div className="section-kicker">{reportUi("AI EXPLANATION · DETERMINISTIC SOURCE","AI ব্যাখ্যা · নির্ধারিত গণনার ফল",reportLanguage)}</div>
+                <h3>{reportUi("Understand your calculated predictions","গণনাকৃত পূর্বাভাসের ব্যাখ্যা",reportLanguage)}</h3>
+                <p>{reportUi("AI receives only the 11 topic assessments and four time horizons produced by prediction_outlook.py. It explains those results; it cannot create or change astrological findings, assessments or dates.","AI শুধু prediction_outlook.py-এর তৈরি ১১টি বিষয়ভিত্তিক মূল্যায়ন ও চারটি সময়সীমা পায়। এটি ওই ফল ব্যাখ্যা করে; নতুন জ্যোতিষীয় সিদ্ধান্ত, মূল্যায়ন বা তারিখ তৈরি কিংবা পরিবর্তন করতে পারে না।",reportLanguage)}</p>
+              </div>
+              <span className="ai-provider">GROQ · {aiReport?.model || "GPT-OSS-120B"}</span>
+            </div>
+            <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy || !aiEnabled || !result?.predictions}>
+              {aiBusy ? <><LoaderCircle className="spin" size={15}/> {reportUi("Interpreting deterministic results…","গণনাকৃত ফলের ব্যাখ্যা তৈরি হচ্ছে…",reportLanguage)}</> : !aiEnabled ? <><Info size={15}/> {reportUi("Add GROQ_API_KEY to enable AI","AI চালু করতে GROQ_API_KEY যোগ করুন",reportLanguage)}</> : <><Sparkles size={15}/> {reportUi("Interpret deterministic predictions","নিয়মভিত্তিক পূর্বাভাসের AI ব্যাখ্যা তৈরি করুন",reportLanguage)}</>}
+            </button>
             {aiError && <div className="error">{aiError}</div>}
             {aiReport && <div className="ai-report ai-full-report">
-              <div className="report-intro"><span>{reportUi("COMPREHENSIVE HOROSCOPE · REPORT 4.0","পূর্ণাঙ্গ জন্মপত্রিকা · প্রতিবেদন ৪.০",reportLanguage)}</span><small>{reportUi("Generated in","প্রতিবেদনের ভাষা",reportLanguage)} {aiReport.language === "bn" ? "বাংলা" : aiReport.language === "both" ? "বাংলা ও ইংরেজি" : "English"}</small></div>
-              <section className="report-section"><h4>{reportUi("01 · Executive summary","০১ · সারসংক্ষেপ",reportLanguage)}</h4><p>{aiReport.interpretation.executive_summary}</p></section>
-              <section className="report-section"><h4>{reportUi("02 · Birth chart foundation","০২ · জন্মছকের ভিত্তি",reportLanguage)}</h4><p>{aiReport.interpretation.chart_foundation}</p></section>
-              <section className="report-section"><h4>{reportUi("03 · Birth Nakshatra analysis","০৩ · জন্মনক্ষত্র বিশ্লেষণ",reportLanguage)}</h4><p>{aiReport.interpretation.nakshatra_analysis}</p></section>
-              <section className="report-section"><h4>{reportUi("04 · Personality and temperament","০৪ · ব্যক্তিত্ব ও মানসিক প্রকৃতি",reportLanguage)}</h4><p>{aiReport.interpretation.personality_and_temperament}</p></section>
-              <section className="report-section"><h4>{reportUi("05 · Divisional chart synthesis","০৫ · বিভাগীয় জন্মছকের সমন্বিত বিশ্লেষণ",reportLanguage)}</h4><p>{aiReport.interpretation.divisional_chart_analysis}</p></section>
-              <section className="report-section"><h4>{reportUi("06 · Strengths and balancing factors","০৬ · শক্তির দিক ও ভারসাম্য রক্ষার উপাদান",reportLanguage)}</h4>{aiReport.interpretation.strengths_and_challenges.map((item,index)=><article className="report-entry" key={index}><h5>{item.theme}</h5><p>{item.interpretation}</p><small>{reportUi("Supporting:","সহায়ক দিক:",reportLanguage)} {item.supporting_factors} · {reportUi("Balancing:","ভারসাম্যের দিক:",reportLanguage)} {item.balancing_factors}</small></article>)}</section>
-              <section className="report-section"><h4>{reportUi("07 · Planet-by-planet interpretation","০৭ · প্রতিটি গ্রহের বিশ্লেষণ",reportLanguage)}</h4>
-                {aiReport.interpretation.planetary_analysis.map((item,index)=><article className="report-entry" key={index}><h5>{a(item.planet)} · {item.placement}</h5><p>{item.interpretation}</p></article>)}
+              <div className="report-intro">
+                <span>{reportUi("DETERMINISTIC PREDICTION INTERPRETATION","নিয়মভিত্তিক পূর্বাভাসের ব্যাখ্যা",reportLanguage)}</span>
+                <small>{reportUi("Source: prediction_outlook.py · Original calculations unchanged","উৎস: prediction_outlook.py · মূল গণনা অপরিবর্তিত",reportLanguage)}</small>
+              </div>
+              <section className="report-section">
+                <h4>{reportUi("Topic-wise interpretation","বিষয়ভিত্তিক ব্যাখ্যা",reportLanguage)}</h4>
+                {result.predictions.life_areas.map((item,index)=>{
+                  const explanation=aiReport.topic_interpretations.find(entry=>entry.key===item.key)?.interpretation;
+                  return <article className="report-entry" key={item.key}>
+                    <h5>{index+1}. {item.area}</h5>
+                    <p><strong>{reportUi("Deterministic result:","নিয়মভিত্তিক ফল:",reportLanguage)}</strong> {item.interpretation}</p>
+                    <small>{reportUi("Assessment:","মূল্যায়ন:",reportLanguage)} {item.assessment} · {reportUi("Chart evidence:","জন্মছকের প্রমাণ:",reportLanguage)} {item.chart_basis}</small>
+                    {explanation && <p className="ai-explanation"><strong>{reportUi("AI explanation:","AI-এর ব্যাখ্যা:",reportLanguage)}</strong> {explanation}</p>}
+                    {item.dasha_windows?.length>0 && <small>{reportUi("Relevant calculated Dasha windows:","সংশ্লিষ্ট গণনাকৃত দশার সময়:",reportLanguage)} {item.dasha_windows.map(w=>`${a(w.mahadasha)}–${a(w.antardasha)} (${dateLabel(w.start_date_utc,reportLanguage)}–${dateLabel(w.end_date_utc,reportLanguage)})`).join(" · ")}</small>}
+                  </article>;
+                })}
               </section>
-
-              <section className="report-section"><h4>{reportUi("08 · Major areas of life","০৮ · জীবনের গুরুত্বপূর্ণ ক্ষেত্র",reportLanguage)}</h4>
-                {aiReport.interpretation.life_areas.filter(item=>!item.key).map((item,index)=><article className="report-entry" key={index}><h5>{item.area}</h5><p>{item.interpretation}</p><small>{reportUi("Chart basis:","জন্মছকের ভিত্তি:",reportLanguage)} {item.chart_basis}</small></article>)}
+              <section className="report-section">
+                <h4>{reportUi("1, 3, 5 and 10-year timeline","১, ৩, ৫ ও ১০ বছরের সময়রেখা",reportLanguage)}</h4>
+                {result.predictions.timing_outlook.map((item,index)=>{
+                  const explanation=aiReport.horizon_interpretations.find(entry=>entry.period===item.period)?.interpretation;
+                  return <article className="report-entry" key={item.period}>
+                    <h5>{item.period}</h5>
+                    <p><strong>{reportUi("Deterministic result:","নিয়মভিত্তিক ফল:",reportLanguage)}</strong> {item.interpretation}</p>
+                    <small>{reportUi("Calculated basis:","গণনার ভিত্তি:",reportLanguage)} {item.dates_basis}</small>
+                    {explanation && <p className="ai-explanation"><strong>{reportUi("AI explanation:","AI-এর ব্যাখ্যা:",reportLanguage)}</strong> {explanation}</p>}
+                  </article>;
+                })}
               </section>
-              <section className="report-section"><h4>{reportUi("09 · Yoga observations","০৯ · যোগ-সংক্রান্ত পর্যবেক্ষণ",reportLanguage)}</h4><ul>{aiReport.interpretation.yoga_observations.map((item,index)=><li key={index}>{item}</li>)}</ul></section>
-              <section className="report-section"><h4>{reportUi("10 · Vimshottari Dasha interpretation","১০ · বিংশোত্তরী দশার বিশ্লেষণ",reportLanguage)}</h4><p>{aiReport.interpretation.dasha_analysis}</p></section>
-              <section className="report-section"><h4>{reportUi("11 · Period-wise outlook","১১ · সময়কালভিত্তিক সম্ভাবনার বিশ্লেষণ",reportLanguage)}</h4>
-                {aiReport.interpretation.timing_outlook.filter(item=>!item.period.includes("Next ")&&!item.period.includes("আগামী ")).map((item,index)=><article className="report-entry" key={index}><h5>{item.period}</h5><p>{item.interpretation}</p><small>{reportUi("Calculated dates:","গণনাকৃত সময়সীমা:",reportLanguage)} {item.dates_basis}</small></article>)}
-              </section>
-              <section className="report-section"><h4>{reportUi("12 · Overall synthesis","১২ · সামগ্রিক মূল্যায়ন",reportLanguage)}</h4><p>{aiReport.interpretation.overall_synthesis}</p></section>
-              <section className="report-section"><h4>{reportUi("13 · Practical guidance","১৩ · বাস্তবসম্মত পরামর্শ",reportLanguage)}</h4><ul>{aiReport.interpretation.practical_guidance.map((item,index)=><li key={index}>{item}</li>)}</ul></section>
-              <section className="report-section"><h4>{reportUi("14 · Scope and limitations","১৪ · বিশ্লেষণের পরিধি ও সীমাবদ্ধতা",reportLanguage)}</h4><p>{aiReport.interpretation.limitations}</p></section>
-
-
-                            {aiReport.disclaimer?.trim() && <div className="ai-disclaimer">{aiReport.disclaimer}</div>}
+              <div className="ai-disclaimer">{reportUi("The deterministic engine remains the source of every astrological assessment and date. AI provides explanatory wording only.","প্রতিটি জ্যোতিষীয় মূল্যায়ন ও তারিখের একমাত্র উৎস নিয়মভিত্তিক গণনাযন্ত্র। AI শুধু ব্যাখ্যামূলক ভাষা যোগ করে।",reportLanguage)}</div>
             </div>}
           </div>
 
