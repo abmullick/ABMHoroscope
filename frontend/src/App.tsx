@@ -82,6 +82,53 @@ const dateLabel = (value?: string, language: ReportLanguage = "en") => value
   ? new Date(value).toLocaleDateString(language === "bn" ? "bn-BD" : "en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" })
   : "—";
 
+// Merge section arrays instead of shallow-replacing them. Each report stage
+// contributes a different subset (three houses/planets); retries replace the
+// matching entries without deleting results from previously completed stages.
+function mergeReportData(existing: Record<string, any>, incoming: Record<string, any>) {
+  const merged: Record<string, any> = { ...existing };
+  const identityFields: Record<string, string> = {
+    house_analysis: "house",
+    planetary_analysis: "planet",
+    life_areas: "area",
+    strengths_and_challenges: "theme",
+    timing_outlook: "period",
+  };
+  for (const [key, value] of Object.entries(incoming)) {
+    if (!Array.isArray(value)) {
+      merged[key] = value;
+      continue;
+    }
+    const current = Array.isArray(merged[key]) ? [...merged[key]] : [];
+    const identityField = identityFields[key];
+    for (const item of value) {
+      const identity = identityField && item && typeof item === "object"
+        ? String(item[identityField] ?? "").trim().toLocaleLowerCase()
+        : typeof item === "string" ? item.trim() : JSON.stringify(item);
+      const index = current.findIndex((old: any) => {
+        const oldIdentity = identityField && old && typeof old === "object"
+          ? String(old[identityField] ?? "").trim().toLocaleLowerCase()
+          : typeof old === "string" ? old.trim() : JSON.stringify(old);
+        return identity !== "" && oldIdentity === identity;
+      });
+      if (index >= 0) current[index] = item;
+      else current.push(item);
+    }
+    // Keep the twelve houses in numerical order, including Bengali numerals.
+    if (key === "house_analysis") {
+      const bengaliDigits: Record<string, string> = { "০":"0","১":"1","২":"2","৩":"3","৪":"4","৫":"5","৬":"6","৭":"7","৮":"8","৯":"9" };
+      const houseNumber = (item: any) => {
+        const label = String(item?.house ?? "").replace(/[০-৯]/g, digit => bengaliDigits[digit]);
+        const match = label.match(/\\d+/);
+        return match ? Number(match[0]) : Number.MAX_SAFE_INTEGER;
+      };
+      current.sort((a: any, b: any) => houseNumber(a) - houseNumber(b));
+    }
+    merged[key] = current;
+  }
+  return merged;
+}
+
 export default function App() {
   const [reportLanguage,setReportLanguage]=useState<ReportLanguage>(()=>{const v=localStorage.getItem("abm-horoscope-report-language");return v==="bn"||v==="both"?v:"en";});
   useEffect(()=>{localStorage.setItem("abm-horoscope-report-language",reportLanguage);},[reportLanguage]);
@@ -207,7 +254,11 @@ export default function App() {
         const response=await fetch(`${apiBase}/api/v1/interpretation/stage`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chart:result,stage:stages[i],language:reportLanguage,focus:"general",question:""})});
         const payload=await response.json();
         if(!response.ok) throw new Error(payload.detail || `Report stage ${i+1} failed`);
-        combined={...combined,provider:payload.provider,model:payload.model,interpretation:{...combined.interpretation,...payload.data}};
+        if (stages[i].startsWith("houses_") &&
+            (!Array.isArray(payload.data?.house_analysis) || payload.data.house_analysis.length !== 3)) {
+          throw new Error("house_stage_incomplete");
+        }
+        combined={...combined,provider:payload.provider,model:payload.model,interpretation:mergeReportData(combined.interpretation,payload.data)};
         setAiReport(combined); setAiStage(i+1);
         if(i<stages.length-1) {
           for(let sec=cooldown;sec>0;sec--){setAiWaitSeconds(sec);await new Promise(resolve=>window.setTimeout(resolve,1000));}
@@ -219,7 +270,7 @@ export default function App() {
       const raw=e instanceof Error?e.message:"AI report failed";
       const failedStage=REPORT_STAGE_NAMES[Math.min(failedIndex,13)];
       const reason=raw.match(/provider_http_error(?:_(\\d+))?/);
-      const detail=reason?.[1]==="400"?reportUi("The AI could not complete valid JSON. The server will retry with a larger output budget; if it still fails, retry this section.","AI সঠিক JSON তৈরি করতে পারেনি। সার্ভার বেশি আউটপুট সীমা দিয়ে আবার চেষ্টা করেছে; তবুও ব্যর্থ হলে এই অংশটি পুনরায় তৈরি করুন।",reportLanguage):reason?.[1]?reportUi("AI provider HTTP "+reason[1],"তথ্য-সরবরাহকারী সংস্থার HTTP ত্রুটি "+reason[1],reportLanguage):raw.includes("provider_rate_limited")?reportUi("The AI service is temporarily rate-limited. Please retry shortly.","AI পরিষেবায় সাময়িক অনুরোধ-সীমা পূর্ণ হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।",reportLanguage):raw.includes("stage_truncated")?reportUi("The AI response was incomplete. Retry this section.","AI-এর উত্তর অসম্পূর্ণ ছিল। এই অংশটি আবার তৈরি করুন।",reportLanguage):reason?reportUi("Provider HTTP error","তথ্য-সরবরাহকারী সংস্থার HTTP ত্রুটি",reportLanguage):raw;
+      const detail=reason?.[1]==="400"?reportUi("The AI could not complete valid JSON. The server will retry with a larger output budget; if it still fails, retry this section.","AI সঠিক JSON তৈরি করতে পারেনি। সার্ভার বেশি আউটপুট সীমা দিয়ে আবার চেষ্টা করেছে; তবুও ব্যর্থ হলে এই অংশটি পুনরায় তৈরি করুন।",reportLanguage):reason?.[1]?reportUi("AI provider HTTP "+reason[1],"তথ্য-সরবরাহকারী সংস্থার HTTP ত্রুটি "+reason[1],reportLanguage):raw.includes("provider_rate_limited")?reportUi("The AI service is temporarily rate-limited. Please retry shortly.","AI পরিষেবায় সাময়িক অনুরোধ-সীমা পূর্ণ হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।",reportLanguage):raw.includes("house_stage_incomplete")?reportUi("The AI returned fewer than three houses for this section. Retry this section; completed houses are preserved.","AI এই অংশে তিনটি ভাবের সম্পূর্ণ বিশ্লেষণ দেয়নি। আগের সম্পূর্ণ ভাবগুলি সংরক্ষিত থাকবে; এই অংশটি আবার তৈরি করুন।",reportLanguage):raw.includes("stage_truncated")?reportUi("The AI response was incomplete. Retry this section.","AI-এর উত্তর অসম্পূর্ণ ছিল। এই অংশটি আবার তৈরি করুন।",reportLanguage):reason?reportUi("Provider HTTP error","তথ্য-সরবরাহকারী সংস্থার HTTP ত্রুটি",reportLanguage):raw;
       setAiError(reportUi("Report section failed: "+failedStage[0]+". "+detail+". Completed sections are retained; continue to retry this section.","প্রতিবেদনের "+failedStage[1]+" অংশটি তৈরি করা যায়নি। "+detail+"। ইতিমধ্যে তৈরি অংশগুলি সংরক্ষিত আছে; চালিয়ে গেলে এই অংশটি আবার তৈরি হবে।",reportLanguage));
     } finally {setAiBusy(false);}
   }
