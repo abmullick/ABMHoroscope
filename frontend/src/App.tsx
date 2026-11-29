@@ -183,6 +183,7 @@ export default function App() {
   const [dashaFilter, setDashaFilter] = useState<"all" | "past" | "current" | "upcoming">("all");
   const [dashaSearch, setDashaSearch] = useState("");
   const [showDashaExplorer, setShowDashaExplorer] = useState(true);
+  const [dashaWorkspaceOpen, setDashaWorkspaceOpen] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [geocoding, setGeocoding] = useState(false);
   const [geoError, setGeoError] = useState("");
@@ -458,8 +459,8 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
             </div>
           </div>
 
-          <div className="chart-card">
-            <div className="section-kicker">{t("VIMSHOTTARI TIMELINE")}</div><h3>{t("Mahadasha & Antardasha")}</h3>
+          <div className={dashaWorkspaceOpen?"chart-card dasha-workspace-open":"chart-card"}>
+            <div className="dasha-workspace-heading"><div><div className="section-kicker">{t("VIMSHOTTARI TIMELINE")}</div><h3>{t("Mahadasha & Antardasha")}</h3></div><button type="button" className="dasha-workspace-button" onClick={()=>setDashaWorkspaceOpen(v=>!v)}>{dashaWorkspaceOpen?reportUi("Close workspace","বন্ধ করুন",reportLanguage):reportUi("Open Dasha workspace","দশা কর্মক্ষেত্র খুলুন",reportLanguage)}</button></div>
             <p className="dasha-intro">{t("Birth balance")}: {result.vimshottari.balance_at_birth_years.toFixed(2)} {t("years")} · {t("Starting lord")}: {a(result.vimshottari.starting_lord)} · {reportUi("Nakshatra elapsed","নক্ষত্রে অতিক্রান্ত",reportLanguage)}: {result.vimshottari.elapsed_fraction_percent.toFixed(3)}%</p>
             <div className="current-dasha"><span className="section-kicker">{reportUi("CURRENTLY RUNNING","বর্তমান দশা",reportLanguage)}</span><strong>{a(result.vimshottari.current.mahadasha || "—")} → {a(result.vimshottari.current.antardasha || "—")} → {a(result.vimshottari.current.pratyantardasha || "—")}</strong><small>{reportUi("As of","হিসাবে",reportLanguage)} {dateLabel(result.vimshottari.current.as_of_utc,reportLanguage)} · {reportUi("Mahadasha ends","মহাদশা শেষ",reportLanguage)}: {dateLabel(result.vimshottari.current.mahadasha_end_utc || undefined,reportLanguage)}</small></div>
             <div className="dasha-timeline">{result.vimshottari.mahadashas.map((d,i)=><button type="button" key={d.lord} className={`dasha-segment ${selectedDasha===i?"selected":""} ${result.vimshottari.current.mahadasha===d.lord?"running":""}`} style={{flexGrow:d.duration_years,flexBasis:0}} onClick={()=>{setSelectedDasha(i);setSelectedAntardasha(0);}}><b>{a(d.lord)}</b><small>{d.duration_years}y</small></button>)}</div>
