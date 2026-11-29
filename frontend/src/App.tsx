@@ -183,9 +183,11 @@ export default function App() {
     const empty = {executive_summary:"",chart_foundation:"",nakshatra_analysis:"",personality_and_temperament:"",divisional_chart_analysis:"",strengths_and_challenges:[],planetary_analysis:[],house_analysis:[],life_areas:[],yoga_observations:[],dasha_analysis:"",timing_outlook:[],overall_synthesis:"",practical_guidance:[],limitations:""};
     let combined = aiReport || {provider:"Groq",model:"openai/gpt-oss-120b",language:reportLanguage,report_version:"4.0",interpretation:empty,disclaimer:reportUi("Astrological interpretations are traditional and belief-based, not scientifically established predictions.","জ্যোতিষশাস্ত্রীয় ব্যাখ্যা ঐতিহ্য ও বিশ্বাসভিত্তিক; এগুলি বৈজ্ঞানিকভাবে প্রতিষ্ঠিত ভবিষ্যদ্বাণী নয়।",reportLanguage)};
     const first = aiReport ? aiStage : 0;
+    let failedIndex = first;
     if (!aiReport) setAiReport(combined);
     try {
       for (let i=first;i<stages.length;i++) {
+        failedIndex = i;
         setAiStage(i); setAiWaitSeconds(0);
         const response=await fetch(`${apiBase}/api/v1/interpretation/stage`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chart:result,stage:stages[i],language:reportLanguage,focus:"general",question:""})});
         const payload=await response.json();
@@ -200,7 +202,7 @@ export default function App() {
       setAiError("");
     } catch(e) {
       const raw=e instanceof Error?e.message:"AI report failed";
-      const failedStage=REPORT_STAGE_NAMES[Math.min(aiStage,13)];
+      const failedStage=REPORT_STAGE_NAMES[Math.min(failedIndex,13)];
       const reason=raw.match(/provider_http_error(?:_(\\d+))?/);
       const detail=reason?.[1]?reportUi("Provider HTTP "+reason[1],"তথ্য-সরবরাহকারী সংস্থার HTTP ত্রুটি "+reason[1],reportLanguage):reason?reportUi("Provider HTTP error","তথ্য-সরবরাহকারী সংস্থার HTTP ত্রুটি",reportLanguage):raw;
       setAiError(reportUi("Report section failed: "+failedStage[0]+". "+detail+". Completed sections are retained; continue to retry this section.","প্রতিবেদনের "+failedStage[1]+" অংশটি তৈরি করা যায়নি। "+detail+"। ইতিমধ্যে তৈরি অংশগুলি সংরক্ষিত আছে; চালিয়ে গেলে এই অংশটি আবার তৈরি হবে।",reportLanguage));
@@ -334,7 +336,7 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
 
           <div className="chart-card ai-card">
             <div className="ai-heading"><div><div className="section-kicker">কৃত্রিম বুদ্ধিমত্তাভিত্তিক জ্যোতিষ বিশ্লেষণ</div><h3>আপনার জন্মছক বুঝুন</h3><p>Groq AI গণনা করা জন্মছক বিশ্লেষণ করে। জ্যোতির্বৈজ্ঞানিক গণনা অপরিবর্তিত থাকে।</p></div><span className="ai-provider">GROQ · GPT-OSS-120B</span></div>
-            <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy || !aiEnabled || aiStage>=14}>{aiBusy ? <><LoaderCircle className="spin" size={15}/> {aiWaitSeconds>0 ? `Cooldown · ${aiWaitSeconds}s` : `Stage ${Math.min(aiStage+1,14)} of 14 · ${["Executive summary","Birth Nakshatra","Personality","Planets 1–3","Planets 4–6","Planets 7–9","Houses 1–3","Houses 4–6","Houses 7–9","Houses 10–12","Career, finances and education","Relationships, wellbeing and spirituality","Vimshottari Dasha","Final synthesis"][Math.min(aiStage,13)] || "Complete"}`}</> : !aiEnabled ? <><Info size={15}/> AI চালু করতে ব্যাকএন্ড সেটিংসে GROQ_API_KEY যোগ করুন</> : <><Sparkles size={15}/> {aiStage>0 && aiStage<14 ? reportUi("Continue comprehensive report","পূর্ণাঙ্গ প্রতিবেদন চালিয়ে যান",reportLanguage) : "পূর্ণাঙ্গ জন্মপত্রিকা তৈরি করুন"}</>}</button>
+            <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy || !aiEnabled || aiStage>=14}>{aiBusy ? <><LoaderCircle className="spin" size={15}/> {aiWaitSeconds>0 ? `${reportUi("Cooldown","অপেক্ষা",reportLanguage)} · ${aiWaitSeconds}s` : `${reportUi("Stage","ধাপ",reportLanguage)} ${Math.min(aiStage+1,14)} / 14 · ${reportUi(REPORT_STAGE_NAMES[Math.min(aiStage,13)][0],REPORT_STAGE_NAMES[Math.min(aiStage,13)][1],reportLanguage)}`}</> : !aiEnabled ? <><Info size={15}/> AI চালু করতে ব্যাকএন্ড সেটিংসে GROQ_API_KEY যোগ করুন</> : <><Sparkles size={15}/> {aiStage>0 && aiStage<14 ? reportUi("Continue comprehensive report","পূর্ণাঙ্গ প্রতিবেদন চালিয়ে যান",reportLanguage) : "পূর্ণাঙ্গ জন্মপত্রিকা তৈরি করুন"}</>}</button>
             {aiBusy && <div className="report-progress"><p>{reportUi("Section","অংশ",reportLanguage)} {Math.min(aiStage+1,14)} / 14 · {aiWaitSeconds>0 ? reportUi("Waiting "+aiWaitSeconds+"s to respect provider limits","পরিষেবার সীমা মেনে "+aiWaitSeconds+" সেকেন্ড অপেক্ষা",reportLanguage) : reportUi("Generating section…","অংশ তৈরি হচ্ছে…",reportLanguage)}</p><div className="progress-track"><span style={{width:`${(aiStage/14)*100}%`}}/></div></div>}
             {aiError && <div className="error">{aiError}</div>}
             {aiReport && <div className="ai-report ai-full-report">
