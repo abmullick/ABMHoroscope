@@ -111,29 +111,28 @@ const remedyText=(value:string|undefined,l:ReportLanguage)=>{
  let out=value;
  for(const [en,bn] of Object.entries(ASTRO_BN))out=out.replace(new RegExp("\\b"+en+"\\b","g"),bn);
  for(const [en,bn] of Object.entries(REMEDY_BN))if(out.includes(en))out=out.replaceAll(en,bn);
- out=out.replace(/sign ([A-Za-z]+)/g,(_m,sign)=>"রাশি "+(ASTRO_BN[sign]||sign))
-  .replace(/Sripati Bhava (\d+)/g,"শ্রীপতি ভাব $1").replace(/Bhava (\d+)/g,"ভাব $1")
+ out=out.replace(/Mahadasha focus:/g,"মহাদশার প্রেক্ষিত:")
+  .replace(/Antardasha focus:/g,"অন্তর্দশার প্রেক্ষিত:")
+  .replace(/sign ([A-Za-z]+)/g,(_m,sign)=>"রাশি "+(ASTRO_BN[sign]||sign))
+  .replace(/Sripati Bhava (\d+)/g,"শ্রীপতি ভাব $1")
+  .replace(/Bhava (\d+)/g,"ভাব $1")
   .replace(/Current Vimshottari Mahadasha:/g,"চলমান বিংশোত্তরী মহাদশা:")
   .replace(/Current Vimshottari Antardasha:/g,"চলমান বিংশোত্তরী অন্তর্দশা:")
   .replace(/Om ([A-Za-z]+) Namah/g,(_m,p)=>"ওঁ "+(ASTRO_BN[p]||p)+"ায় নমঃ")
-  .replace(/traditional association only/g,"কেবল প্রচলিত ঐতিহ্যগত সংযোগ")
   .replace(/This is timing context, not an affliction\./g,"এটি সময়কাল নির্দেশ করে, কোনো গ্রহদোষ নয়।")
   .replace(/House occupancy alone is not proof of affliction\./g,"শুধু ভাবে অবস্থান করলেই গ্রহদোষ প্রমাণিত হয় না।")
+  .replace(/functional role, dignity, aspects and Navamsha/g,"কার্যকরী শুভাশুভ ভূমিকা, গ্রহবল, দৃষ্টি ও নবাংশ")
+  .replace(/before considering any strengthening remedy/g,"কোনো গ্রহকে শক্তিশালী করার প্রতিকার বিবেচনার আগে")
+  .replace(/Use this period for measured, practical decisions\./g,"এই সময়ে সংযত ও বাস্তবসম্মত সিদ্ধান্ত নিন।")
+  .replace(/Do not wear this gemstone solely because its planet rules the current period\./g,"শুধু চলমান দশার অধিপতি বলে এই রত্ন ধারণ করবেন না।")
+  .replace(/Confirm functional beneficence, strength, affliction and divisional-chart support with a qualified practitioner\./g,"কার্যকরী শুভাশুভ ভূমিকা, গ্রহবল, পীড়িত অবস্থা ও বিভাগীয় চক্রের সমর্থন যোগ্য জ্যোতিষ-পরামর্শদাতার কাছে যাচাই করুন।")
+  .replace(/Plant identification and ritual practice vary by region;/g,"উদ্ভিদের পরিচয় ও আচার আঞ্চলিকভাবে ভিন্ন হতে পারে;")
   .replace(/never ingest or apply a root medicinally based on this display\./g,"এই তথ্যের ভিত্তিতে কোনো মূল খাবেন না বা শরীরে প্রয়োগ করবেন না।")
+  .replace(/A brief daily reflection and one constructive action; no gemstone or root is required\./g,"প্রতিদিন অল্প সময় আত্মসমীক্ষা ও একটি গঠনমূলক কাজ; কোনো রত্ন বা মূল ধারণ আবশ্যক নয়।")
   .replace(/regional and lineage catalogues vary\./g,"আঞ্চলিক ও পরম্পরাভেদে তালিকায় পার্থক্য রয়েছে।")
   .replace(/not personalised prescriptions/g,"ব্যক্তিগত ধারণের নির্দেশ নয়")
   .replace(/not scientifically established interventions/g,"বৈজ্ঞানিকভাবে প্রমাণিত হস্তক্ষেপ নয়");
-
-  .replace(/Mahadasha focus:/g,"মহাদশার প্রেক্ষিত:")
-  .replace(/Antardasha focus:/g,"অন্তর্দশার প্রেক্ষিত:")
-  .replace(/functional role, dignity, aspects and Navamsha/g,"কার্যকরী শুভাশুভ ভূমিকা, গ্রহবল, দৃষ্টি ও নবাংশ")
-  .replace(/before considering any strengthening remedy/g,"কোনো গ্রহকে শক্তিশালী করার প্রতিকার বিবেচনার আগে")
-  .replace(/Use this period for measured, practical decisions\\./g,"এই সময়ে সংযত ও বাস্তবসম্মত সিদ্ধান্ত নিন।")
-  .replace(/Confirm functional beneficence, strength, affliction and divisional-chart support with a qualified practitioner\\./g,"কার্যকরী শুভাশুভ ভূমিকা, গ্রহবল, পীড়িত অবস্থা ও বিভাগীয় চক্রের সমর্থন যোগ্য জ্যোতিষ-পরামর্শদাতার কাছে যাচাই করুন।")
-  .replace(/Plant identification and ritual practice vary by region;/g,"উদ্ভিদের পরিচয় ও আচার আঞ্চলিকভাবে ভিন্ন হতে পারে;")
-  .replace(/Do not wear this gemstone solely because its planet rules the current period\\./g,"শুধু চলমান দশার অধিপতি বলে এই রত্ন ধারণ করবেন না।")
-  .replace(/A brief daily reflection and one constructive action; no gemstone or root is required\\./g,"প্রতিদিন অল্প সময় আত্মসমীক্ষা ও একটি গঠনমূলক কাজ; কোনো রত্ন বা মূল ধারণ আবশ্যক নয়।")
-\n return l==="both"?value+" / "+out:out;
+ return l==="both"?value+" / "+out:out;
 };
 
 const REPORT_STAGE_NAMES=[
