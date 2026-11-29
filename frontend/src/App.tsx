@@ -51,7 +51,6 @@ type AIInterpretation = { provider: string; model: string; language: ReportLangu
   divisional_chart_analysis: string; strengths_and_challenges: Array<{theme:string;supporting_factors:string;balancing_factors:string;interpretation:string}>;
   report_version?: string;
   planetary_analysis: Array<{planet:string;placement:string;interpretation:string}>;
-  house_analysis: Array<{house:string;signification:string;interpretation:string;chart_basis:string}>;
   life_areas: Array<{area:string;interpretation:string;chart_basis:string;key?:string;assessment?:string;dasha_windows?:Array<{mahadasha:string;antardasha:string;start_date_utc:string;end_date_utc:string}>}>;
   yoga_observations: string[]; dasha_analysis: string;
   timing_outlook: Array<{period:string;interpretation:string;dates_basis:string}>;
