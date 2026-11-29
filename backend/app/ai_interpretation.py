@@ -105,6 +105,37 @@ def generate_report_stage(chart:dict[str,Any],stage:str,language:str="en",focus:
             return result_from(fallback_completion,fallback_model)
         except Exception as fallback_exc:
             logger.error("Secondary Groq model failed stage=%s model=%s error=%s",stage,fallback_model,str(fallback_exc)[:500])
+
+        # Optional cross-provider failover. This activates only after a
+        # GEMINI_API_KEY is configured in the API service environment.
+        gemini_key=os.getenv("GEMINI_API_KEY","").strip()
+        if not gemini_key:
+            return None
+        gemini_model=os.getenv("GEMINI_MODEL","gemini-3.8-flash").strip() or "gemini-3.8-flash"
+        try:
+            from google import genai
+            from google.genai import types
+            gemini=genai.Client(api_key=gemini_key)
+            prompt=messages[0]["content"]+"\\n\\n"+messages[1]["content"]
+            response=gemini.models.generate_content(
+                model=gemini_model,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    max_output_tokens=min(TOKENS[stage]*2,5200),
+                    temperature=0.2,
+                ),
+            )
+            gemini_text=response.text or ""
+            if not gemini_text.strip():
+                raise ValueError("empty Gemini response")
+            gemini_data=json.loads(gemini_text)
+            if not isinstance(gemini_data,dict):
+                raise ValueError("Gemini response was not a JSON object")
+            logger.warning("Gemini fallback succeeded stage=%s model=%s reason=%s",stage,gemini_model,reason)
+            return {"stage":stage,"data":gemini_data,"provider":"Google Gemini","model":gemini_model}
+        except Exception as gemini_exc:
+            logger.error("Gemini fallback failed stage=%s model=%s error=%s",stage,gemini_model,str(gemini_exc)[:500])
             return None
 
     try:
