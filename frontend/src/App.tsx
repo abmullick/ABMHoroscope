@@ -568,7 +568,7 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
 
           <div className="chart-card remedies-card">
             <div className="section-kicker">{reportUi("RULE-BASED · NO AI","নিয়মভিত্তিক · AI-বিহীন",reportLanguage)}</div>
-            <h3>{reportUi("16 · Personalised remedies, gemstones & plant roots","১৬ · ব্যক্তিগত প্রতিকার, রত্ন ও বৃক্ষমূল ধারণ",reportLanguage)}</h3>
+            <h3>{reportUi("Personalised remedies, gemstones & plant roots","ব্যক্তিগত প্রতিকার, রত্ন ও বৃক্ষমূল ধারণ",reportLanguage)}</h3>
             <p className="chart-intro">{reportUi("Fixed, explainable rules using the calculated chart and current Vimshottari period. This section appears before the AI report and does not call an AI service.","গণনাকৃত জন্মছক ও চলমান বিংশোত্তরী দশার ভিত্তিতে নির্দিষ্ট ও ব্যাখ্যাযোগ্য নিয়ম। এই বিভাগ AI রিপোর্টের আগে দেখানো হয় এবং AI পরিষেবা ব্যবহার করে না।",reportLanguage)}</p>
             <p className="remedies-note">{result.remedies.overall_note}</p>
             {result.remedies.remedies.length ? result.remedies.remedies.map((item,index)=><article className="report-entry remedy-entry" key={item.priority+"-"+index}>
