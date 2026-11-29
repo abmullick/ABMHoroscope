@@ -93,6 +93,86 @@ def _varga_sign(longitude: float, division: int) -> int:
     raise ValueError(f"Unsupported divisional chart D{division}")
 
 
+PANCHANGA_YOGAS = (
+    "Vishkambha", "Priti", "Ayushman", "Saubhagya", "Shobhana", "Atiganda",
+    "Sukarma", "Dhriti", "Shula", "Ganda", "Vriddhi", "Dhruva", "Vyaghata",
+    "Harshana", "Vajra", "Siddhi", "Vyatipata", "Variyana", "Parigha",
+    "Shiva", "Siddha", "Sadhya", "Shubha", "Shukla", "Brahma", "Indra", "Vaidhriti",
+)
+KARANA_MOVABLE = ("Bava", "Balava", "Kaulava", "Taitila", "Garaja", "Vanija", "Vishti")
+KARANA_FIXED = ("Kimstughna", "Shakuni", "Chatushpada", "Naga")
+
+
+def _panchanga(sun_longitude: float, moon_longitude: float) -> dict[str, Any]:
+    """Traditional five-limb Panchanga at the exact birth instant."""
+    elongation = (moon_longitude - sun_longitude) % 360.0
+    tithi_index = min(29, int(elongation / 12.0))
+    tithi_number = (tithi_index % 15) + 1
+    paksha = "Shukla" if tithi_index < 15 else "Krishna"
+    yoga_index = min(26, int(((sun_longitude + moon_longitude) % 360.0) / (360.0 / 27.0)))
+    karana_index = min(59, int(elongation / 6.0))
+    if karana_index == 0:
+        karana = KARANA_FIXED[0]
+    elif karana_index >= 57:
+        karana = KARANA_FIXED[karana_index - 56]
+    else:
+        karana = KARANA_MOVABLE[(karana_index - 1) % 7]
+    return {
+        "tithi": {"number": tithi_number, "name": f"{paksha} {tithi_number}",
+                  "paksha": paksha, "elapsed_fraction": round((elongation % 12.0) / 12.0, 8)},
+        "yoga": {"index": yoga_index + 1, "name": PANCHANGA_YOGAS[yoga_index]},
+        "karana": {"index": karana_index + 1, "name": karana},
+        "elongation_degrees": round(elongation, 8),
+        "sum_longitude_degrees": round((sun_longitude + moon_longitude) % 360.0, 8),
+    }
+
+
+def _solar_event(jd: float, geopos: tuple[float, float, float], event: int,
+                 direction: str) -> float | None:
+    """Find the nearest requested sunrise/sunset Julian day around the birth instant."""
+    candidates: list[float] = []
+    for offset in (-1.0, 0.0, 1.0):
+        try:
+            _status, times = swe.rise_trans(
+                jd + offset, swe.SUN, event, geopos,
+                0.0, 15.0, swe.FLG_SWIEPH,
+            )
+            value = float(times[0])
+            if value > 0:
+                candidates.append(value)
+        except Exception:
+            continue
+    if direction == "previous":
+        valid = [value for value in candidates if value <= jd]
+        return max(valid) if valid else None
+    valid = [value for value in candidates if value >= jd]
+    return min(valid) if valid else None
+
+
+def _panchanga_sun_times(jd: float, latitude: float, longitude: float,
+                         birth_timezone: Any) -> dict[str, Any]:
+    geopos = (longitude, latitude, 0.0)
+    sunrise = _solar_event(jd, geopos, swe.CALC_RISE, "previous")
+    sunset = _solar_event(jd, geopos, swe.CALC_SET, "next")
+    result: dict[str, Any] = {"sunrise_utc": _jd_iso(sunrise) if sunrise else None,
+                              "sunset_utc": _jd_iso(sunset) if sunset else None,
+                              "sunrise_local": None, "sunset_local": None,
+                              "ishtakaal_ghati": None, "ishtakaal_pala": None}
+    if sunrise is not None:
+        from datetime import timedelta
+        sunrise_utc = datetime.fromisoformat(_jd_iso(sunrise).replace("Z", "+00:00"))
+        local_sunrise = sunrise_utc.astimezone(birth_timezone)
+        result["sunrise_local"] = local_sunrise.isoformat()
+        elapsed_seconds = max(0.0, (jd - sunrise) * 86400.0)
+        ghati_total = elapsed_seconds / 1440.0
+        result["ishtakaal_ghati"] = int(ghati_total)
+        result["ishtakaal_pala"] = round((ghati_total % 1.0) * 60.0, 2)
+    if sunset is not None:
+        sunset_utc = datetime.fromisoformat(_jd_iso(sunset).replace("Z", "+00:00"))
+        result["sunset_local"] = sunset_utc.astimezone(birth_timezone).isoformat()
+    return result
+
+
 def _jd_iso(jd: float) -> str:
     year, month, day, hour = swe.revjul(jd, swe.GREG_CAL)
     whole_seconds = round(hour * 3600)
@@ -165,6 +245,10 @@ class JyotishCalculator:
         charts = {f"D{division}": self._chart(longitudes, asc_longitude, division)
                   for division in VARGAS}
         moon_nak = _nakshatra(longitudes["Moon"])
+        panchanga = _panchanga(longitudes["Sun"], longitudes["Moon"])
+        panchanga.update(_panchanga_sun_times(
+            jd, birth.latitude, birth.longitude, birth.birth_datetime.tzinfo
+        ))
         dasha = self._vimshottari(longitudes["Moon"], jd)
         marriage = self._marriage_analysis(planet_rows, asc_sign, charts["D9"], dasha)
 
@@ -181,7 +265,7 @@ class JyotishCalculator:
                        "sign": SIGNS[asc_sign], "degree_in_sign": round(asc_degree, 8),
                        "nakshatra": _nakshatra(asc_longitude)},
             planets=planet_rows, houses=houses, nakshatra=moon_nak,
-            charts=charts, vimshottari=dasha, marriage_analysis=marriage,
+            panchanga=panchanga, charts=charts, vimshottari=dasha, marriage_analysis=marriage,
         )
 
     @staticmethod
