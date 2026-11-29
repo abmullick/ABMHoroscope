@@ -6,13 +6,12 @@ from groq import Groq, APIStatusError, APIConnectionError, RateLimitError
 logger=logging.getLogger("abm_horoscope.ai")
 DEFAULT_MODEL="openai/gpt-oss-120b"
 DEFAULT_FALLBACK_MODEL="openai/gpt-oss-20b"
-STAGES=("overview","nakshatra","personality","planets_1","planets_2","planets_3","life_areas_1","life_areas_2","dasha","synthesis","houses_1","houses_2","houses_3","houses_4")
+STAGES=("overview","nakshatra","personality","planets_1","planets_2","planets_3","life_areas_1","life_areas_2","dasha","synthesis")
 # Budgets include reasoning and visible JSON tokens. The former 950-token
 # ceiling was too small for GPT-OSS to finish even compact JSON responses.
 TOKENS={
     "overview":2400, "nakshatra":1800, "personality":2800,
     "planets_1":1800, "planets_2":1800, "planets_3":1800,
-    "houses_1":2200, "houses_2":2200, "houses_3":2200, "houses_4":2200,
     "life_areas_1":2400, "life_areas_2":2400, "dasha":2800, "synthesis":2200,
 }
 class AIProviderError(RuntimeError):
@@ -43,8 +42,6 @@ def _facts(chart:dict[str,Any],stage:str)->dict[str,Any]:
     if stage=="personality": return {**base,"planets":planets,"D9":charts.get("D9",{})}
     if stage.startswith("planets_"):
         n=int(stage[-1]); return {**base,"planets":planets[(n-1)*3:n*3]}
-    if stage.startswith("houses_"):
-        n=int(stage[-1]); return {**base,"planets":planets,"whole_sign_houses":houses[(n-1)*3:n*3]}
     if stage=="life_areas_1": return {**base,"planets":planets,"divisional_charts":{k:charts.get(k,{}) for k in ("D9","D10")}}
     if stage=="life_areas_2": return {**base,"planets":planets,"divisional_charts":{k:charts.get(k,{}) for k in ("D2","D7")}}
     if stage=="dasha":
@@ -92,10 +89,6 @@ def _prompt(stage:str)->str:
     "planets_1":'Interpret only supplied three planets. JSON key planetary_analysis, exactly one object per supplied planet with planet,placement,interpretation.',
     "planets_2":'Interpret only supplied three planets. JSON key planetary_analysis, exactly one object per supplied planet with planet,placement,interpretation.',
     "planets_3":'Interpret only supplied three planets. JSON key planetary_analysis, exactly one object per supplied planet with planet,placement,interpretation.',
-    "houses_1":'Interpret only the three supplied houses. JSON key house_analysis, one object per supplied house with house,signification,interpretation,chart_basis.',
-    "houses_2":'Interpret only the three supplied houses. JSON key house_analysis, one object per supplied house with house,signification,interpretation,chart_basis.',
-    "houses_3":'Interpret only the three supplied houses. JSON key house_analysis, one object per supplied house with house,signification,interpretation,chart_basis.',
-    "houses_4":'Interpret only the three supplied houses. JSON key house_analysis, one object per supplied house with house,signification,interpretation,chart_basis.',
     "life_areas_1":'Discuss career, finances, education and learning only. JSON key life_areas, objects with area,interpretation,chart_basis.',
     "life_areas_2":'Discuss relationships, family, health/wellbeing and spiritual interests. Do not give medical advice. JSON keys life_areas (area,interpretation,chart_basis) and yoga_observations. Do not claim formal yogas unless all conditions are verifiable; otherwise state verification is limited.',
     "dasha":'Interpret Vimshottari periods. Use only supplied period names and exact dates; do not invent event predictions. JSON keys dasha_analysis, timing_outlook (period,interpretation,dates_basis).',
