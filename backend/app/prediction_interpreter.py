@@ -119,23 +119,43 @@ def interpret_prediction_outlook(predictions: dict[str, Any], language: str = "e
     def explain_batch(kind: str, records: list[dict[str, Any]]) -> list[dict[str, str]]:
         # Keep provider requests small: some charts contain many exact dasha windows.
         # Splitting changes only transport size; every deterministic record is sent intact.
-        compact_source = {"life_areas": records, "timing_outlook": []} if kind == "topics" else {
-            "life_areas": [], "timing_outlook": records
-        }
+        # Send only decision-relevant evidence. The deterministic source remains
+        # unchanged; trimming duplicate prose reduces input tokens and focuses the model.
+        if kind == "topics":
+            compact_records = [{
+                "key": item["key"],
+                "area": item["area"],
+                "assessment": item["assessment"],
+                "evidence": item.get("evidence", [])[:5],
+                "dasha_windows": item.get("dasha_windows", [])[:3],
+            } for item in records]
+            compact_source = {"life_areas": compact_records, "timing_outlook": []}
+        else:
+            compact_records = [{
+                "period": item["period"],
+                "dates_basis": item["dates_basis"],
+                "evidence": item.get("evidence", [])[:6],
+            } for item in records]
+            compact_source = {"life_areas": [], "timing_outlook": compact_records}
         user_payload = {
             "language": language,
             "deterministic_prediction_outlook": compact_source,
-            "task": "Explain these supplied deterministic records only. Do not generate predictions.",
+            "task": "Explain only these records; do not create predictions.",
         }
         batch_prompt = (
-            "Interpret, do not paraphrase. Using only the supplied deterministic Jyotish evidence, "
-            "explain in plain language what the result means and why the cited factors matter in this life area. "
-            "Translate technical terms into practical implications; connect supportive and challenging factors "
-            "when both are present. Do not repeat the source wording or list the same placements again. "
-            "Do not add astrological facts, events, advice, certainty or timing not explicitly supported by the input. "
-            "Keep each explanation focused and concise: 2-4 useful sentences. "
-            "For forecast horizons, clarify the overall direction and what the supplied outlook implies for that "
-            "time span, without inventing events. Preserve the original assessment and all dates. "
+            "Act as a careful Jyotish interpreter, not a placement narrator. "
+            "Synthesize the strongest supplied factors: explain how the house themes, lord roles, "
+            "dignity, occupants/aspects and (when present) dasha windows reinforce or limit one another. "
+            "Do not infer a connection merely because two planets are listed. "
+            "For mixed results, state both the support and the specific limitation; never turn mixed into positive. "
+            "For supportive or challenging results, explain the practical meaning without exaggeration. "
+            "Use dasha windows only as relative relevance, never as guaranteed events. "
+            "Do not repeat planet/house lists, restate the source, or use generic filler. "
+            "If evidence is thin or conflicting, say that plainly. Add no placements, yogas, aspects, "
+            "divisional results, transits, remedies, events, advice or dates absent from the input. "
+            "Write 2-3 information-dense sentences per record: a clear conclusion, the reason the evidence "
+            "points that way, and any material qualification. For horizons, describe only the supplied "
+            "period evidence and its limits. Preserve assessment and dates exactly. "
             "Return only JSON with one array named "
             + ("topic_interpretations" if kind == "topics" else "horizon_interpretations")
             + ". Each item must contain exactly "
