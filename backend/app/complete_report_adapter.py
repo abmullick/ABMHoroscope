@@ -32,6 +32,8 @@ def generate_complete_report(chart, language="en"):
         item.setdefault("period", f"{item.get('mahadasha','')} / {item.get('antardasha','')}")
         item.setdefault("interpretation", item.get("basis", "Traditional period activation; not a guaranteed event."))
         item.setdefault("dates_basis", f"{item.get('start_date_utc','')} – {item.get('end_date_utc','')}")
+    data["requested_topic_analysis"] = data.get("requested_topic_analysis", [])
+    data["combined_dasha_transit_analysis"] = data.get("combined_dasha_transit_analysis", [])
     transit = data.get("transit_analysis", {})
     positions = transit.get("positions", {})
     if positions:
