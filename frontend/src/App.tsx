@@ -182,7 +182,7 @@ export default function App() {
       }
       setAiError("");
     } catch(e) {
-      setAiError((e instanceof Error?e.message:"AI report failed")+". Completed sections are saved; tap Continue comprehensive report to resume.");
+      setAiError((e instanceof Error?e.message:"AI report failed")+". Any completed sections are retained; tap Continue comprehensive report to retry this section.");
     } finally {setAiBusy(false);}
   }
 
@@ -287,7 +287,7 @@ export default function App() {
 
           <div className="chart-card ai-card">
             <div className="ai-heading"><div><div className="section-kicker">AI-POWERED JYOTISH INTERPRETATION</div><h3>Understand your chart</h3><p>Groq AI interprets the calculated chart. Your astronomical calculations remain unchanged.</p></div><span className="ai-provider">GROQ · GPT-OSS-120B</span></div>
-            <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy || !aiEnabled || aiStage>=14}>{aiBusy ? <><LoaderCircle className="spin" size={15}/> {aiWaitSeconds>0 ? `Cooldown · ${aiWaitSeconds}s` : `Stage ${Math.min(aiStage+1,14)} of 14 · ${["Chart foundation","Planetary analysis","12-house analysis","Life areas","Vimshottari Dasha","Final synthesis"][Math.min(aiStage,13)] || "Complete"}`}</> : !aiEnabled ? <><Info size={15}/> Add GROQ_API_KEY in backend settings to enable AI</> : <><Sparkles size={15}/> {aiStage>0 && aiStage<14 ? "Continue comprehensive report" : "Generate comprehensive horoscope report"}</>}</button>
+            <button className="lookup-button" type="button" onClick={generateAIInterpretation} disabled={aiBusy || !aiEnabled || aiStage>=14}>{aiBusy ? <><LoaderCircle className="spin" size={15}/> {aiWaitSeconds>0 ? `Cooldown · ${aiWaitSeconds}s` : `Stage ${Math.min(aiStage+1,14)} of 14 · ${["Executive summary","Birth Nakshatra","Personality","Planets 1–3","Planets 4–6","Planets 7–9","Houses 1–3","Houses 4–6","Houses 7–9","Houses 10–12","Career, finances and education","Relationships, wellbeing and spirituality","Vimshottari Dasha","Final synthesis"][Math.min(aiStage,13)] || "Complete"}`}</> : !aiEnabled ? <><Info size={15}/> Add GROQ_API_KEY in backend settings to enable AI</> : <><Sparkles size={15}/> {aiStage>0 && aiStage<14 ? "Continue comprehensive report" : "Generate comprehensive horoscope report"}</>}</button>
             {aiBusy && <div className="report-progress"><p>Stage {Math.min(aiStage+1,14)} of 14 · {aiWaitSeconds>0 ? `Waiting ${aiWaitSeconds}s to respect Groq free-tier limits` : "Generating section…"}</p><div className="progress-track"><span style={{width:`${(aiStage/14)*100}%`}}/></div></div>}
             {aiError && <div className="error">{aiError}</div>}
             {aiReport && <div className="ai-report ai-full-report">
