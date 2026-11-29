@@ -48,6 +48,7 @@ class HoroscopeRequest(BaseModel):
     place_name: str = Field(default="", max_length=200)
     node_type: str = Field(default="mean", pattern="^(mean|true)$")
     dasha_year_days: float = Field(default=365.25, ge=360, le=366)
+    calendar_method: str = Field(default="drik", pattern="^(drik|surya_siddhanta)$")
 
 
 class AIInterpretationRequest(BaseModel):
@@ -74,6 +75,7 @@ def metadata():
         "api_version": app.version,
         "engine_version": ENGINE_VERSION,
         "ayanamsa_options": ["lahiri"],
+        "bengali_calendar_methods": ["drik", "surya_siddhanta"],
         "node_options": ["mean", "true"],
         "house_systems": ["whole_sign"],
         "divisional_charts": ["D1", "D2", "D3", "D4", "D7", "D9", "D10", "D12", "D16", "D20", "D24", "D27"],
@@ -105,6 +107,7 @@ def generate_horoscope(request: HoroscopeRequest):
         )
         settings = AstrologySettings(
             node_type=request.node_type, dasha_year_days=request.dasha_year_days,
+            calendar_method=request.calendar_method,
         )
         result = JyotishCalculator(settings).generate_horoscope(birth)
         return result.to_dict()
