@@ -152,6 +152,60 @@ def generate_complete_report(chart:dict[str,Any],language:str="en")->dict[str,An
         en=f"{title}: interpreted from the house, its lord, occupants, Parashari aspects and natural significators ({', '.join(rel)}). The result is {quality}; it is not a guaranteed event prediction."
         bn=f"{title}: সংশ্লিষ্ট ভাব, ভাবপতি, ভাবস্থিত গ্রহ, পরাশরীয় দৃষ্টি ও কারকগ্রহ ({', '.join(PLANET_BN.get(x,x) for x in rel)}) একত্রে বিচার করা হয়েছে। ফলের সামগ্রিক প্রবণতা {quality}; এটি নিশ্চিত ভবিষ্যদ্বাণী নয়।"
         life.append({"area":_sentence(title,title,language),"interpretation":_sentence(en,bn,language),"chart_basis":_sentence(basis_en,basis_bn,language),"assessment":quality,"dasha_windows":windows,"transit_context":transit_note})
+
+    # Explicit synthesis for the six requested life themes. These deliberately
+    # combine the exact houses and karakas requested, rather than judging one
+    # house in isolation.
+    requested_specs = [
+        ("ব্যক্তিত্ব ও স্বভাব",[1],["Moon"],"personality"),
+        ("কর্মজীবন",[10],["Saturn","Sun"],"career"),
+        ("অর্থ ও সম্পদ",[2,11],["Jupiter"],"wealth"),
+        ("বিবাহ",[7],["Venus","Jupiter"],"marriage"),
+        ("স্বাস্থ্য",[6,8,12],[],"health"),
+        ("সন্তান",[5],["Jupiter"],"children"),
+    ]
+    requested_topics=[]
+    for title, topic_houses, karaka_names, key in requested_specs:
+        topic_lords=[house_lords[h] for h in topic_houses]
+        occupants=[n for n,p in placements.items() if p["house"] in topic_houses]
+        aspectors=sorted({n for h in topic_houses for n in by_target[h]})
+        reviewed=sorted(set(topic_lords+karaka_names+occupants+aspectors))
+        score=sum(placements[n]["dignity_score"] for n in reviewed if n in placements)
+        assessment="mixed" if score==0 else "supportive" if score>0 else "requires_attention"
+        basis=[]
+        for h,lord in zip(topic_houses,topic_lords):
+            lp=placements[lord]
+            basis.append(f"{HOUSE_BN[h]} ভাবের অধিপতি {PLANET_BN.get(lord,lord)} {HOUSE_BN[lp['house']]} ভাবে, {lp['dignity']} অবস্থায়")
+        karaka_bn=", ".join(PLANET_BN.get(n,n) for n in karaka_names) or "নির্দিষ্ট প্রাকৃতিক কারক নির্ধারিত নয়"
+        basis_bn="; ".join(basis)+f"। ভাবস্থিত গ্রহ: {', '.join(PLANET_BN.get(n,n) for n in occupants) or 'নেই'}; দৃষ্টিদাতা: {', '.join(PLANET_BN.get(n,n) for n in aspectors) or 'নেই'}; কারক: {karaka_bn}।"
+        basis_en="; ".join(f"House {h} lord {lord} in house {placements[lord]['house']} ({placements[lord]['dignity']})" for h,lord in zip(topic_houses,topic_lords))+f". Occupants: {', '.join(occupants) or 'none'}; aspectors: {', '.join(aspectors) or 'none'}; karakas: {', '.join(karaka_names) or 'none'}."
+        relevant_lords=set(topic_lords+karaka_names)
+        windows=_period_candidates(chart,relevant_lords,now)
+        # Combined dasha-gochara heuristic: a candidate receives extra weight
+        # only when its period lords connect to the natal topic and a relevant
+        # Jupiter/Saturn transit currently activates one of the topic houses.
+        transit_hits=[]
+        for graha, pos in transits["positions"].items():
+            if graha in {"Jupiter","Saturn"} and pos["house"] in topic_houses:
+                transit_hits.append(graha)
+        for window in windows:
+            window["transit_support"] = transit_hits
+            window["combined_relevance_score"] = window["traditional_relevance_score"] + len(transit_hits)
+            window["combined_basis"] = "Natal Vimshottari lord connection" + (("; current transit of "+", ".join(transit_hits)+" through a relevant house") if transit_hits else "; no current Jupiter/Saturn transit hit for these houses")
+        requested_topics.append({
+            "key":key,"area":_sentence(title,title,language),
+            "houses":topic_houses,"house_lords":topic_lords,
+            "karakas":karaka_names,"assessment":assessment,
+            "interpretation":_sentence(
+                f"{title}: combined assessment from houses {', '.join(map(str,topic_houses))}, their lords, occupants, Parashari aspects and karakas {', '.join(karaka_names) or 'not separately specified'}. Indicative balance: {assessment}.",
+                f"{title}: {', '.join(HOUSE_BN[h] for h in topic_houses)} ভাব, ভাবপতি, ভাবস্থিত গ্রহ, পরাশরীয় দৃষ্টি এবং কারকগ্রহ একত্রে বিচার করা হয়েছে। সামগ্রিক ইঙ্গিত: {assessment}।",
+                language),
+            "chart_basis":_sentence(basis_en,basis_bn,language),
+            "dasha_windows":windows,
+            "current_transit_activation":transit_hits,
+        })
+    life.extend(requested_topics)
+
     # D9 and D10 cross-checks where the chart calculator supplies them.
     varga={}
     for key,div,label in (("D9",9,"নবাংশ"),("D10",10,"দশাংশ")):
