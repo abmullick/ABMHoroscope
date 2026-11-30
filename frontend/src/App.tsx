@@ -270,6 +270,18 @@ export default function App() {
   const [loginError,setLoginError]=useState("");
   const [loginBusy,setLoginBusy]=useState(false);
   const [showPassword,setShowPassword]=useState(false);
+  type MatchPersonForm = { name:string; date:string; time:string; offset:string; place:string; latitude:string; longitude:string };
+  const emptyMatchPerson:MatchPersonForm={name:"",date:"",time:"",offset:"+05:30",place:"",latitude:"",longitude:""};
+  const [matchPageOpen,setMatchPageOpen]=useState(false);
+  const [matchA,setMatchA]=useState<MatchPersonForm>({...emptyMatchPerson});
+  const [matchB,setMatchB]=useState<MatchPersonForm>({...emptyMatchPerson});
+  const [matchBusy,setMatchBusy]=useState(false);
+  const [matchError,setMatchError]=useState("");
+  const [matchResult,setMatchResult]=useState<any>(null);
+  const [matchAI,setMatchAI]=useState<Record<string,string>>({});
+  const [matchAIBusy,setMatchAIBusy]=useState<string|null>(null);
+  const [matchAIErrors,setMatchAIErrors]=useState<Record<string,string>>({});
+
   const [reportLanguage,setReportLanguage]=useState<ReportLanguage>(()=>{const v=localStorage.getItem("abm-horoscope-report-language");return v==="bn"||v==="both"?v:"en";});
   useEffect(()=>{localStorage.setItem("abm-horoscope-report-language",reportLanguage);},[reportLanguage]);
   const t=(v:string)=>T(v,reportLanguage); const a=(v:string)=>A(v,reportLanguage);
@@ -411,6 +423,26 @@ export default function App() {
     finally { setBusy(false); }
   }
 
+
+  async function runMatchMaking() {
+    const valid=(p:MatchPersonForm)=>p.name.trim()&&p.date&&p.time&&p.place.trim()&&p.latitude.trim()&&p.longitude.trim()&&/^[+-](?:0\\d|1[0-4]):[0-5]\\d$/.test(p.offset)&&Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude));
+    if(!valid(matchA)||!valid(matchB)){setMatchError(reportUi("Complete both people’s names, birth dates, exact times, UTC offsets, birthplaces and coordinates.","দুজনের নাম, জন্মতারিখ, সঠিক সময়, UTC পার্থক্য, জন্মস্থান ও স্থানাঙ্ক পূরণ করুন।",reportLanguage));return;}
+    setMatchBusy(true);setMatchError("");setMatchResult(null);setMatchAI({});setMatchAIErrors({});
+    const toRequest=(p:MatchPersonForm)=>({name:p.name,birth_datetime:new Date(p.date+"T"+p.time+":00"+p.offset).toISOString(),latitude:Number(p.latitude),longitude:Number(p.longitude),place_name:p.place,node_type:nodeType||"mean",dasha_year_days:Number(dashaYearDays||"365.25"),calendar_method:calendarMethod,language:reportLanguage});
+    try{
+      const response=await fetch(`${API.replace(/\\/$/,"")}/api/v1/matchmaking`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${sessionToken}`},body:JSON.stringify({person_a:toRequest(matchA),person_b:toRequest(matchB),language:reportLanguage})});
+      const payload=await response.json();if(!response.ok)throw new Error(payload.detail||"Match-making calculation failed");setMatchResult(payload);
+    }catch(e){setMatchError(e instanceof Error?e.message:"Unable to calculate compatibility");}
+    finally{setMatchBusy(false);}
+  }
+  async function explainMatchSection(section:string){
+    if(!matchResult)return;setMatchAIBusy(section);setMatchAIErrors(v=>({...v,[section]:""}));
+    try{
+      const response=await fetch(`${API.replace(/\\/$/,"")}/api/v1/interpretation/matchmaking`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${sessionToken}`},body:JSON.stringify({match_report:matchResult,language:reportLanguage,section})});
+      const payload=await response.json();if(!response.ok)throw new Error(payload.detail||"AI explanation unavailable");setMatchAI(v=>({...v,[section]:payload.interpretation||""}));
+    }catch(e){setMatchAIErrors(v=>({...v,[section]:e instanceof Error?e.message:"AI explanation unavailable"}));}
+    finally{setMatchAIBusy(null);}
+  }
   async function explainOneTopic(topicKey: string) {
     if (!result?.predictions) return;
     const apiBase = API.endsWith("/") ? API.slice(0,-1) : API;
@@ -533,6 +565,7 @@ export default function App() {
   return <main className="shell">
     <header className="topbar">
       <a className="brand" href="#"><span className="brand-mark">ॐ</span><span>ABM <b>HOROSCOPE</b><small>{t("VEDIC ASTROLOGY")}</small></span></a>
+      <button type="button" className="premium-match-trigger" onClick={()=>setMatchPageOpen(true)}><span>✦</span>{reportUi("Premium Match Making","প্রিমিয়াম কুণ্ডলী মিলন",reportLanguage)}</button>
       <div className="report-language"><label htmlFor="report-language">{t("REPORT LANGUAGE / প্রতিবেদনের ভাষা")}</label><select id="report-language" value={reportLanguage} onChange={e=>{const next=e.target.value as ReportLanguage;setReportLanguage(next);}}><option value="en">{t("English")}</option><option value="bn">বাংলা</option><option value="both">{t("English + Bengali")}</option></select></div><div className="top-status"><span className={`status-dot ${apiStatus}`}/><span>{t(apiStatus === "online" ? "CALCULATION ENGINE ONLINE" : apiStatus === "checking" ? "CONNECTING TO ENGINE" : "ENGINE UNAVAILABLE")}</span></div>
       <div className="app-menu-wrap">
         <button className={`app-menu-trigger ${menuOpen?"is-open":""}`} type="button" aria-expanded={menuOpen} aria-label={reportLanguage==="bn"?"প্রধান মেনু":"Open main menu"} onClick={()=>setMenuOpen(v=>!v)}><Menu size={18}/><span>{reportLanguage==="bn"?"মেনু":"Menu"}</span><ChevronDown size={13}/></button>
@@ -547,7 +580,38 @@ export default function App() {
     </header>
 
 
-    {infoPanel&&<div className="info-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setInfoPanel(null);}}>
+    {matchPageOpen&&<div className="matchmaking-page">
+      <div className="matchmaking-page-header">
+        <button type="button" className="match-back-button" onClick={()=>setMatchPageOpen(false)}>← {reportUi("Back to Horoscope","জন্মপত্রিকায় ফিরুন",reportLanguage)}</button>
+        <span className="match-premium-label">✦ PREMIUM FEATURE</span>
+      </div>
+      <section className="matchmaking-hero">
+        <span className="section-kicker">{reportUi("VEDIC COMPATIBILITY ANALYSIS","বৈদিক বিবাহ-সামঞ্জস্য বিচার",reportLanguage)}</span>
+        <h1>{reportUi("Kundli Match Making","কুণ্ডলী মিলন",reportLanguage)}</h1>
+        <p>{reportUi("Compare two independently calculated birth charts with Ashtakoota Guna Milan, Manglik checks and evidence-led relationship insights.","দুটি স্বতন্ত্র জন্মছকের ভিত্তিতে অষ্টকূট গুণমিলন, মাঙ্গলিক বিচার ও প্রমাণভিত্তিক সম্পর্কের সামঞ্জস্য বিশ্লেষণ।",reportLanguage)}</p>
+        <div className="match-privacy-note"><ShieldCheck size={16}/>{reportUi("Birth details are processed for this request and are not stored by the application.","জন্মতথ্য শুধু এই অনুরোধের জন্য প্রক্রিয়া করা হয়; অ্যাপ সেগুলি সংরক্ষণ করে না।",reportLanguage)}</div>
+      </section>
+      <div className="match-people-grid">
+        {([{label:reportUi("Person A · Bride row","প্রথম ব্যক্তি · কনের সারি",reportLanguage),form:matchA,set:setMatchA},{label:reportUi("Person B · Groom column","দ্বিতীয় ব্যক্তি · বরের কলাম",reportLanguage),form:matchB,set:setMatchB}] as const).map((person,index)=><section className="match-person-card" key={index}>
+          <div className="match-person-heading"><span>{index===0?"01":"02"}</span><h2>{person.label}</h2></div>
+          <label>{reportUi("Full name","পূর্ণ নাম",reportLanguage)}<input value={person.form.name} onChange={e=>person.set(v=>({...v,name:e.target.value}))} placeholder={reportUi("Enter full name","পূর্ণ নাম লিখুন",reportLanguage)}/></label>
+          <div className="match-form-two"><label>{reportUi("Date of birth","জন্মতারিখ",reportLanguage)}<input type="date" value={person.form.date} onChange={e=>person.set(v=>({...v,date:e.target.value}))}/></label><label>{reportUi("Birth time","জন্মসময়",reportLanguage)}<input type="time" value={person.form.time} onChange={e=>person.set(v=>({...v,time:e.target.value}))}/></label></div>
+          <label>{reportUi("Birthplace","জন্মস্থান",reportLanguage)}<input value={person.form.place} onChange={e=>person.set(v=>({...v,place:e.target.value}))} placeholder="City, State, Country"/></label>
+          <div className="match-form-three"><label>{reportUi("UTC offset","UTC পার্থক্য",reportLanguage)}<input value={person.form.offset} onChange={e=>person.set(v=>({...v,offset:e.target.value}))} placeholder="+05:30"/></label><label>{reportUi("Latitude","অক্ষাংশ",reportLanguage)}<input inputMode="decimal" value={person.form.latitude} onChange={e=>person.set(v=>({...v,latitude:e.target.value}))} placeholder="22.5726"/></label><label>{reportUi("Longitude","দ্রাঘিমাংশ",reportLanguage)}<input inputMode="decimal" value={person.form.longitude} onChange={e=>person.set(v=>({...v,longitude:e.target.value}))} placeholder="88.3639"/></label></div>
+        </section>)}
+      </div>
+      <div className="match-actions"><p>{reportUi("Use the UTC offset applicable on each person's date of birth. Confirm coordinates for the exact birthplace.","প্রত্যেকের জন্মতারিখে প্রযোজ্য UTC পার্থক্য ব্যবহার করুন। সঠিক জন্মস্থানের স্থানাঙ্ক যাচাই করুন।",reportLanguage)}</p><button type="button" onClick={runMatchMaking} disabled={matchBusy||!sessionToken}>{matchBusy?<><LoaderCircle className="spin" size={17}/> {reportUi("Calculating both charts…","দুটি জন্মছক গণনা হচ্ছে…",reportLanguage)}</>:reportUi("Calculate compatibility","সামঞ্জস্য গণনা করুন",reportLanguage)}</button>{matchError&&<div className="error">{matchError}</div>}</div>
+      {matchResult&&<section className="match-results">
+        <div className="match-score-card"><span className="section-kicker">ASHTAKOOTA · 36 POINTS</span><strong>{matchResult.total}<small>/36</small></strong><h2>{reportUi("Traditional Guna Milan score","প্রচলিত গুণমিলন সূচক",reportLanguage)}</h2><p>{matchResult.traditional_band}</p></div>
+        <section className="match-friendly-report"><h2>{reportUi("Compatibility overview","সামঞ্জস্যের সারাংশ",reportLanguage)}</h2><p>{reportUi("The score is a traditional matching indicator, not a scientific measure or a prediction of relationship success. Review the individual factors and both full charts.","এই স্কোর প্রচলিত জ্যোতিষীয় নির্দেশক; এটি বৈজ্ঞানিক পরিমাপ বা সম্পর্কের সাফল্যের ভবিষ্যদ্বাণী নয়। প্রতিটি বিষয় ও উভয়ের সম্পূর্ণ জন্মছক বিচার করুন।",reportLanguage)}</p><button type="button" onClick={()=>explainMatchSection("overall")} disabled={matchAIBusy!==null}>{matchAIBusy==="overall"?<LoaderCircle className="spin" size={15}/>:<Sparkles size={15}/>} {reportUi("Generate AI explanation","AI ব্যাখ্যা তৈরি করুন",reportLanguage)}</button>{matchAI.overall&&<p className="match-ai-copy">{matchAI.overall}</p>}{matchAIErrors.overall&&<div className="error">{matchAIErrors.overall}</div>}</section>
+        <div className="match-koota-grid">{matchResult.kootas.map((k:any)=><details className="match-technical-card" key={k.key}><summary><span><b>{k.name}</b><small>{k.a} ↔ {k.b}</small></span><strong>{k.score}<small>/{k.max}</small></strong><i>＋</i></summary><div><p>{k.basis}</p><p>{reportUi("Person A","প্রথম ব্যক্তি",reportLanguage)}: {k.a} · {reportUi("Person B","দ্বিতীয় ব্যক্তি",reportLanguage)}: {k.b}</p></div></details>)}</div>
+        <details className="match-technical-card match-wide"><summary><span><b>{reportUi("Manglik / Kuja Dosha comparison","মাঙ্গলিক / কুজদোষ বিচার",reportLanguage)}</b><small>{reportUi("Mars positions from Ascendant, Moon and Venus","লগ্ন, চন্দ্র ও শুক্র থেকে মঙ্গলের অবস্থান",reportLanguage)}</small></span><i>＋</i></summary><div className="match-manglik-grid">{["person_a","person_b"].map((key,i)=>{const m=matchResult.manglik[key];return <article key={key}><b>{i===0?matchA.name:matchB.name}</b>{m.available?<><p>{reportUi("Manglik indicator","মাঙ্গলিক নির্দেশক",reportLanguage)}: {m.present?reportUi("Present from one or more reference points","এক বা একাধিক ভিত্তিতে উপস্থিত",reportLanguage):reportUi("Not indicated","নির্দেশিত নয়",reportLanguage)}</p>{Object.entries(m.houses_from).map(([k,v])=><small key={k}>{k}: House {String(v)} · {m.dosha_from[k]?"Flagged":"Not flagged"}</small>)}</>:<p>Unavailable</p>}</article>})}</div><button type="button" onClick={()=>explainMatchSection("manglik")} disabled={matchAIBusy!==null}><Sparkles size={14}/> {reportUi("Explain Manglik findings","মাঙ্গলিক বিচারের ব্যাখ্যা",reportLanguage)}</button>{matchAI.manglik&&<p className="match-ai-copy">{matchAI.manglik}</p>}</div></details>
+        <details className="match-technical-card match-wide"><summary><span><b>{reportUi("Traditional exceptions and limitations","প্রচলিত ব্যতিক্রম ও সীমাবদ্ধতা",reportLanguage)}</b><small>{reportUi("Review before interpreting the total score","মোট স্কোর ব্যাখ্যার আগে পর্যালোচনা করুন",reportLanguage)}</small></span><i>＋</i></summary><div><ul>{matchResult.traditional_exceptions_to_review.map((x:string,i:number)=><li key={i}>{x}</li>)}</ul><ul>{matchResult.limitations.map((x:string,i:number)=><li key={i}>{x}</li>)}</ul></div></details>
+        <section className="match-friendly-report"><h2>{reportUi("Relationship insights","সম্পর্কের ব্যবহারিক ব্যাখ্যা",reportLanguage)}</h2><p>{reportUi("Generate an explanatory reading based only on the calculated compatibility evidence.","গণনাকৃত সামঞ্জস্যের প্রমাণের ভিত্তিতে ব্যাখ্যামূলক প্রতিবেদন তৈরি করুন।",reportLanguage)}</p><button type="button" onClick={()=>explainMatchSection("relationship")} disabled={matchAIBusy!==null}><Sparkles size={15}/> {reportUi("Generate relationship interpretation","সম্পর্কের ব্যাখ্যা তৈরি করুন",reportLanguage)}</button>{matchAI.relationship&&<p className="match-ai-copy">{matchAI.relationship}</p>}</section>
+      </section>}
+    </div>}
+
+        {infoPanel&&<div className="info-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setInfoPanel(null);}}>
       <section className="info-modal" role="dialog" aria-modal="true" aria-labelledby="info-modal-title">
         <header className="info-modal-header">
           <div><span className="info-modal-kicker">ABM HOROSCOPE · {infoPanel==="about"?(reportLanguage==="bn"?"পরিচিতি":"ABOUT"):(reportLanguage==="bn"?"সহায়িকা":"HELP CENTRE")}</span>
