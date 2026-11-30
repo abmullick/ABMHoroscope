@@ -521,3 +521,47 @@ button:active{transition-duration:.08s}
     animation:none!important;stroke-dasharray:none!important;stroke-dashoffset:0!important
   }
 }
+
+
+/* Marriage analysis: fully collapsible premium report cards */
+.marriage-accordion{padding:0;overflow:hidden}
+.marriage-accordion>.marriage-main-summary{display:block;position:relative;cursor:pointer;list-style:none;padding:20px 52px 18px 20px;background:linear-gradient(135deg,#17283a,#101c2a);border:1px solid #d9bd8324;border-radius:12px}
+.marriage-accordion>.marriage-main-summary::-webkit-details-marker{display:none}
+.marriage-accordion>.marriage-main-summary:after{content:"＋";position:absolute;right:20px;top:22px;color:#d8bd84;font-size:21px;font-weight:400}
+.marriage-accordion[open]>.marriage-main-summary:after{content:"−"}
+.marriage-main-summary .section-kicker{display:block;margin-bottom:8px}
+.marriage-main-title{display:block;color:#f0d9a5;font-family:inherit;font-size:clamp(17px,2vw,21px);font-weight:750;line-height:1.4}
+.marriage-main-intro{display:block;margin-top:7px;color:#aebdca;font-size:11px;line-height:1.75;font-weight:400}
+.marriage-summary-strip{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+.marriage-summary-strip>span{display:flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid #d9bd8325;border-radius:9px;background:#d9bd830a}
+.marriage-summary-strip small{color:#9aa9b7;font-size:9px}
+.marriage-summary-strip b{color:#e8d09b;font-size:12px}
+.marriage-accordion-body{padding:4px 13px 14px}
+.marriage-subcard{margin-top:10px;border:1px solid #ffffff15;border-radius:11px;background:linear-gradient(145deg,#142638,#0e1c2a);overflow:hidden;transition:border-color .2s,background .2s}
+.marriage-subcard[open]{border-color:#d9bd835c;background:linear-gradient(145deg,#182d40,#101f2e)}
+.marriage-subcard>summary{display:flex;align-items:center;gap:12px;position:relative;cursor:pointer;list-style:none;padding:14px 42px 14px 14px;min-height:62px}
+.marriage-subcard>summary::-webkit-details-marker{display:none}
+.marriage-subcard>summary:after{content:"＋";position:absolute;right:15px;top:17px;color:#c9ad78;font-size:16px}
+.marriage-subcard[open]>summary:after{content:"−"}
+.marriage-subcard>summary>span:nth-child(2){display:grid;gap:4px;min-width:0}
+.marriage-subcard>summary b{color:#e3c991;font-size:11px;line-height:1.55}
+.marriage-subcard>summary small{color:#8f9eac;font-size:9px;line-height:1.5}
+.marriage-subcard-icon{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border:1px solid #d9bd8340;border-radius:9px;color:#e0c58c;background:#d9bd830d;font-size:16px}
+.marriage-subcard[open]>summary{border-bottom:1px solid #ffffff13}
+.marriage-subcard-content{padding:13px 14px 15px;color:#bdc8d2;font-size:11px;line-height:1.8;animation:abmRiseIn .4s ease-out both}
+.marriage-subcard-content .summary-grid{margin-bottom:10px}
+.marriage-subcard-content .meta-grid{margin:0}
+.marriage-subcard-content .disclaimer{margin:9px 0 0}
+.marriage-subcard-content .marriage-evidence{display:grid;gap:9px}
+.marriage-subcard-content .report-entry{margin:0}
+.marriage-subcard-content .antardasha-list{display:grid;gap:8px}
+@media(max-width:560px){
+ .marriage-accordion>.marriage-main-summary{padding:17px 43px 15px 15px}
+ .marriage-accordion>.marriage-main-summary:after{right:14px;top:18px}
+ .marriage-accordion-body{padding:3px 8px 10px}
+ .marriage-subcard>summary{padding:12px 35px 12px 11px;gap:9px}
+ .marriage-subcard>summary:after{right:11px}
+ .marriage-subcard-content{padding:11px}
+ .marriage-summary-strip{gap:6px}
+ .marriage-summary-strip>span{padding:7px 8px;gap:6px}
+}
