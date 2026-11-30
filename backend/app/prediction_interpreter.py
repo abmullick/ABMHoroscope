@@ -207,14 +207,58 @@ def interpret_prediction_outlook(predictions: dict[str, Any], language: str = "e
                     break
         if not isinstance(items, list) and isinstance(result, list):
             items = result
-        if not isinstance(items, list) and kind == "horizons" and len(records) == 1 and isinstance(result, dict):
-            if isinstance(result.get("interpretation"), str):
-                items = [result]
-        if not isinstance(items, list) or len(items) != len(records):
+        if not isinstance(items, list) and len(records) == 1 and isinstance(result, dict):
+            for text_key in ("interpretation", "explanation", "text", "summary", "content"):
+                if isinstance(result.get(text_key), str) and result[text_key].strip():
+                    items = [result]
+                    break
+
+        if not isinstance(items, list):
             logger.warning(
-                "AI interpretation schema mismatch kind=%s keys=%s expected_records=%d finish_reason=%s",
+                "AI interpretation schema mismatch kind=%s keys=%s expected_records=%d actual_type=%s finish_reason=%s",
                 kind, sorted(result.keys()) if isinstance(result, dict) else type(result).__name__,
-                len(records), completion.choices[0].finish_reason,
+                len(records), type(items).__name__, completion.choices[0].finish_reason,
+            )
+            raise PredictionInterpretationError("invalid_response_schema")
+
+        # A singleton horizon call can occasionally receive several objects,
+        # or an object whose period label was omitted. Recover only an unambiguous
+        # non-empty explanation; never combine unrelated records or guess a period.
+        if len(records) == 1 and len(items) != 1:
+            candidates = []
+            for item in items:
+                if not isinstance(item, dict):
+                    continue
+                explanation = item.get("interpretation") or item.get("explanation") or item.get("text")
+                supplied_identity = item.get(identity)
+                if isinstance(explanation, str) and explanation.strip() and (
+                    supplied_identity is None or supplied_identity == expected[0]
+                ):
+                    candidates.append(explanation.strip())
+            if len(candidates) == 1:
+                items = [{identity: expected[0], "interpretation": candidates[0]}]
+            elif len(candidates) > 1:
+                # Multiple fragments for the same requested period are safe to
+                # combine in returned order, as the request contains one period.
+                items = [{identity: expected[0], "interpretation": "\\n\\n".join(candidates)}]
+            else:
+                logger.warning(
+                    "AI interpretation schema mismatch kind=%s keys=%s array_length=%d item_shapes=%s expected_records=%d finish_reason=%s",
+                    kind, sorted(result.keys()) if isinstance(result, dict) else type(result).__name__,
+                    len(items), [
+                        sorted(item.keys()) if isinstance(item, dict) else type(item).__name__
+                        for item in items[:4]
+                    ], len(records), completion.choices[0].finish_reason,
+                )
+                raise PredictionInterpretationError("invalid_response_schema")
+        elif len(items) != len(records):
+            logger.warning(
+                "AI interpretation schema mismatch kind=%s keys=%s array_length=%d item_shapes=%s expected_records=%d finish_reason=%s",
+                kind, sorted(result.keys()) if isinstance(result, dict) else type(result).__name__,
+                len(items), [
+                    sorted(item.keys()) if isinstance(item, dict) else type(item).__name__
+                    for item in items[:4]
+                ], len(records), completion.choices[0].finish_reason,
             )
             raise PredictionInterpretationError("invalid_response_schema")
 
