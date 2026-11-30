@@ -924,3 +924,18 @@ button:active{transition-duration:.08s}
  .report-language{margin-left:auto;margin-right:8px}
  .report-language label{font-size:var(--type-data);letter-spacing:.5px}
 }
+
+
+/* Mobile landing-page hierarchy: brand first, content second. */
+@media(max-width:650px){
+  .brand{font-size:1.25rem;letter-spacing:2.2px;gap:14px}
+  .brand-mark{width:48px;height:48px;font-size:1.65rem}
+  .brand small{font-size:.68rem;letter-spacing:3.2px;margin-top:3px}
+  .hero{padding:30px 8px 34px}
+  .hero .eyebrow{font-size:.68rem;letter-spacing:1.7px;line-height:1.5}
+  .hero h1{font-size:clamp(2rem,8vw,2.45rem);line-height:1.12;letter-spacing:-.8px;margin:16px 0 12px}
+  .hero .hero-subtitle{font-size:1.12rem;line-height:1.4;margin-bottom:8px}
+  .hero p{font-size:.9rem;line-height:1.6;max-width:34rem}
+  .form-panel{padding:20px}
+  .form-panel h2{font-size:1.65rem;line-height:1.2;margin:7px 0 17px}
+}
