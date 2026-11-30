@@ -198,6 +198,7 @@ def generate_horoscope(request: HoroscopeRequest):
             "timing_outlook": prediction_report["data"]["timing_outlook"],
             "method_note": prediction_report["data"].get("prediction_method_note", ""),
         }
+        chart["love_life_analysis"] = prediction_report["data"].get("love_life_analysis")
         return chart
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
