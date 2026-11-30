@@ -191,16 +191,45 @@ def interpret_prediction_outlook(predictions: dict[str, Any], language: str = "e
             raise PredictionInterpretationError("response_truncated")
         result = json.loads(message)
         field = "topic_interpretations" if kind == "topics" else "horizon_interpretations"
-        items = result.get(field) if isinstance(result, dict) else None
-        if not isinstance(items, list) or len(items) != len(records):
-            raise PredictionInterpretationError("invalid_response_schema")
         identity = "key" if kind == "topics" else "period"
         expected = [item[identity] for item in records]
-        if any(not isinstance(item, dict) or set(item) != {identity, "interpretation"}
-               or not isinstance(item.get("interpretation"), str) or not item["interpretation"].strip()
-               for item in items) or [item[identity] for item in items] != expected:
-            raise PredictionInterpretationError("record_alignment_failed")
-        return items
+
+        # OpenAI-compatible providers/models may wrap the requested array under
+        # a different JSON key, or return the single requested record directly.
+        # Since horizon requests contain exactly one identified period, safely
+        # restore that identity when the model returns only its explanation.
+        items = result.get(field) if isinstance(result, dict) else None
+        if not isinstance(items, list) and isinstance(result, dict):
+            for candidate in ("interpretations", "results", "items", "data"):
+                value = result.get(candidate)
+                if isinstance(value, list):
+                    items = value
+                    break
+        if not isinstance(items, list) and isinstance(result, list):
+            items = result
+        if not isinstance(items, list) and kind == "horizons" and len(records) == 1 and isinstance(result, dict):
+            if isinstance(result.get("interpretation"), str):
+                items = [result]
+        if not isinstance(items, list) or len(items) != len(records):
+            logger.warning(
+                "AI interpretation schema mismatch kind=%s keys=%s expected_records=%d finish_reason=%s",
+                kind, sorted(result.keys()) if isinstance(result, dict) else type(result).__name__,
+                len(records), completion.choices[0].finish_reason,
+            )
+            raise PredictionInterpretationError("invalid_response_schema")
+
+        normalized = []
+        for index, item in enumerate(items):
+            if not isinstance(item, dict):
+                raise PredictionInterpretationError("invalid_response_schema")
+            explanation = item.get("interpretation") or item.get("explanation") or item.get("text")
+            if not isinstance(explanation, str) or not explanation.strip():
+                raise PredictionInterpretationError("invalid_response_schema")
+            supplied_identity = item.get(identity)
+            if supplied_identity is not None and supplied_identity != expected[index]:
+                raise PredictionInterpretationError("record_alignment_failed")
+            normalized.append({identity: expected[index], "interpretation": explanation.strip()})
+        return normalized
 
     try:
         topic_results = []
