@@ -65,15 +65,19 @@ def _vashya_points(a,b):
             "insect":{"human":1,"quadruped":2,"water":2,"insect":2,"wild":0},
             "wild":{"human":0,"quadruped":0,"water":0,"insect":0,"wild":2}}
     return matrix[a][b]
+def _sign_index(planet):
+    if planet.get("sign_index") is not None:return int(planet["sign_index"])
+    return RASHIS.index(planet.get("sign")) if planet.get("sign") in RASHIS else 0
+
 def _manglik(chart):
     asc=chart.get("ascendant",{}).get("sign_index")
     moon=next((p for p in chart.get("planets",[]) if p.get("name")=="Moon"),{})
     venus=next((p for p in chart.get("planets",[]) if p.get("name")=="Venus"),{})
     mars=next((p for p in chart.get("planets",[]) if p.get("name")=="Mars"),{})
     if not mars or asc is None:return {"available":False}
-    mars_sign=int(mars.get("sign_index",0))
+    mars_sign=_sign_index(mars)
     def house_from(sign):return (mars_sign-sign)%12+1
-    moon_sign=int(moon.get("sign_index",asc)); venus_sign=int(venus.get("sign_index",asc))
+    moon_sign=_sign_index(moon) if moon else int(asc); venus_sign=_sign_index(venus) if venus else int(asc)
     positions={"Ascendant":house_from(int(asc)),"Moon":house_from(moon_sign),"Venus":house_from(venus_sign)}
     dosha={k:v in {1,2,4,7,8,12} for k,v in positions.items()}
     return {"available":True,"mars_sign":mars.get("sign"),"houses_from":positions,"dosha_from":dosha,"present":any(dosha.values()),
@@ -84,7 +88,7 @@ def calculate_match(chart_a,chart_b):
     if not pa or not pb or not pa.get("nakshatra") or not pb.get("nakshatra"):
         raise ValueError("Moon sign and nakshatra are required for Ashtakoota matching")
     na=NAKSHATRAS.index(pa["nakshatra"]["name"]); nb=NAKSHATRAS.index(pb["nakshatra"]["name"])
-    ra=int(pa["sign_index"]); rb=int(pb["sign_index"])
+    ra=_sign_index(pa); rb=_sign_index(pb)
     tara,ta,tb=_tara(na,nb)
     varna=1 if VARNA[rb]<=VARNA[ra] else 0
     vashya=_vashya_points(VASHYA[ra],VASHYA[rb])
