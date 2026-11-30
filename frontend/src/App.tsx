@@ -263,7 +263,45 @@ function mergeReportData(existing: Record<string, any>, incoming: Record<string,
   return merged;
 }
 
-export default function App() {
+export default function renderMatchAI(content: string) {
+  const lines = content.replace(/\r/g, "").split("\n");
+  const blocks: Array<{ type: "paragraph" | "table"; lines: string[] }> = [];
+  const isTableRow = (line: string) => /^\s*\|.*\|\s*$/.test(line);
+  const isSeparator = (line: string) => /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(line);
+  const cells = (line: string) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(cell => cell.trim().replace(/^\*\*(.*?)\*\*$/g, "$1"));
+  for (let i = 0; i < lines.length;) {
+    if (isTableRow(lines[i]) && i + 1 < lines.length && isSeparator(lines[i + 1])) {
+      const tableLines = [lines[i]];
+      i += 2;
+      while (i < lines.length && isTableRow(lines[i])) tableLines.push(lines[i++]);
+      blocks.push({ type: "table", lines: tableLines });
+      continue;
+    }
+    const paragraph: string[] = [];
+    while (i < lines.length && lines[i].trim() && !(isTableRow(lines[i]) && i + 1 < lines.length && isSeparator(lines[i + 1]))) {
+      paragraph.push(lines[i++].trim());
+    }
+    if (paragraph.length) blocks.push({ type: "paragraph", lines: paragraph });
+    else i++;
+  }
+  return <div className="match-ai-content">
+    {blocks.map((block, index) => {
+      if (block.type === "paragraph") return <p className="match-ai-paragraph" key={index}>{block.lines.join(" ")}</p>;
+      const headers = cells(block.lines[0]);
+      const rows = block.lines.slice(1).map(cells);
+      return <div className="match-ai-table-scroll" key={index}>
+        <table className="match-ai-table">
+          <thead><tr>{headers.map((header, i) => <th key={i}>{header}</th>)}</tr></thead>
+          <tbody>{rows.map((row, rowIndex) => <tr key={rowIndex}>
+            {headers.map((header, cellIndex) => <td key={cellIndex} data-label={header}>{row[cellIndex] || "—"}</td>)}
+          </tr>)}</tbody>
+        </table>
+      </div>;
+    })}
+  </div>;
+}
+
+function App() {
   const [sessionToken,setSessionToken]=useState<string>(()=>sessionStorage.getItem("abm-horoscope-session")||"");
   const [loginUser,setLoginUser]=useState("");
   const [loginPassword,setLoginPassword]=useState("");
@@ -660,12 +698,12 @@ export default function App() {
       <div className="match-actions"><p>{reportUi("Use the UTC offset applicable on each person's date of birth. Confirm coordinates for the exact birthplace.","প্রত্যেকের জন্মতারিখে প্রযোজ্য UTC পার্থক্য ব্যবহার করুন। সঠিক জন্মস্থানের স্থানাঙ্ক যাচাই করুন।",reportLanguage)}</p><label className="match-consent"><input type="checkbox" checked={matchConsent} onChange={e=>setMatchConsent(e.target.checked)}/><span>{reportUi("Both people consent to sharing these birth details for this compatibility calculation.","এই সামঞ্জস্য গণনার জন্য দুজনেই তাঁদের জন্মতথ্য শেয়ার করতে সম্মত।",reportLanguage)}</span></label><button type="button" onClick={runMatchMaking} disabled={matchBusy||!sessionToken}>{matchBusy?<><LoaderCircle className="spin" size={17}/> {reportUi("Calculating both charts…","দুটি জন্মছক গণনা হচ্ছে…",reportLanguage)}</>:reportUi("Calculate compatibility","সামঞ্জস্য গণনা করুন",reportLanguage)}</button>{matchError&&<div className="error">{matchError}</div>}</div>
       {matchResult&&<section className="match-results">
         <div className="match-score-card"><span className="section-kicker">ASHTAKOOTA · 36 POINTS</span><strong>{matchResult.total}<small>/36</small></strong><h2>{reportUi("Traditional Guna Milan score","প্রচলিত গুণমিলন সূচক",reportLanguage)}</h2><p>{matchResult.traditional_band}</p></div>
-        <section className="match-friendly-report"><h2>{reportUi("Compatibility overview","সামঞ্জস্যের সারাংশ",reportLanguage)}</h2><p>{reportUi("The score is a traditional matching indicator, not a scientific measure or a prediction of relationship success. Review the individual factors and both full charts.","এই স্কোর প্রচলিত জ্যোতিষীয় নির্দেশক; এটি বৈজ্ঞানিক পরিমাপ বা সম্পর্কের সাফল্যের ভবিষ্যদ্বাণী নয়। প্রতিটি বিষয় ও উভয়ের সম্পূর্ণ জন্মছক বিচার করুন।",reportLanguage)}</p><button type="button" onClick={()=>explainMatchSection("overall")} disabled={matchAIBusy!==null}>{matchAIBusy==="overall"?<LoaderCircle className="spin" size={15}/>:<Sparkles size={15}/>} {reportUi("Generate AI explanation","AI ব্যাখ্যা তৈরি করুন",reportLanguage)}</button>{matchAI.overall&&<p className="match-ai-copy">{matchAI.overall}</p>}{matchAIErrors.overall&&<div className="error">{matchAIErrors.overall}</div>}</section>
+        <section className="match-friendly-report"><h2>{reportUi("Compatibility overview","সামঞ্জস্যের সারাংশ",reportLanguage)}</h2><p>{reportUi("The score is a traditional matching indicator, not a scientific measure or a prediction of relationship success. Review the individual factors and both full charts.","এই স্কোর প্রচলিত জ্যোতিষীয় নির্দেশক; এটি বৈজ্ঞানিক পরিমাপ বা সম্পর্কের সাফল্যের ভবিষ্যদ্বাণী নয়। প্রতিটি বিষয় ও উভয়ের সম্পূর্ণ জন্মছক বিচার করুন।",reportLanguage)}</p><button type="button" onClick={()=>explainMatchSection("overall")} disabled={matchAIBusy!==null}>{matchAIBusy==="overall"?<LoaderCircle className="spin" size={15}/>:<Sparkles size={15}/>} {reportUi("Generate AI explanation","AI ব্যাখ্যা তৈরি করুন",reportLanguage)}</button>{matchAI.overall&&<div className="match-ai-copy">{renderMatchAI(matchAI.overall)}</div>}{matchAIErrors.overall&&<div className="error">{matchAIErrors.overall}</div>}</section>
         <div className="match-koota-grid">{matchResult.kootas.map((k:any)=><details className="match-technical-card" key={k.key}><summary><span><b>{k.name}</b><small>{k.a} ↔ {k.b}</small></span><strong>{k.score}<small>/{k.max}</small></strong><i>＋</i></summary><div><p>{k.basis}</p><p>{reportUi("Person A","প্রথম ব্যক্তি",reportLanguage)}: {k.a} · {reportUi("Person B","দ্বিতীয় ব্যক্তি",reportLanguage)}: {k.b}</p></div></details>)}</div>
-        <details className="match-technical-card match-wide"><summary><span><b>{reportUi("Manglik / Kuja Dosha comparison","মাঙ্গলিক / কুজদোষ বিচার",reportLanguage)}</b><small>{reportUi("Mars positions from Ascendant, Moon and Venus","লগ্ন, চন্দ্র ও শুক্র থেকে মঙ্গলের অবস্থান",reportLanguage)}</small></span><i>＋</i></summary><div className="match-manglik-grid">{["person_a","person_b"].map((key,i)=>{const m=matchResult.manglik[key];return <article key={key}><b>{i===0?matchA.name:matchB.name}</b>{m.available?<><p>{reportUi("Manglik indicator","মাঙ্গলিক নির্দেশক",reportLanguage)}: {m.present?reportUi("Present from one or more reference points","এক বা একাধিক ভিত্তিতে উপস্থিত",reportLanguage):reportUi("Not indicated","নির্দেশিত নয়",reportLanguage)}</p>{Object.entries(m.houses_from).map(([k,v])=><small key={k}>{k}: House {String(v)} · {m.dosha_from[k]?"Flagged":"Not flagged"}</small>)}</>:<p>Unavailable</p>}</article>})}</div><button type="button" onClick={()=>explainMatchSection("manglik")} disabled={matchAIBusy!==null}><Sparkles size={14}/> {reportUi("Explain Manglik findings","মাঙ্গলিক বিচারের ব্যাখ্যা",reportLanguage)}</button>{matchAI.manglik&&<p className="match-ai-copy">{matchAI.manglik}</p>}</details>
+        <details className="match-technical-card match-wide"><summary><span><b>{reportUi("Manglik / Kuja Dosha comparison","মাঙ্গলিক / কুজদোষ বিচার",reportLanguage)}</b><small>{reportUi("Mars positions from Ascendant, Moon and Venus","লগ্ন, চন্দ্র ও শুক্র থেকে মঙ্গলের অবস্থান",reportLanguage)}</small></span><i>＋</i></summary><div className="match-manglik-grid">{["person_a","person_b"].map((key,i)=>{const m=matchResult.manglik[key];return <article key={key}><b>{i===0?matchA.name:matchB.name}</b>{m.available?<><p>{reportUi("Manglik indicator","মাঙ্গলিক নির্দেশক",reportLanguage)}: {m.present?reportUi("Present from one or more reference points","এক বা একাধিক ভিত্তিতে উপস্থিত",reportLanguage):reportUi("Not indicated","নির্দেশিত নয়",reportLanguage)}</p>{Object.entries(m.houses_from).map(([k,v])=><small key={k}>{k}: House {String(v)} · {m.dosha_from[k]?"Flagged":"Not flagged"}</small>)}</>:<p>Unavailable</p>}</article>})}</div><button type="button" onClick={()=>explainMatchSection("manglik")} disabled={matchAIBusy!==null}><Sparkles size={14}/> {reportUi("Explain Manglik findings","মাঙ্গলিক বিচারের ব্যাখ্যা",reportLanguage)}</button>{matchAI.manglik&&<div className="match-ai-copy">{renderMatchAI(matchAI.manglik)}</div>}</details>
         <details className="match-technical-card match-wide"><summary><span><b>{reportUi("Full-chart marriage cross-check","সম্পূর্ণ জন্মছকে বিবাহ-সংক্রান্ত সহায়ক বিচার",reportLanguage)}</b><small>{reportUi("7th-house, Venus, Navamsa and current Dasha indicators for both charts","উভয়ের সপ্তম ভাব, শুক্র, নবাংশ ও চলমান দশার নির্দেশক",reportLanguage)}</small></span><i>＋</i></summary><div className="match-manglik-grid">{["person_a","person_b"].map((key,i)=>{const chart=matchResult.chart_details[key];const ma=chart.marriage_analysis;const current=chart.vimshottari?.current;return <article key={key}><b>{i===0?matchA.name:matchB.name}</b>{ma?<><p>{reportUi("7th-house lord","সপ্তমপতি",reportLanguage)}: {ma.seventh_lord.planet} · {ma.seventh_lord.sign} · {reportUi("House","ভাব",reportLanguage)} {ma.seventh_lord.house}</p><p>{reportUi("Venus","শুক্র",reportLanguage)}: {ma.venus.sign} · {reportUi("House","ভাব",reportLanguage)} {ma.venus.house}</p><p>{reportUi("Navamsa 7th lord","নবাংশের সপ্তমপতি",reportLanguage)}: {ma.navamsa.seventh_lord} · {reportUi("House","ভাব",reportLanguage)} {ma.navamsa.seventh_lord_house}</p></>:<p>{reportUi("Marriage indicators unavailable in chart response","জন্মছকে বিবাহের নির্দেশক অনুপলব্ধ",reportLanguage)}</p>}<p>{reportUi("Current Dasha","চলমান দশা",reportLanguage)}: {current?.mahadasha||"—"} → {current?.antardasha||"—"}</p></article>})}</div><p>{reportUi("These are individual chart indicators, not a substitute for full synastry or a guaranteed outcome.","এগুলি ব্যক্তিগত জন্মছকের নির্দেশক; পূর্ণাঙ্গ যুগ্ম বিচার বা নিশ্চিত ফলের বিকল্প নয়।",reportLanguage)}</p></details>
         <details className="match-technical-card match-wide"><summary><span><b>{reportUi("Traditional exceptions and limitations","প্রচলিত ব্যতিক্রম ও সীমাবদ্ধতা",reportLanguage)}</b><small>{reportUi("Review before interpreting the total score","মোট স্কোর ব্যাখ্যার আগে পর্যালোচনা করুন",reportLanguage)}</small></span><i>＋</i></summary><div><ul>{matchResult.traditional_exceptions_to_review.map((x:string,i:number)=><li key={i}>{x}</li>)}</ul><ul>{matchResult.limitations.map((x:string,i:number)=><li key={i}>{x}</li>)}</ul></div></details>
-        <section className="match-friendly-report"><h2>{reportUi("Relationship insights","সম্পর্কের ব্যবহারিক ব্যাখ্যা",reportLanguage)}</h2><p>{reportUi("Generate an explanatory reading based only on the calculated compatibility evidence.","গণনাকৃত সামঞ্জস্যের প্রমাণের ভিত্তিতে ব্যাখ্যামূলক প্রতিবেদন তৈরি করুন।",reportLanguage)}</p><button type="button" onClick={()=>explainMatchSection("relationship")} disabled={matchAIBusy!==null}><Sparkles size={15}/> {reportUi("Generate relationship interpretation","সম্পর্কের ব্যাখ্যা তৈরি করুন",reportLanguage)}</button>{matchAI.relationship&&<p className="match-ai-copy">{matchAI.relationship}</p>}</section>
+        <section className="match-friendly-report"><h2>{reportUi("Relationship insights","সম্পর্কের ব্যবহারিক ব্যাখ্যা",reportLanguage)}</h2><p>{reportUi("Generate an explanatory reading based only on the calculated compatibility evidence.","গণনাকৃত সামঞ্জস্যের প্রমাণের ভিত্তিতে ব্যাখ্যামূলক প্রতিবেদন তৈরি করুন।",reportLanguage)}</p><button type="button" onClick={()=>explainMatchSection("relationship")} disabled={matchAIBusy!==null}><Sparkles size={15}/> {reportUi("Generate relationship interpretation","সম্পর্কের ব্যাখ্যা তৈরি করুন",reportLanguage)}</button>{matchAI.relationship&&<div className="match-ai-copy">{renderMatchAI(matchAI.relationship)}</div>}</section>
       </section>}
     </div>}
 
