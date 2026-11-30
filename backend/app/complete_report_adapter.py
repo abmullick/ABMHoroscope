@@ -66,4 +66,29 @@ def generate_complete_report(chart, language="en"):
     data["life_areas"] = []
     # Explicit predictions are rule-derived and available before optional AI.
     report = add_prediction_outlook(chart, report, language)
+
+    # Consolidate the older six-topic summaries into the canonical sections.
+    # They remain available as supporting evidence, not as duplicate top-level
+    # report sections. Marriage remains its own dedicated analysis.
+    legacy_topics = data.pop("requested_topic_analysis", [])
+    topic_targets = {
+        "career": "career_growth",
+        "wealth": "wealth_accumulation",
+        "health": "health",
+        "children": "children",
+    }
+    canonical = {item.get("key"): item for item in data.get("life_areas", [])}
+    for legacy in legacy_topics:
+        key = legacy.get("key") if isinstance(legacy, dict) else None
+        if key == "marriage":
+            data["marriage_analysis"] = legacy
+        elif key == "personality":
+            data["personality_and_temperament"] = legacy.get(
+                "interpretation", data.get("personality_and_temperament", "")
+            )
+        elif key in topic_targets:
+            target = canonical.get(topic_targets[key])
+            if target is not None:
+                target.setdefault("supporting_analysis", []).append(legacy)
+
     return report
