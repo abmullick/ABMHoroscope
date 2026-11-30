@@ -970,15 +970,15 @@ button:active{transition-duration:.08s}
 .brand .brand-wordmark{gap:8px;align-items:baseline}
 .brand .brand-wordmark strong{
   font-family:"Cinzel",serif;
-  font-size:1.02em;
+  font-size:1.42em;
   font-weight:600;
-  letter-spacing:2.4px;
+  letter-spacing:1.7px;
   color:#e9dfc8;
   text-shadow:0 1px 0 #5a482b;
 }
 .brand .brand-wordmark b{
   font-family:"Cormorant Garamond",serif;
-  font-size:1.72em;
+  font-size:1.42em;
   font-weight:600;
   font-style:normal;
   letter-spacing:.1px;
@@ -997,7 +997,7 @@ button:active{transition-duration:.08s}
   .brand{gap:12px;font-size:1.08rem}
   .brand-mark{width:48px;height:48px}
   .brand .brand-wordmark{gap:6px}
-  .brand .brand-wordmark strong{font-size:.98em;letter-spacing:1.8px}
-  .brand .brand-wordmark b{font-size:1.55em;letter-spacing:0}
+  .brand .brand-wordmark strong{font-size:1.28em;letter-spacing:1.5px}
+  .brand .brand-wordmark b{font-size:1.28em;letter-spacing:0}
   .brand .brand-copy small{font-size:.52rem;letter-spacing:2.7px;margin-top:5px}
 }
