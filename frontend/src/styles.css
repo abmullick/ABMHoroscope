@@ -590,3 +590,30 @@ button:active{transition-duration:.08s}
  .marriage-subcard-content .antardasha-row>small{font-size:var(--type-body)}
  .marriage-subcard-content .antardasha-row>small:last-child{font-size:var(--type-body)}
 }
+
+
+/* One collapsible container for the complete Vimshottari Mahadasha/Antardasha workspace */
+.dasha-workspace-accordion{padding:0!important;overflow:hidden}
+.dasha-workspace-summary{display:grid;grid-template-columns:42px minmax(0,1fr) minmax(150px,.75fr) 20px;align-items:center;gap:13px;padding:18px 20px;cursor:pointer;list-style:none;background:linear-gradient(125deg,#1b2d3f,#142333);min-height:94px}
+.dasha-workspace-summary::-webkit-details-marker{display:none}
+.dasha-workspace-summary:focus-visible{outline:2px solid var(--lux-gold-bright);outline-offset:-3px}
+.dasha-workspace-summary-icon{display:grid;place-items:center;width:42px;height:42px;border:1px solid #d9bd8355;border-radius:11px;color:#e0c58c;background:#d9bd8310;font-size:var(--type-card-title)}
+.dasha-workspace-summary-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.dasha-workspace-summary-copy .section-kicker{margin:0}
+.dasha-workspace-summary-copy>b{color:#f0d9a5;font:var(--weight-semibold) var(--type-card-title) var(--font-display);line-height:var(--line-heading)}
+.dasha-workspace-summary-copy>small{color:#aebdca;font-size:var(--type-caption);line-height:var(--line-caption)}
+.dasha-workspace-summary-current{display:flex;flex-direction:column;gap:5px;min-width:0;padding-left:14px;border-left:1px solid #ffffff18}
+.dasha-workspace-summary-current>small{color:#bda575;font-size:var(--type-data);font-weight:var(--weight-bold);letter-spacing:.7px}
+.dasha-workspace-summary-current>b{color:#d9e0e7;font-size:var(--type-label);line-height:var(--line-heading);overflow-wrap:anywhere}
+.dasha-workspace-summary-chevron{color:#d8bd84;font-size:var(--type-page-title);text-align:center;line-height:1}
+.dasha-workspace-accordion[open]>.dasha-workspace-summary{border-bottom:1px solid #d9bd8335;background:linear-gradient(125deg,#20364a,#172a3b)}
+.dasha-workspace-accordion[open] .dasha-workspace-summary-chevron{transform:rotate(45deg)}
+.dasha-workspace-content{padding:20px}
+.dasha-workspace-content>.dasha-intro{margin-top:0}
+@media(max-width:650px){
+ .dasha-workspace-summary{grid-template-columns:36px minmax(0,1fr) 18px;gap:10px;padding:15px 13px;min-height:0}
+ .dasha-workspace-summary-icon{width:36px;height:36px}
+ .dasha-workspace-summary-current{grid-column:2;grid-row:2;padding:8px 0 0;border-left:0;border-top:1px solid #ffffff16}
+ .dasha-workspace-summary-chevron{grid-column:3;grid-row:1}
+ .dasha-workspace-content{padding:13px}
+}
