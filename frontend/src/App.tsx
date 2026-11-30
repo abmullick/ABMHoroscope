@@ -31,6 +31,19 @@ type Horoscope = {
   vimshottari: { starting_lord: string; balance_at_birth_years: number; elapsed_fraction_percent: number; mahadashas: Mahadasha[]; current: {as_of_utc:string;mahadasha:string|null;antardasha:string|null;pratyantardasha:string|null;mahadasha_end_utc:string|null}; dasha_sandhi: Array<{from_lord:string;to_lord:string;transition_date_utc:string}>; note: string };
   remedies: {method:string;status:string;remedies:Array<{priority:number;category:string;planet:string;issue:string;chart_basis:string;recommended_focus:string;gemstone:string|null;plant_root:string|null;mantra:string;simple_alternative:string;caution:string;confidence:string}>;overall_note:string};
   predictions?: {life_areas:Array<{key:string;area:string;interpretation:string;chart_basis:string;assessment:string;dasha_windows:Array<{mahadasha:string;antardasha:string;start_date_utc:string;end_date_utc:string}>}>;timing_outlook:Array<{period:string;interpretation:string;dates_basis:string}>;method_note:string};
+  love_life_analysis: {
+    assessment: "supportive" | "mixed" | "challenging";
+    indicator_score: number;
+    summary: string;
+    romantic_nature: {title:string;basis:Array<{factor:string;planet:string;effect:string;detail:string}>};
+    romantic_prospects: {title:string;basis:Array<{factor:string;planet:string;effect:string;detail:string}>};
+    relationship_dynamics: {title:string;basis:Array<{factor:string;planet:string;effect:string;detail:string}>};
+    love_marriage: {title:string;basis:Array<{factor:string;planet:string;effect:string;detail:string}>;separate_from_marriage_assessment:boolean};
+    navamsa_cross_check:Array<{planet:string;sign?:string;house?:number}>;
+    timing_windows:Array<{mahadasha:string;antardasha:string;start_date_utc:string;end_date_utc:string;relationship_significators:string[]}>;
+    chart_basis:string;
+    limitations:string;
+  };
   marriage_analysis: {
     score: number; assessment: "supportive" | "mixed" | "challenging";
     seventh_house: { sign_index: number; lord: string; occupants: string[] };
@@ -866,6 +879,41 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
             </div>
           </details>
 
+
+          <details className="chart-card love-life-card love-life-accordion">
+            <summary className="love-life-main-summary">
+              <span className="section-kicker">{reportUi("RULE-BASED · NO AI","নিয়মভিত্তিক গণনা · AI-বিহীন",reportLanguage)}</span>
+              <span className="love-life-main-title">{reportUi("Love life & romantic relationships","প্রেমজীবন ও রোমান্টিক সম্পর্ক",reportLanguage)}</span>
+              <span className="love-life-main-intro">{reportUi("A dedicated reading of romance, emotional needs, relationship dynamics and possible timing—separate from marriage prediction.","প্রেম, মানসিক চাহিদা, সম্পর্কের গতিপ্রকৃতি ও সম্ভাব্য সময়পর্বের স্বতন্ত্র বিচার—বিবাহ বিশ্লেষণ থেকে পৃথক।",reportLanguage)}</span>
+              <span className="love-life-summary-strip">
+                <span><small>{reportUi("Rule indicator","নিয়মভিত্তিক সূচক",reportLanguage)}</small><b>{result.love_life_analysis.indicator_score}</b></span>
+                <span><small>{reportUi("Overall assessment","সামগ্রিক মূল্যায়ন",reportLanguage)}</small><b>{result.love_life_analysis.assessment==="supportive"?reportUi("Supportive","অনুকূল",reportLanguage):result.love_life_analysis.assessment==="challenging"?reportUi("Needs care","সতর্ক বিচার",reportLanguage):reportUi("Mixed","মিশ্র",reportLanguage)}</b></span>
+              </span>
+            </summary>
+            <div className="love-life-accordion-body">
+              <p>{result.love_life_analysis.summary}</p>
+              {[
+                result.love_life_analysis.romantic_nature,
+                result.love_life_analysis.romantic_prospects,
+                result.love_life_analysis.relationship_dynamics,
+                result.love_life_analysis.love_marriage
+              ].map((section,index)=><details className="love-life-subcard" key={index}>
+                <summary><span className="love-life-subcard-icon">{["♡","✦","◇","∞"][index]}</span><span><b>{section.title}</b><small>{reportUi("Deterministic chart factors and evidence","জন্মছকের গণনাভিত্তিক নির্দেশক ও প্রমাণ",reportLanguage)}</small></span></summary>
+                <div className="love-life-subcard-content">
+                  {section.basis.map((item,i)=><article className="report-entry" key={i}><h5>{item.factor} · {a(item.planet)}</h5><p>{item.detail}</p></article>)}
+                  {!section.basis.length&&<p>{reportUi("No additional placement evidence is available for this subsection.","এই উপবিভাগের জন্য অতিরিক্ত গ্রহস্থিতির তথ্য উপলব্ধ নয়।",reportLanguage)}</p>}
+                </div>
+              </details>)}
+              <details className="love-life-subcard">
+                <summary><span className="love-life-subcard-icon">◷</span><span><b>{reportUi("Potential relationship timing","সম্পর্কের সম্ভাব্য সময়পর্ব",reportLanguage)}</b><small>{reportUi("Relevant Vimshottari periods within the next ten years","আগামী দশ বছরের প্রাসঙ্গিক বিংশোত্তরী দশা",reportLanguage)}</small></span></summary>
+                <div className="love-life-subcard-content">
+                  {result.love_life_analysis.timing_windows.length?result.love_life_analysis.timing_windows.map((w,i)=><div className="love-life-timing-row" key={i}><b>{a(w.mahadasha)} – {a(w.antardasha)}</b><span>{dateLabel(w.start_date_utc,reportLanguage)} – {dateLabel(w.end_date_utc,reportLanguage)}</span><small>{reportUi("Relationship significators","সম্পর্কের কারক গ্রহ",reportLanguage)}: {w.relationship_significators.map(a).join(", ")}</small></div>):<p>{reportUi("No relevant future Dasha windows were identified in the calculated period.","গণনাকৃত সময়সীমায় প্রাসঙ্গিক ভবিষ্যৎ দশা-অন্তর্দশা পাওয়া যায়নি।",reportLanguage)}</p>}
+                </div>
+              </details>
+              <div className="love-life-evidence"><b>{reportUi("Navamsa cross-check","নবাংশের সহায়ক বিচার",reportLanguage)}</b>{result.love_life_analysis.navamsa_cross_check.map((p,i)=><span key={i}>{a(p.planet)}: {p.sign? a(p.sign):"—"}{p.house? " · "+reportUi("House","ভাব",reportLanguage)+" "+p.house:""}</span>)}</div>
+              <p className="disclaimer">{result.love_life_analysis.limitations}</p>
+            </div>
+          </details>
 
           <details className="chart-card marriage-card marriage-accordion">
             <summary className="marriage-main-summary">
