@@ -807,3 +807,97 @@ button:active{transition-duration:.08s}
  .topbar .app-menu-wrap{grid-area:menu;justify-self:end;align-self:end;margin:0}
  .topbar .top-status{grid-area:status;display:flex;align-items:center;justify-self:start;min-width:0;margin:0;padding-top:2px;font-size:var(--type-data)}
 }
+
+/* Refined responsive header: calmer hierarchy and compact controls */
+@media(max-width:650px){
+ .shell{padding-left:18px;padding-right:18px}
+ .topbar{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-areas:"brand premium" "language menu" "status status";
+  align-items:center;
+  column-gap:10px;
+  row-gap:10px;
+  height:auto;
+  min-height:0;
+  padding:13px 0 12px;
+ }
+ .topbar .brand{
+  grid-area:brand;
+  min-width:0;
+  max-width:100%;
+  gap:8px;
+  font-size:clamp(14px,3.5vw,18px);
+  line-height:1.15;
+  letter-spacing:1.2px;
+  white-space:nowrap;
+ }
+ .topbar .brand>span:last-child{white-space:nowrap}
+ .topbar .brand-mark{width:40px;height:40px;flex:0 0 40px;font-size:24px}
+ .topbar .brand small{font-size:9px;letter-spacing:2px;margin-top:3px}
+ .topbar .premium-match-trigger{
+  grid-area:premium;
+  justify-self:end;
+  max-width:154px;
+  min-width:0;
+  padding:8px 10px;
+  gap:6px;
+  white-space:normal;
+  text-align:center;
+  line-height:1.2;
+  font-size:10px;
+  border-radius:999px;
+ }
+ .topbar .premium-match-trigger span{font-size:13px}
+ .topbar .report-language{
+  grid-area:language;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  align-items:center;
+  gap:8px;
+  margin:0;
+  min-width:0;
+  width:100%;
+ }
+ .topbar .report-language label{
+  font-size:10px;
+  line-height:1.2;
+  letter-spacing:.6px;
+  white-space:nowrap;
+ }
+ .topbar .report-language select{
+  width:100%;
+  min-width:0;
+  max-width:none;
+  min-height:42px;
+  padding:7px 30px 7px 10px;
+  font-size:14px;
+  border-radius:9px;
+ }
+ .topbar .app-menu-wrap{grid-area:menu;justify-self:end;align-self:center;margin:0}
+ .topbar .app-menu-trigger{
+  min-width:44px;
+  min-height:42px;
+  padding:8px 10px;
+  border-radius:9px;
+  gap:5px;
+ }
+ .topbar .top-status{
+  grid-area:status;
+  display:flex;
+  align-items:center;
+  justify-self:start;
+  min-width:0;
+  margin:0;
+  padding-top:1px;
+  font-size:10px;
+  letter-spacing:.6px;
+ }
+}
+@media(min-width:651px) and (max-width:900px){
+ .topbar{gap:10px}
+ .brand{font-size:var(--type-label);letter-spacing:1.2px}
+ .premium-match-trigger{padding:8px 10px;font-size:var(--type-data)}
+ .report-language{margin-left:auto;margin-right:8px}
+ .report-language label{font-size:var(--type-data);letter-spacing:.5px}
+}
