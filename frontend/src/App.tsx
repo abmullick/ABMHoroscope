@@ -659,7 +659,7 @@ export default function App() {
 
   return <main className="shell">
     <header className="topbar">
-      <a className="brand" href="#"><span className="brand-mark">ॐ</span><span>ABM <b>HOROSCOPE</b><small>{t("VEDIC ASTROLOGY")}</small></span></a>
+      <a className="brand" href="#"><span className="brand-mark">ॐ</span><span className="brand-copy"><span className="brand-wordmark"><strong>ABM</strong> <b>Horoscope</b></span><small>{t("VEDIC ASTROLOGY")}</small></span></a>
       <button type="button" className="premium-match-trigger" onClick={()=>setMatchPageOpen(true)}><span>✦</span>{reportUi("Premium Match Making","প্রিমিয়াম কুণ্ডলী মিলন",reportLanguage)}</button>
       <div className="report-language"><select id="report-language" value={reportLanguage} onChange={e=>{const next=e.target.value as ReportLanguage;setReportLanguage(next);}}><option value="en">{t("English")}</option><option value="bn">বাংলা</option><option value="both">{t("English + Bengali")}</option></select></div><div className="top-status"><span className={`status-dot ${apiStatus}`}/><span>{t(apiStatus === "online" ? "CALCULATION ENGINE ONLINE" : apiStatus === "checking" ? "CONNECTING TO ENGINE" : "ENGINE UNAVAILABLE")}</span></div>
       <div className="app-menu-wrap">
