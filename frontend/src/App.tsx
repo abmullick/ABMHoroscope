@@ -263,7 +263,7 @@ function mergeReportData(existing: Record<string, any>, incoming: Record<string,
   return merged;
 }
 
-export default function renderMatchAI(content: string) {
+function renderMatchAI(content: string) {
   const lines = content.replace(/\r/g, "").split("\n");
   const blocks: Array<{ type: "paragraph" | "table"; lines: string[] }> = [];
   const isTableRow = (line: string) => /^\s*\|.*\|\s*$/.test(line);
@@ -301,7 +301,7 @@ export default function renderMatchAI(content: string) {
   </div>;
 }
 
-function App() {
+export default function App() {
   const [sessionToken,setSessionToken]=useState<string>(()=>sessionStorage.getItem("abm-horoscope-session")||"");
   const [loginUser,setLoginUser]=useState("");
   const [loginPassword,setLoginPassword]=useState("");
