@@ -674,7 +674,7 @@ button:active{transition-duration:.08s}
 
 /* Love-life analysis — follows the shared ABM report typography tokens. */
 .love-life-card{border:1px solid rgba(205,174,112,.3);background:linear-gradient(145deg,rgba(29,45,61,.96),rgba(14,25,35,.98))}
-.love-life-main-summary{display:flex;flex-direction:column;gap:10px;padding:22px 24px;cursor:pointer;list-style:none}
+.love-life-main-summary{display:block;position:relative;padding:22px 58px 22px 24px;cursor:pointer;list-style:none}.love-life-main-summary:after{content:"＋";position:absolute;right:24px;top:20px;color:#d8bd84;font-size:var(--type-section-title);font-weight:var(--weight-regular);line-height:1}.love-life-accordion[open]>.love-life-main-summary:after{content:"−"}.love-life-main-summary .section-kicker{display:block;margin-bottom:10px}.love-life-main-title{display:block}.love-life-main-intro{display:block;margin-top:9px}
 .love-life-main-summary::-webkit-details-marker,.love-life-subcard>summary::-webkit-details-marker{display:none}
 .love-life-main-title{font-family:var(--font-display);font-size:var(--type-section-title);line-height:var(--line-heading);color:#f3e4c4}
 .love-life-main-intro{font-size:var(--type-body);line-height:var(--line-body);color:var(--text-muted,#aebdca)}
@@ -700,4 +700,4 @@ button:active{transition-duration:.08s}
 .love-life-evidence{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
 .love-life-evidence b{width:100%;font-size:var(--type-label);color:#f0d9a5}
 .love-life-evidence span{padding:6px 9px;border:1px solid rgba(205,174,112,.2);border-radius:8px;font-size:var(--type-caption);color:#cbd5dc}
-@media(max-width:600px){.love-life-main-summary{padding:18px 16px}.love-life-accordion-body{padding:0 16px 18px}.love-life-timing-row{grid-template-columns:1fr}.love-life-timing-row small{grid-column:auto}}
+@media(max-width:600px){.love-life-main-summary{padding:18px 48px 18px 16px}.love-life-main-summary:after{right:16px;top:18px}.love-life-accordion-body{padding:0 16px 18px}.love-life-timing-row{grid-template-columns:1fr}.love-life-timing-row small{grid-column:auto}}
