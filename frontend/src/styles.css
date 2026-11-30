@@ -671,3 +671,33 @@ button:active{transition-duration:.08s}
  .prediction-horizon-marker{padding:12px 14px 0!important}
  .prediction-horizon-content{padding:7px 14px 14px!important}
 }
+
+/* Love-life analysis — follows the shared ABM report typography tokens. */
+.love-life-card{border:1px solid rgba(205,174,112,.3);background:linear-gradient(145deg,rgba(29,45,61,.96),rgba(14,25,35,.98))}
+.love-life-main-summary{display:flex;flex-direction:column;gap:10px;padding:22px 24px;cursor:pointer;list-style:none}
+.love-life-main-summary::-webkit-details-marker,.love-life-subcard>summary::-webkit-details-marker{display:none}
+.love-life-main-title{font-family:var(--font-display);font-size:var(--type-section-title);line-height:var(--line-heading);color:#f3e4c4}
+.love-life-main-intro{font-size:var(--type-body);line-height:var(--line-body);color:var(--text-muted,#aebdca)}
+.love-life-summary-strip{display:flex;gap:12px;flex-wrap:wrap;margin-top:4px}
+.love-life-summary-strip>span{display:flex;flex-direction:column;gap:4px;min-width:130px;padding:10px 13px;border:1px solid rgba(205,174,112,.22);border-radius:12px;background:rgba(255,255,255,.035)}
+.love-life-summary-strip small{font-size:var(--type-caption);color:#aebdca}
+.love-life-summary-strip b{font-size:var(--type-label);color:#f0d9a5}
+.love-life-accordion-body{padding:0 24px 22px}
+.love-life-accordion-body>p{font-size:var(--type-body);line-height:var(--line-body)}
+.love-life-subcard{margin:12px 0;border:1px solid rgba(205,174,112,.2);border-radius:12px;background:rgba(255,255,255,.025);overflow:hidden}
+.love-life-subcard>summary{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;list-style:none}
+.love-life-subcard-icon{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;border-radius:9px;background:rgba(205,174,112,.12);color:#f0d9a5;font-size:18px}
+.love-life-subcard>summary b{display:block;font-size:var(--type-label);color:#f0e5d0}
+.love-life-subcard>summary small{display:block;margin-top:3px;font-size:var(--type-caption);color:#aebdca}
+.love-life-subcard-content{padding:4px 16px 14px}
+.love-life-subcard-content .report-entry{padding:10px 0;border-top:1px solid rgba(255,255,255,.07)}
+.love-life-subcard-content .report-entry h5{font-size:var(--type-label);margin:0 0 5px;color:#f0d9a5}
+.love-life-subcard-content .report-entry p{font-size:var(--type-body);line-height:var(--line-body);margin:0}
+.love-life-timing-row{display:grid;grid-template-columns:minmax(130px,.8fr) minmax(170px,1fr);gap:5px 14px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.love-life-timing-row b{font-size:var(--type-label);color:#f0d9a5}
+.love-life-timing-row span,.love-life-timing-row small{font-size:var(--type-caption);color:#c0cbd4}
+.love-life-timing-row small{grid-column:1/-1}
+.love-life-evidence{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.love-life-evidence b{width:100%;font-size:var(--type-label);color:#f0d9a5}
+.love-life-evidence span{padding:6px 9px;border:1px solid rgba(205,174,112,.2);border-radius:8px;font-size:var(--type-caption);color:#cbd5dc}
+@media(max-width:600px){.love-life-main-summary{padding:18px 16px}.love-life-accordion-body{padding:0 16px 18px}.love-life-timing-row{grid-template-columns:1fr}.love-life-timing-row small{grid-column:auto}}
