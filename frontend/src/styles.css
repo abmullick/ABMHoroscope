@@ -565,3 +565,29 @@ button:active{transition-duration:.08s}
  .marriage-summary-strip{gap:6px}
  .marriage-summary-strip>span{padding:7px 8px;gap:6px}
 }
+
+
+/* Improve readability of marriage timing windows on mobile and desktop */
+.marriage-subcard-content .antardasha-list{display:grid;grid-template-columns:1fr;gap:0}
+.marriage-subcard-content .antardasha-row{
+  display:flex;flex-direction:column;align-items:flex-start;gap:6px;
+  padding:15px 4px;border-top:1px solid #ffffff16;
+  font-size:14px;line-height:1.65;min-width:0
+}
+.marriage-subcard-content .antardasha-row>b{
+  display:block;width:100%;font-size:15px;line-height:1.55;
+  font-weight:750;color:#f0d9a5;overflow-wrap:anywhere
+}
+.marriage-subcard-content .antardasha-row>small{
+  display:block;width:100%;font-size:13px;line-height:1.7;
+  color:#c2ced8;overflow-wrap:anywhere;grid-column:auto
+}
+.marriage-subcard-content .antardasha-row>small:last-child{
+  color:#aebdca;font-size:12.5px
+}
+@media(max-width:560px){
+ .marriage-subcard-content .antardasha-row{padding:16px 3px;gap:7px}
+ .marriage-subcard-content .antardasha-row>b{font-size:15px}
+ .marriage-subcard-content .antardasha-row>small{font-size:13px}
+ .marriage-subcard-content .antardasha-row>small:last-child{font-size:12.5px}
+}
