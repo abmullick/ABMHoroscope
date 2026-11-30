@@ -225,7 +225,7 @@ class AIPredictionInterpretationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     predictions: dict = Field(...)
     language: str = Field(default="en", pattern="^(en|bn|both)$")
-    selected_topic_key: str | None = Field(default=None, pattern="^(education|career_growth|business|foreign_travel|investment|property|relationships|family|competition|inheritance|spirituality|health|children|marriage|love_life|financials|wealth_accumulation|income)$")
+    selected_topic_key: str | None = Field(default=None, pattern="^(education|career_growth|business|foreign_travel|investment|property|relationships|family|competition|inheritance|spirituality|health|children|financials|wealth_accumulation|income)$")
     selected_horizon_period: str | None = Field(default=None, pattern="^(আগামী 1 বছরের সময়চিত্র|আগামী 3 বছরের সময়চিত্র|আগামী 5 বছরের সময়চিত্র|আগামী 10 বছরের সময়চিত্র|Next 1-year outlook|Next 3-year outlook|Next 5-year outlook|Next 10-year outlook)$")
 
 
