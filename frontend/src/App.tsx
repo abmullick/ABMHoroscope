@@ -828,28 +828,62 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
           </div>
 
 
-          <div className="chart-card marriage-card">
-            <div className="section-kicker">{reportUi("RULE-BASED · NO AI","নিয়মভিত্তিক গণনা · AI-বিহীন",reportLanguage)}</div>
-            <h3>{reportUi("Marriage & partnership analysis","বিবাহ ও দাম্পত্য বিশ্লেষণ",reportLanguage)}</h3>
-            <p className="chart-intro">{reportUi("Calculated directly from D1, D9 and Vimshottari Dasha using fixed Parashari rules. This is not an AI-generated interpretation.","নির্দিষ্ট পারাশরীয় নিয়মে D1, D9 ও বিংশোত্তরী দশা থেকে সরাসরি গণনা করা হয়েছে। এটি AI-তৈরি ব্যাখ্যা নয়।",reportLanguage)}</p>
-            <div className="summary-grid marriage-summary">
-              <div className="metric"><span>{reportUi("Rule indicator score","নিয়মভিত্তিক সূচক",reportLanguage)}</span><strong>{result.marriage_analysis.score}/100</strong><small>{reportUi("Not a probability or guarantee","সম্ভাবনার শতাংশ বা নিশ্চয়তা নয়",reportLanguage)}</small></div>
-              <div className="metric"><span>{reportUi("Overall assessment","সামগ্রিক মূল্যায়ন",reportLanguage)}</span><strong>{result.marriage_analysis.assessment==="supportive"?reportUi("Supportive","অনুকূল",reportLanguage):result.marriage_analysis.assessment==="challenging"?reportUi("Needs careful assessment","সতর্ক বিচার প্রয়োজন",reportLanguage):reportUi("Mixed indicators","মিশ্র নির্দেশক",reportLanguage)}</strong><small>{reportUi("Traditional astrological factors","প্রচলিত জ্যোতিষীয় নির্দেশক",reportLanguage)}</small></div>
+          <details className="chart-card marriage-card marriage-accordion">
+            <summary className="marriage-main-summary">
+              <span className="section-kicker">{reportUi("RULE-BASED · NO AI","নিয়মভিত্তিক গণনা · AI-বিহীন",reportLanguage)}</span>
+              <span className="marriage-main-title">{reportUi("Marriage & marital life analysis","বিবাহ ও দাম্পত্য বিশ্লেষণ",reportLanguage)}</span>
+              <span className="marriage-main-intro">{reportUi("A structured reading of marriage indicators from D1, D9 and Vimshottari Dasha. Open each card to explore the details.","D1, D9 ও বিংশোত্তরী দশার ভিত্তিতে বিবাহ ও দাম্পত্যের নির্দেশকগুলির সুসংগঠিত বিশ্লেষণ। বিস্তারিত জানতে প্রতিটি কার্ড খুলুন।",reportLanguage)}</span>
+              <span className="marriage-summary-strip">
+                <span><small>{reportUi("Rule indicator","নিয়মভিত্তিক সূচক",reportLanguage)}</small><b>{result.marriage_analysis.score}/100</b></span>
+                <span><small>{reportUi("Overall assessment","সামগ্রিক মূল্যায়ন",reportLanguage)}</small><b>{result.marriage_analysis.assessment==="supportive"?reportUi("Supportive","অনুকূল",reportLanguage):result.marriage_analysis.assessment==="challenging"?reportUi("Needs care","সতর্ক বিচার",reportLanguage):reportUi("Mixed","মিশ্র",reportLanguage)}</b></span>
+              </span>
+            </summary>
+            <div className="marriage-accordion-body">
+              <details className="marriage-subcard">
+                <summary><span className="marriage-subcard-icon">✦</span><span><b>{reportUi("Marriage prospects & overall assessment","বিবাহের সম্ভাবনা ও সামগ্রিক মূল্যায়ন",reportLanguage)}</b><small>{reportUi("Score, assessment and its interpretation","সূচক, মূল্যায়ন ও তার ব্যাখ্যা",reportLanguage)}</small></span></summary>
+                <div className="marriage-subcard-content">
+                  <div className="summary-grid marriage-summary">
+                    <div className="metric"><span>{reportUi("Rule indicator score","নিয়মভিত্তিক সূচক",reportLanguage)}</span><strong>{result.marriage_analysis.score}/100</strong><small>{reportUi("Not a probability or guarantee","সম্ভাবনার শতাংশ বা নিশ্চয়তা নয়",reportLanguage)}</small></div>
+                    <div className="metric"><span>{reportUi("Overall assessment","সামগ্রিক মূল্যায়ন",reportLanguage)}</span><strong>{result.marriage_analysis.assessment==="supportive"?reportUi("Supportive","অনুকূল",reportLanguage):result.marriage_analysis.assessment==="challenging"?reportUi("Needs careful assessment","সতর্ক বিচার প্রয়োজন",reportLanguage):reportUi("Mixed indicators","মিশ্র নির্দেশক",reportLanguage)}</strong><small>{reportUi("Traditional astrological factors","প্রচলিত জ্যোতিষীয় নির্দেশক",reportLanguage)}</small></div>
+                  </div>
+                  <p className="disclaimer">{reportUi("This score is a rule-based summary of selected traditional indicators, not a statistical prediction, compatibility percentage or guarantee of marriage.","এই সূচকটি নির্বাচিত প্রথাগত জ্যোতিষীয় নির্দেশকের নিয়মভিত্তিক সারাংশ; এটি পরিসংখ্যানভিত্তিক ভবিষ্যদ্বাণী, সামঞ্জস্যের শতাংশ বা বিবাহের নিশ্চয়তা নয়।",reportLanguage)}</p>
+                </div>
+              </details>
+              <details className="marriage-subcard">
+                <summary><span className="marriage-subcard-icon">☼</span><span><b>{reportUi("D1 & D9 chart foundations","D1 ও D9 ছকের বিচারভিত্তি",reportLanguage)}</b><small>{reportUi("Seventh house, its lord, Venus and Navamsa","সপ্তম ভাব, সপ্তমপতি, শুক্র ও নবাংশ",reportLanguage)}</small></span></summary>
+                <div className="marriage-subcard-content">
+                  <div className="meta-grid marriage-meta">
+                    <div><span>{reportUi("D1 seventh house","D1-এর সপ্তম ভাব",reportLanguage)}</span><b>{a(result.marriage_analysis.seventh_house.lord)} · {a(result.marriage_analysis.seventh_lord.sign)}</b></div>
+                    <div><span>{reportUi("D1 seventh lord placement","D1-এ সপ্তমপতির অবস্থান",reportLanguage)}</span><b>{a(result.marriage_analysis.seventh_lord.planet)} · {reportUi("House","ভাব",reportLanguage)} {result.marriage_analysis.seventh_lord.house}</b></div>
+                    <div><span>{reportUi("Venus placement","শুক্রের অবস্থান",reportLanguage)}</span><b>{a(result.marriage_analysis.venus.sign)} · {reportUi("House","ভাব",reportLanguage)} {result.marriage_analysis.venus.house}</b></div>
+                    <div><span>{reportUi("D9 seventh house","নবাংশের সপ্তম ভাব",reportLanguage)}</span><b>{a(result.marriage_analysis.navamsa.seventh_sign)} · {a(result.marriage_analysis.navamsa.seventh_lord)}</b></div>
+                    <div><span>{reportUi("D9 seventh lord house","নবাংশে সপ্তমপতির ভাব",reportLanguage)}</span><b>{reportUi("House","ভাব",reportLanguage)} {result.marriage_analysis.navamsa.seventh_lord_house}</b></div>
+                    <div><span>{reportUi("D9 seventh house occupants","নবাংশের সপ্তম ভাবের গ্রহ",reportLanguage)}</span><b>{result.marriage_analysis.navamsa.seventh_house_occupants.length?result.marriage_analysis.navamsa.seventh_house_occupants.map(a).join(", "):reportUi("No occupants","কোনও গ্রহ নেই",reportLanguage)}</b></div>
+                  </div>
+                </div>
+              </details>
+              <details className="marriage-subcard">
+                <summary><span className="marriage-subcard-icon">♡</span><span><b>{reportUi("Supportive & challenging relationship indicators","দাম্পত্যের অনুকূল ও সতর্কতামূলক নির্দেশক",reportLanguage)}</b><small>{reportUi("Evidence from the deterministic Parashari ruleset","নির্দিষ্ট পারাশরীয় নিয়মে প্রাপ্ত বিচার",reportLanguage)}</small></span></summary>
+                <div className="marriage-subcard-content">
+                  <div className="marriage-evidence">{result.marriage_analysis.evidence.map((item,index)=><article className="report-entry" key={index}><h5>{reportUi(item.effect==="supportive"?"Supportive factor":item.effect==="challenging"?"Challenging factor":"Additional factor",item.effect==="supportive"?"অনুকূল নির্দেশক":item.effect==="challenging"?"প্রতিকূল নির্দেশক":"অন্যান্য নির্দেশক",reportLanguage)} · {a(item.detail.replace(/^House /,"ভাব "))}</h5><p>{reportUi(item.factor,MARRIAGE_BN[item.factor]||item.factor,reportLanguage)}</p></article>)}</div>
+                  {!result.marriage_analysis.evidence.length&&<p>{reportUi("No additional evidence items were triggered by the current ruleset.","বর্তমান নিয়মে অতিরিক্ত কোনও নির্দেশক পাওয়া যায়নি।",reportLanguage)}</p>}
+                </div>
+              </details>
+              <details className="marriage-subcard">
+                <summary><span className="marriage-subcard-icon">◷</span><span><b>{reportUi("Potential marriage periods","বিবাহের সম্ভাব্য সময়পর্ব",reportLanguage)}</b><small>{reportUi("Vimshottari Mahadasha and Antardasha windows","বিংশোত্তরী মহাদশা ও অন্তর্দশার সময়",reportLanguage)}</small></span></summary>
+                <div className="marriage-subcard-content">
+                  {result.marriage_analysis.timing_windows.length ? <div className="antardasha-list">{result.marriage_analysis.timing_windows.map((item,index)=><div className="antardasha-row" key={index}><b>{a(item.mahadasha)} – {a(item.antardasha)}</b><small>{dateLabel(item.start_date_utc,reportLanguage)} – {dateLabel(item.end_date_utc,reportLanguage)}</small><small>{reportUi("Linked planets:","সংশ্লিষ্ট গ্রহ:",reportLanguage)} {item.significators.map(a).join(", ")}</small></div>)}</div> : <p>{reportUi("No matching marriage-significator Dasha periods were found in the calculated 120-year cycle.","গণনাকৃত ১২০ বছরের দশাচক্রে বিবাহ-কারক গ্রহের সঙ্গে মেলা কোনও সময়পর্ব পাওয়া যায়নি।",reportLanguage)}</p>}
+                </div>
+              </details>
+              <details className="marriage-subcard">
+                <summary><span className="marriage-subcard-icon">ⓘ</span><span><b>{reportUi("Method, cautions & limitations","পদ্ধতি, সতর্কতা ও সীমাবদ্ধতা",reportLanguage)}</b><small>{reportUi("What this analysis can and cannot establish","এই বিশ্লেষণ থেকে কী বোঝা যায়, কী যায় না",reportLanguage)}</small></span></summary>
+                <div className="marriage-subcard-content">
+                  <p>{reportUi("Calculated directly from D1, D9 and Vimshottari Dasha using fixed Parashari rules. This is not an AI-generated interpretation.","নির্দিষ্ট পারাশরীয় নিয়মে D1, D9 ও বিংশোত্তরী দশা থেকে সরাসরি গণনা করা হয়েছে। এটি AI-তৈরি ব্যাখ্যা নয়।",reportLanguage)}</p>
+                  <p className="disclaimer">{reportUi("Timing windows are traditional Dasha-based candidate periods only. Transit confirmation is not included in this version, and no period guarantees marriage. A full partner compatibility assessment requires both individuals' verified birth details and a separate matching calculation.","সময়পর্বগুলি কেবল প্রচলিত দশাভিত্তিক সম্ভাব্য সময়। এই সংস্করণে গোচর-সমর্থন যুক্ত হয়নি এবং কোনও সময়পর্বই বিবাহের নিশ্চয়তা দেয় না। পূর্ণাঙ্গ পাত্র-পাত্রীর সামঞ্জস্য বিচার করতে উভয়ের যাচাইকৃত জন্মতথ্য এবং পৃথক মিলন-গণনা প্রয়োজন।",reportLanguage)}</p>
+                </div>
+              </details>
             </div>
-            <div className="meta-grid marriage-meta">
-              <div><span>{reportUi("Seventh house","সপ্তম ভাব",reportLanguage)}</span><b>{a(result.marriage_analysis.seventh_house.lord)} · {a(result.marriage_analysis.seventh_lord.sign)}</b></div>
-              <div><span>{reportUi("Seventh lord placement","সপ্তমেশের অবস্থান",reportLanguage)}</span><b>{a(result.marriage_analysis.seventh_lord.planet)} · {reportUi("House","ভাব",reportLanguage)} {result.marriage_analysis.seventh_lord.house}</b></div>
-              <div><span>{reportUi("Venus placement","শুক্রের অবস্থান",reportLanguage)}</span><b>{a(result.marriage_analysis.venus.sign)} · {reportUi("House","ভাব",reportLanguage)} {result.marriage_analysis.venus.house}</b></div>
-              <div><span>{reportUi("D9 seventh house","নবাংশের সপ্তম ভাব",reportLanguage)}</span><b>{a(result.marriage_analysis.navamsa.seventh_sign)} · {a(result.marriage_analysis.navamsa.seventh_lord)}</b></div>
-            </div>
-            <h4>{reportUi("Calculation evidence","গণনার ভিত্তি",reportLanguage)}</h4>
-            <div className="marriage-evidence">{result.marriage_analysis.evidence.map((item,index)=><article className="report-entry" key={index}><h5>{reportUi(item.effect==="supportive"?"Supportive factor":item.effect==="challenging"?"Challenging factor":"Additional factor",item.effect==="supportive"?"অনুকূল নির্দেশক":item.effect==="challenging"?"প্রতিকূল নির্দেশক":"অন্যান্য নির্দেশক",reportLanguage)} · {a(item.detail.replace(/^House /,"ভাব "))}</h5><p>{reportUi(item.factor,MARRIAGE_BN[item.factor]||item.factor,reportLanguage)}</p></article>)}</div>
-            <details className="marriage-timing-details">
-              <summary><h4>{reportUi("Candidate marriage periods from Dasha","দশা অনুযায়ী বিবাহের সম্ভাব্য সময়পর্ব",reportLanguage)}</h4></summary>
-              {result.marriage_analysis.timing_windows.length ? <div className="antardasha-list">{result.marriage_analysis.timing_windows.map((item,index)=><div className="antardasha-row" key={index}><b>{a(item.mahadasha)} – {a(item.antardasha)}</b><small>{dateLabel(item.start_date_utc,reportLanguage)} – {dateLabel(item.end_date_utc,reportLanguage)}</small><small>{reportUi("Linked planets:","সংশ্লিষ্ট গ্রহ:",reportLanguage)} {item.significators.map(a).join(", ")}</small></div>)}</div> : <p>{reportUi("No matching marriage-significator Dasha periods were found in the calculated 120-year cycle.","গণনাকৃত ১২০ বছরের দশাচক্রে বিবাহ-কারক গ্রহের সঙ্গে মেলা কোনো সময়পর্ব পাওয়া যায়নি।",reportLanguage)}</p>}
-              <p className="disclaimer">{reportUi("Timing windows are traditional Dasha-based candidate periods only. Transit confirmation is not included in this version, and no period guarantees marriage.","সময়পর্বগুলি কেবল প্রচলিত দশাভিত্তিক সম্ভাব্য সময়। এই সংস্করণে গোচর-সমর্থন যুক্ত হয়নি এবং কোনো সময়পর্বই বিবাহের নিশ্চয়তা দেয় না।",reportLanguage)}</p>
-            </details>
-          </div>
+          </details>
 
 
           <div className="chart-card remedies-card">
