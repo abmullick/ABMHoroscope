@@ -757,3 +757,6 @@ button:active{transition-duration:.08s}
 .match-manglik-grid article>b{color:#f0d9a5}
 .match-manglik-grid article>small{display:block;margin:5px 0}
 @media(max-width:760px){.premium-match-trigger{padding:8px 10px;font-size:10px}.match-people-grid,.match-results{grid-template-columns:1fr}.match-koota-grid{grid-template-columns:1fr}.match-score-card,.match-wide{grid-column:1}.matchmaking-page{padding:14px 13px 40px}.matchmaking-hero{padding:21px 18px}.match-person-card{padding:17px}.match-form-three{grid-template-columns:1fr 1fr}.match-manglik-grid{grid-template-columns:1fr}}
+
+.match-consent{display:flex;align-items:flex-start;gap:9px;margin:12px 0 15px;color:#cbd5dc;font-size:var(--type-caption);line-height:var(--line-body)}
+.match-consent input{width:17px;height:17px;flex:0 0 17px;margin-top:2px;accent-color:#d9bd83}
