@@ -244,5 +244,72 @@ def add_prediction_outlook(chart, report, language="en"):
             basis=f"Calculated Vimshottari Mahadasha and Antardasha with natal profiles for each period lord; report date {now.date().isoformat()}."
         horizons.append({"period":title,"interpretation":interpretation,"dates_basis":basis,"evidence":compact_period_evidence})
     data.setdefault("timing_outlook",[]).extend(horizons)
+    # Dedicated romance/love-life analysis, distinct from the marriage assessment.
+    fifth_lord=lords[5]; seventh_lord=lords[7]
+    love_planets={name:planets.get(name,{}) for name in {fifth_lord,seventh_lord,"Venus","Moon","Mars","Rahu"}}
+    love_evidence=[]
+    love_score=0
+    def love_factor(label, planet_name, house_role):
+        nonlocal love_score
+        p=love_planets.get(planet_name,{})
+        if not p:
+            love_evidence.append({"factor":label,"planet":planet_name,"effect":"unknown","detail":"Natal placement unavailable."})
+            return
+        house=houses.get(planet_name)
+        sign_idx=int(p.get("sign_index",0))
+        dignity_pts,dignity=_grade(planet_name,sign_idx)
+        points=max(-2,min(2,dignity_pts))
+        love_score+=points
+        effect="supportive" if points>0 else "challenging" if points<0 else "mixed"
+        if is_bn:
+            detail=f"{BN_PLANET.get(planet_name,planet_name)} {BN_HOUSE.get(house,'অজানা')} ভাবে; {dignity}; {house_role}।"
+        else:
+            detail=f"{planet_name} in house {house or 'unavailable'}; {dignity}; {house_role}."
+        love_evidence.append({"factor":label,"planet":planet_name,"house":house,"sign":p.get("sign"),"dignity":dignity,"effect":effect,"detail":detail})
+    love_factor("5th-house lord",""+fifth_lord,"romance, attraction and courtship" if not is_bn else "প্রেম, আকর্ষণ ও প্রণয়")
+    love_factor("7th-house lord",""+seventh_lord,"committed partnership" if not is_bn else "প্রতিশ্রুতিবদ্ধ সম্পর্ক")
+    love_factor("Venus","Venus","affection and relationship significator" if not is_bn else "প্রেম ও সম্পর্কের স্বাভাবিক কারক")
+    love_factor("Moon","Moon","emotional needs and responses" if not is_bn else "মানসিক চাহিদা ও আবেগ")
+    love_factor("Mars","Mars","passion and assertiveness" if not is_bn else "আবেগের তীব্রতা ও উদ্যোগ")
+    love_factor("Rahu","Rahu","unconventional or intense patterns" if not is_bn else "প্রচলিত ধারা-বহির্ভূত বা তীব্র প্রবণতা")
+    love_assessment="supportive" if love_score>=3 else "challenging" if love_score<=-3 else "mixed"
+    d9=vargas.get("D9",{})
+    d9_placements={x.get("planet"):x for x in d9.get("placements",[]) if x.get("planet")}
+    d9_evidence=[]
+    for name in sorted({fifth_lord,seventh_lord,"Venus"}):
+        placement=d9_placements.get(name)
+        if placement:
+            d9_evidence.append({"planet":name,"sign":placement.get("sign"),"house":placement.get("house")})
+    love_lords={fifth_lord,seventh_lord,"Venus","Moon","Mars","Rahu"}
+    love_windows=[]
+    for maha in dasha:
+        for antar in maha.get("antardashas",[]):
+            start=_date(antar.get("start_date_utc")); end=_date(antar.get("end_date_utc"))
+            if not start or not end or end<=now or start>now+timedelta(days=3652): continue
+            connected=[x for x in (maha.get("lord"),antar.get("lord")) if x in love_lords]
+            if connected:
+                love_windows.append({"mahadasha":maha.get("lord"),"antardasha":antar.get("lord"),
+                    "start_date_utc":antar.get("start_date_utc"),"end_date_utc":antar.get("end_date_utc"),
+                    "relationship_significators":connected})
+    love_windows.sort(key=lambda x:x["start_date_utc"])
+    if is_bn:
+        love_summary={"supportive":"প্রেম ও সম্পর্কের ক্ষেত্রে তুলনামূলক সহায়ক নির্দেশক রয়েছে","challenging":"প্রেম ও সম্পর্কে কিছু চ্যালেঞ্জের নির্দেশক রয়েছে","mixed":"প্রেম ও সম্পর্কে অনুকূল ও সতর্কতামূলক—দুই ধরনের নির্দেশকই রয়েছে"}[love_assessment]
+        love_text=f"পঞ্চম ভাব ও পঞ্চমপতি, সপ্তম ভাব ও সপ্তমপতি, শুক্র, চন্দ্র, মঙ্গল ও রাহুর জন্মছকভিত্তিক অবস্থান থেকে এই পাঠ তৈরি। {love_summary}। এটি সম্পর্ক ঘটবেই বা বিচ্ছেদ হবেই—এমন নিশ্চয়তা নয়।"
+        love_basis="; ".join(x["detail"] for x in love_evidence)
+        love_limit="প্রেমের যোগকে বিবাহের নিশ্চয়তা হিসেবে ধরা হয়নি। D9-এর তথ্য সহায়ক প্রেক্ষিত, স্বতন্ত্র নিশ্চয়তা নয়; দশার সময়পর্ব সম্ভাব্য সক্রিয়তা নির্দেশ করে, নিশ্চিত ঘটনা নয়।"
+    else:
+        love_summary={"supportive":"the chart shows comparatively supportive romantic and relationship indicators","challenging":"the chart shows some challenging romantic and relationship indicators","mixed":"the chart contains both supportive and cautionary romantic indicators"}[love_assessment]
+        love_text=f"This reading evaluates the natal 5th house and its lord, 7th house and its lord, Venus, Moon, Mars and Rahu. Overall, {love_summary}. It does not guarantee that a relationship or separation will occur."
+        love_basis="; ".join(x["detail"] for x in love_evidence)
+        love_limit="Romantic indications are not treated as a guarantee of marriage. D9 is supporting context, not a standalone certainty; Dasha windows indicate possible activation, not guaranteed events."
+    data["love_life_analysis"]={
+        "assessment":love_assessment,"indicator_score":love_score,"summary":love_text,
+        "romantic_nature":{"title":"Romantic nature and emotional needs" if not is_bn else "প্রেমের প্রবণতা ও মানসিক চাহিদা","basis":love_evidence[:3]},
+        "romantic_prospects":{"title":"Love and romantic prospects" if not is_bn else "প্রেম ও সম্পর্কের সম্ভাবনা","basis":love_evidence[:4]},
+        "relationship_dynamics":{"title":"Relationship dynamics and challenges" if not is_bn else "সম্পর্কের গতিপ্রকৃতি ও চ্যালেঞ্জ","basis":love_evidence[2:]},
+        "love_marriage":{"title":"Love developing into marriage" if not is_bn else "প্রেম থেকে বিবাহের সম্ভাবনা","basis":[x for x in love_evidence if x["planet"] in {fifth_lord,seventh_lord,"Venus"}],"separate_from_marriage_assessment":True},
+        "navamsa_cross_check":d9_evidence,"timing_windows":love_windows,
+        "chart_basis":love_basis,"limitations":love_limit
+    }
     data["prediction_method_note"] = ("এই পূর্বাভাসগুলি গণনাকৃত জন্মছক, ভাবপতি, মৌলিক গ্রহমর্যাদা ও বিংশোত্তরী দশার নিয়মভিত্তিক সাংস্কৃতিক জ্যোতিষীয় পাঠ; নিশ্চিত ভবিষ্যৎ, চিকিৎসা, আর্থিক বা আইনি পরামর্শ নয়।" if is_bn else "These are deterministic traditional Jyotish readings from calculated placements, house lords, basic planetary dignity and Vimshottari periods; they are not certainties or medical, financial or legal advice.")
     return report
