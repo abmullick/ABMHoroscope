@@ -1,6 +1,5 @@
 /* ABM Horoscope — single application typography system. All sizes are rem-based tokens. */
 :root{
-  font-size:16px;
   --font-ui:"DM Sans","Noto Sans Bengali",sans-serif;
   --font-display:"Playfair Display",Georgia,serif;
   --type-data:.6875rem;          /* 11px — dense chart data only */
