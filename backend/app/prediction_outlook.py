@@ -32,6 +32,11 @@ TOPICS = [
  ("spirituality",[9,12],["Jupiter","Ketu","Saturn"],"আধ্যাত্মিকতা, সাধনা ও অন্তর্মুখী বিকাশ","spirituality, practice and inner development"),
  ("health",[6,8,12],["Sun","Mars","Saturn"],"স্বাস্থ্য, সুস্থতা ও স্বাস্থ্যসচেতনতা","health, wellbeing and health awareness"),
  ("children",[5],["Jupiter"],"সন্তান, সন্তানলাভ ও সন্তানসংক্রান্ত বিষয়","children, progeny and child-related matters"),
+ ("marriage",[2,7,8,11,12],["Venus","Jupiter","Moon"],"বিবাহ, দাম্পত্য ও দাম্পত্যজীবন","marriage, married life and marital partnership"),
+ ("love_life",[5,7,11],["Venus","Moon","Mars","Rahu"],"প্রেম, প্রণয় ও রোমান্টিক সম্পর্ক","love, courtship and romantic relationships"),
+ ("financials",[2,6,10,11],["Jupiter","Mercury","Venus"],"আর্থিক অবস্থা, উপার্জন ও সঞ্চয়","financial condition, earning capacity and savings"),
+ ("wealth_accumulation",[2,4,5,8,11],["Jupiter","Venus","Saturn","Mars"],"সম্পদ সঞ্চয়, সম্পত্তি ও দীর্ঘমেয়াদি আর্থিক ভিত্তি","wealth accumulation, assets and long-term financial foundations"),
+ ("income",[2,10,11],["Jupiter","Mercury","Venus"],"আয়, বেতন, পেশাগত উপার্জন ও লাভ","income, salary, professional earnings and gains"),
 ]
 
 def _date(value):
@@ -93,7 +98,9 @@ def add_prediction_outlook(chart, report, language="en"):
     houses=_planet_house_map(chart)
     functional=_functional_roles(asc)
     dignity_by_planet={name:_grade(name,int(planet.get("sign_index",0))) for name,planet in planets.items()}
-    vargas=chart.get("divisional_charts", chart.get("vargas", {})) or {}
+    # Engine versions have exposed vargas under different response keys.
+    # Prefer the canonical charts field while retaining backwards compatibility.
+    vargas=(chart.get("charts") or chart.get("divisional_charts") or chart.get("vargas") or {})
     lords={h:LORD[SIGNS[(asc+h-1)%12]] for h in range(1,13)}
     dasha=chart.get("vimshottari",{}).get("mahadashas",[])
     now=datetime.now(timezone.utc)
@@ -121,7 +128,24 @@ def add_prediction_outlook(chart, report, language="en"):
         assessment="supportive" if score>=2 else "requires_attention" if score<=-2 else "mixed"
         # Compact D9/D10 cross-checks only when the relevant chart and placement exist.
         varga_evidence=[]
-        divisions=("D9","D10") if key in {"education","career_growth","business","relationships","family","property"} else ("D9",)
+        # Use the varga traditionally relevant to each topic; a missing chart
+        # is reported as unavailable rather than silently substituting another.
+        division_map={
+            "education":("D24","D9"),
+            "career_growth":("D10","D1"),
+            "business":("D10","D9"),
+            "marriage":("D9",),
+            "love_life":("D9",),
+            "relationships":("D9",),
+            "financials":("D2","D1"),
+            "wealth_accumulation":("D2","D4"),
+            "income":("D2","D10"),
+            "investment":("D2","D9"),
+            "property":("D4","D1"),
+            "family":("D9",),
+            "children":("D7","D9"),
+        }
+        divisions=division_map.get(key,("D9",))
         for division in divisions:
             varga=vargas.get(division,{})
             for lord in relevant:
