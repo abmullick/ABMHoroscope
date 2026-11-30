@@ -301,7 +301,7 @@ def interpret_prediction_outlook(predictions: dict[str, Any], language: str = "e
                 parts.append(explained[0]["interpretation"])
             horizon_results.append({
                 "period": horizon["period"],
-                "interpretation": "\\n\\n".join(parts),
+                "interpretation": "\n\n".join(parts),
             })
         return {
             "provider": "Groq",
