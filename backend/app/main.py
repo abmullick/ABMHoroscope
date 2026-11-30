@@ -174,22 +174,21 @@ def metadata():
     }
 
 
+def _calculate_horoscope(request: HoroscopeRequest):
+    if request.birth_datetime.tzinfo is None or request.birth_datetime.utcoffset() is None:
+        raise ValueError("birth_datetime must include a timezone offset")
+    birth = BirthDetails(name=request.name, birth_datetime=request.birth_datetime,
+        latitude=request.latitude, longitude=request.longitude, place_name=request.place_name)
+    settings = AstrologySettings(node_type=request.node_type, dasha_year_days=request.dasha_year_days,
+        calendar_method=request.calendar_method)
+    result = JyotishCalculator(settings).generate_horoscope(birth)
+    return result.to_dict()
+
+
 @app.post("/api/v1/horoscope")
 def generate_horoscope(request: HoroscopeRequest):
-    if request.birth_datetime.tzinfo is None or request.birth_datetime.utcoffset() is None:
-        raise HTTPException(status_code=422, detail="birth_datetime must include a timezone offset")
     try:
-        birth = BirthDetails(
-            name=request.name, birth_datetime=request.birth_datetime,
-            latitude=request.latitude, longitude=request.longitude,
-            place_name=request.place_name,
-        )
-        settings = AstrologySettings(
-            node_type=request.node_type, dasha_year_days=request.dasha_year_days,
-            calendar_method=request.calendar_method,
-        )
-        result = JyotishCalculator(settings).generate_horoscope(birth)
-        chart = result.to_dict()
+        chart = _calculate_horoscope(request)
         # Deterministic outlook is part of chart generation, not the optional AI report.
         prediction_report = {"data": {"life_areas": [], "timing_outlook": []}}
         add_prediction_outlook(chart, prediction_report, request.language)
