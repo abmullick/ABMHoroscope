@@ -21,6 +21,7 @@ from jyotish_engine import ENGINE_VERSION, AstrologySettings, BirthDetails, Jyot
 from .prediction_interpreter import interpret_prediction_outlook, PredictionInterpretationError
 from .complete_report_adapter import generate_complete_report
 from .prediction_outlook import add_prediction_outlook
+from .matchmaking import calculate_match
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger("abm_horoscope")
@@ -63,6 +64,20 @@ class HoroscopeRequest(BaseModel):
     dasha_year_days: float = Field(default=365.25, ge=360, le=366)
     calendar_method: str = Field(default="drik", pattern="^(drik|surya_siddhanta)$")
     language: str = Field(default="bn", pattern="^(en|bn|both)$")
+
+
+class MatchMakingRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    person_a: HoroscopeRequest
+    person_b: HoroscopeRequest
+    language: str = Field(default="en", pattern="^(en|bn|both)$")
+
+
+class MatchMakingInterpretationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    match_report: dict
+    language: str = Field(default="en", pattern="^(en|bn|both)$")
+    section: str = Field(default="overall", pattern="^(overall|kootas|manglik|relationship)$")
 
 
 class AIInterpretationRequest(BaseModel):
@@ -226,6 +241,72 @@ def interpret_deterministic_predictions(request: AIPredictionInterpretationReque
     except PredictionInterpretationError as exc:
         logger.warning("Deterministic prediction interpretation failed: %s", exc.code)
         raise HTTPException(status_code=502, detail=f"AI interpretation failed ({exc.code})") from exc
+
+
+@app.post("/api/v1/matchmaking")
+def generate_matchmaking(request: MatchMakingRequest):
+    try:
+        chart_a = _calculate_horoscope(request.person_a)
+        chart_b = _calculate_horoscope(request.person_b)
+        report = calculate_match(chart_a, chart_b)
+        report["people"] = {
+            "person_a": {"name": request.person_a.name, "birth": chart_a.get("birth", {})},
+            "person_b": {"name": request.person_b.name, "birth": chart_b.get("birth", {})},
+        }
+        report["chart_details"] = {"person_a": chart_a, "person_b": chart_b}
+        report["calculation_settings"] = {
+            "ayanamsa": "Lahiri",
+            "node_type": request.person_a.node_type,
+            "dasha_year_days": request.person_a.dasha_year_days,
+            "calendar_method": request.person_a.calendar_method,
+            "language": request.language,
+        }
+        return report
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception:
+        logger.exception("Match-making calculation failed")
+        raise HTTPException(status_code=500, detail="Match-making calculation failed; check server logs")
+
+
+@app.post("/api/v1/interpretation/matchmaking")
+def interpret_matchmaking(request: MatchMakingInterpretationRequest):
+    api_key = os.getenv("GROQ_API_KEY", "").strip()
+    if not api_key:
+        raise HTTPException(status_code=503, detail="AI interpretation is not configured")
+    from groq import Groq
+    instructions = {
+        "en": "Write fluent English only.",
+        "bn": "Write natural Bengali in Bengali script only. Avoid English prose.",
+        "both": "Write English first, then a complete Bengali equivalent.",
+    }[request.language]
+    source = request.match_report
+    if not isinstance(source, dict) or not isinstance(source.get("kootas"), list) or len(source["kootas"]) != 8:
+        raise HTTPException(status_code=422, detail="A complete deterministic eight-koota report is required")
+    # AI receives the calculated report only. It may explain but must not recalculate or alter scores.
+    payload = {
+        "method": source.get("method"), "total": source.get("total"),
+        "traditional_band": source.get("traditional_band"), "kootas": source.get("kootas"),
+        "nadi_dosha": source.get("nadi_dosha"), "bhakoot_dosha": source.get("bhakoot_dosha"),
+        "manglik": source.get("manglik"), "exceptions": source.get("traditional_exceptions_to_review"),
+        "limitations": source.get("limitations"), "section": request.section,
+    }
+    prompt = ("You explain a deterministic traditional Vedic compatibility report. Treat the supplied JSON as the only source of astrological facts. "
+        "Do not calculate, change, infer, add, or omit scores, placements, doshas, exceptions, or dates. Explain the meaning in balanced, respectful language. "
+        "Do not describe this score as scientific, a probability, or a guarantee of marital success. Do not make deterministic claims about divorce, infertility, health, or death. "
+        + instructions)
+    try:
+        client = Groq(api_key=api_key, timeout=90.0, max_retries=1)
+        completion = client.chat.completions.create(
+            model=os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
+            messages=[{"role":"system","content":prompt},{"role":"user","content":json.dumps(payload,ensure_ascii=False)}],
+            max_completion_tokens=1300, temperature=0.1,
+        )
+        return {"interpretation": completion.choices[0].message.content or "", "source_is_deterministic": True,
+                "provider":"Groq", "model":os.getenv("GROQ_MODEL","openai/gpt-oss-120b"), "section":request.section}
+    except Exception:
+        logger.exception("Match-making AI interpretation failed")
+        raise HTTPException(status_code=502, detail="AI interpretation failed; deterministic report remains available")
 
 
 @app.post("/api/v1/interpretation/report")
