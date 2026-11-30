@@ -900,17 +900,30 @@ return <g key={cell.house} className={"north-house-cell "+(asc?"is-ascendant":""
           </details>
 
 
-          <div className="chart-card remedies-card">
-            <h3>{reportUi("Personalised remedies, gemstones & plant roots","ব্যক্তিগত প্রতিকার, রত্ন ও বৃক্ষমূল ধারণ",reportLanguage)}</h3>
-            {result.remedies.remedies.length ? result.remedies.remedies.map((item,index)=><article className="report-entry remedy-entry" key={item.priority+"-"+index}>
-              <div className="remedy-priority">{reportUi("Priority","অগ্রাধিকার",reportLanguage)} {item.priority} · {remedyText(item.confidence,reportLanguage)}</div>
-              <h5>{remedyText(item.issue,reportLanguage)}</h5><p>{remedyText(item.chart_basis,reportLanguage)}</p>
-              <p><b>{reportUi("Recommended focus:","প্রস্তাবিত করণীয়:",reportLanguage)}</b> {remedyText(item.recommended_focus,reportLanguage)}</p>
-              {item.gemstone && <p><b>{reportUi("Gemstone:","রত্নের প্রচলিত সংযোগ:",reportLanguage)}</b> {remedyText(item.gemstone,reportLanguage)}</p>}
-              {item.plant_root && <p><b>{reportUi("Plant root:","বৃক্ষমূলের প্রচলিত সংযোগ:",reportLanguage)}</b> {remedyText(item.plant_root,reportLanguage)}</p>}
-              {item.mantra && <p><b>{reportUi("Mantra:","মন্ত্র:",reportLanguage)}</b> {remedyText(item.mantra,reportLanguage)}</p>}
-            </article>) : <p>{reportUi("No specific remedy was triggered by the current conservative ruleset.","বর্তমান সংযত নিয়মে নির্দিষ্ট কোনো প্রতিকার-সংকেত পাওয়া যায়নি।",reportLanguage)}</p>}
-          </div>
+          <details className="chart-card remedies-card remedies-accordion">
+            <summary className="remedies-summary">
+              <span className="remedies-summary-icon">✦</span>
+              <span className="remedies-summary-copy">
+                <span className="section-kicker">{reportUi("PERSONALISED GUIDANCE · RULE-BASED","ব্যক্তিগত নির্দেশনা · নিয়মভিত্তিক",reportLanguage)}</span>
+                <b>{reportUi("Personalised remedies, gemstones & plant roots","ব্যক্তিগত প্রতিকার, রত্ন ও বৃক্ষমূল ধারণ",reportLanguage)}</b>
+                <small>{reportUi("Prioritised traditional suggestions based on the calculated chart","গণনাকৃত জন্মছকের ভিত্তিতে অগ্রাধিকার অনুযায়ী প্রথাগত পরামর্শ",reportLanguage)}</small>
+              </span>
+              <span className="remedies-summary-count">{result.remedies.remedies.length} <small>{reportUi("items","টি নির্দেশনা",reportLanguage)}</small></span>
+              <span className="remedies-summary-chevron" aria-hidden="true">＋</span>
+            </summary>
+            <div className="remedies-content">
+              {result.remedies.remedies.length ? result.remedies.remedies.map((item,index)=><article className="report-entry remedy-entry" key={item.priority+"-"+index}>
+                <div className="remedy-priority">{reportUi("Priority","অগ্রাধিকার",reportLanguage)} {item.priority} · {remedyText(item.confidence,reportLanguage)}</div>
+                <h5>{remedyText(item.issue,reportLanguage)}</h5><p>{remedyText(item.chart_basis,reportLanguage)}</p>
+                <p><b>{reportUi("Recommended focus:","প্রস্তাবিত করণীয়:",reportLanguage)}</b> {remedyText(item.recommended_focus,reportLanguage)}</p>
+                {item.gemstone && <p><b>{reportUi("Gemstone:","রত্নের প্রচলিত সংযোগ:",reportLanguage)}</b> {remedyText(item.gemstone,reportLanguage)}</p>}
+                {item.plant_root && <p><b>{reportUi("Plant root:","বৃক্ষমূলের প্রচলিত সংযোগ:",reportLanguage)}</b> {remedyText(item.plant_root,reportLanguage)}</p>}
+                {item.mantra && <p><b>{reportUi("Mantra:","মন্ত্র:",reportLanguage)}</b> {remedyText(item.mantra,reportLanguage)}</p>}
+                {item.caution && <p className="remedy-caution"><b>{reportUi("Caution:","সতর্কতা:",reportLanguage)}</b> {remedyText(item.caution,reportLanguage)}</p>}
+              </article>) : <p>{reportUi("No specific remedy was triggered by the current conservative ruleset.","বর্তমান সংযত নিয়মে নির্দিষ্ট কোনো প্রতিকার-সংকেত পাওয়া যায়নি।",reportLanguage)}</p>}
+              {result.remedies.overall_note && <p className="disclaimer remedies-overall-note">{remedyText(result.remedies.overall_note,reportLanguage)}</p>}
+            </div>
+          </details>
 
           {result.predictions && <div className="chart-card prediction-outlook-card">
             <div className="section-kicker">{reportUi("CALCULATED PREDICTIONS","গণনাভিত্তিক পূর্বাভাস",reportLanguage)}</div>
