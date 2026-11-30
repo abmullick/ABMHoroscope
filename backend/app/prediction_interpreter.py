@@ -106,9 +106,9 @@ def interpret_prediction_outlook(predictions: dict[str, Any], language: str = "e
         if len(matches) != 1:
             raise ValueError("Unknown deterministic forecast period")
         source = {"life_areas": [], "timing_outlook": matches, "method_note": source["method_note"]}
-    serialized = json.dumps(source, ensure_ascii=False, separators=(",", ":"))
-    if len(serialized) > 50000:
-        raise ValueError("Deterministic prediction payload is unexpectedly large")
+    # Large forecast horizons are processed in bounded evidence batches below.
+    # Do not reject an otherwise valid 1/3/5/10-year report because its combined
+    # serialized evidence is larger than a single provider request.
 
     api_key = os.getenv("GROQ_API_KEY", "").strip()
     if not api_key:
@@ -207,7 +207,29 @@ def interpret_prediction_outlook(predictions: dict[str, Any], language: str = "e
         # Three topics per request; no source fields are dropped or summarized.
         for offset in range(0, len(source["life_areas"]), 3):
             topic_results.extend(explain_batch("topics", source["life_areas"][offset:offset + 3]))
-        horizon_results = explain_batch("horizons", source["timing_outlook"]) if source["timing_outlook"] else []
+        horizon_results = []
+        # Each horizon is interpreted across ALL of its chronological dasha pairs.
+        # Bounded batches prevent long 5/10-year timelines from exceeding provider
+        # context/output limits. Their interpretations are combined in source order,
+        # preserving one user-facing explanation per requested horizon.
+        for horizon in source["timing_outlook"]:
+            evidence = horizon.get("evidence", [])
+            if not evidence:
+                horizon_results.extend(explain_batch("horizons", [horizon]))
+                continue
+            chunk_size = 5
+            parts = []
+            for offset in range(0, len(evidence), chunk_size):
+                chunk = {
+                    **horizon,
+                    "evidence": evidence[offset:offset + chunk_size],
+                }
+                explained = explain_batch("horizons", [chunk])
+                parts.append(explained[0]["interpretation"])
+            horizon_results.append({
+                "period": horizon["period"],
+                "interpretation": "\\n\\n".join(parts),
+            })
         return {
             "provider": "Groq",
             "model": model,
