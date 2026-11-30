@@ -426,13 +426,13 @@ export default function App() {
 
 
   async function runMatchMaking() {
-    const valid=(p:MatchPersonForm)=>p.name.trim()&&p.date&&p.time&&p.place.trim()&&p.latitude.trim()&&p.longitude.trim()&&/^[+-](?:0\\d|1[0-4]):[0-5]\\d$/.test(p.offset)&&Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude));
+    const valid=(p:MatchPersonForm)=>p.name.trim()&&p.date&&p.time&&p.place.trim()&&p.latitude.trim()&&p.longitude.trim()&&/^[+-](?:0\d|1[0-4]):[0-5]\d$/.test(p.offset)&&Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude));
     if(!valid(matchA)||!valid(matchB)){setMatchError(reportUi("Complete both people’s names, birth dates, exact times, UTC offsets, birthplaces and coordinates.","দুজনের নাম, জন্মতারিখ, সঠিক সময়, UTC পার্থক্য, জন্মস্থান ও স্থানাঙ্ক পূরণ করুন।",reportLanguage));return;}
     if(!matchConsent){setMatchError(reportUi("Please confirm that both people have agreed to share their birth details for this compatibility calculation.","সামঞ্জস্য গণনার জন্য দুজনেই তাঁদের জন্মতথ্য শেয়ার করতে সম্মত—এটি নিশ্চিত করুন।",reportLanguage));return;}
     setMatchBusy(true);setMatchError("");setMatchResult(null);setMatchAI({});setMatchAIErrors({});
     const toRequest=(p:MatchPersonForm)=>({name:p.name,birth_datetime:new Date(p.date+"T"+p.time+":00"+p.offset).toISOString(),latitude:Number(p.latitude),longitude:Number(p.longitude),place_name:p.place,node_type:nodeType||"mean",dasha_year_days:Number(dashaYearDays||"365.25"),calendar_method:calendarMethod,language:reportLanguage});
     try{
-      const response=await fetch(`${API.replace(/\\/$/,"")}/api/v1/matchmaking`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${sessionToken}`},body:JSON.stringify({person_a:toRequest(matchA),person_b:toRequest(matchB),language:reportLanguage})});
+      const response=await fetch(`${(API.endsWith("/")?API.slice(0,-1):API)}/api/v1/matchmaking`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${sessionToken}`},body:JSON.stringify({person_a:toRequest(matchA),person_b:toRequest(matchB),language:reportLanguage})});
       const payload=await response.json();if(!response.ok)throw new Error(payload.detail||"Match-making calculation failed");setMatchResult(payload);
     }catch(e){setMatchError(e instanceof Error?e.message:"Unable to calculate compatibility");}
     finally{setMatchBusy(false);}
@@ -440,7 +440,7 @@ export default function App() {
   async function explainMatchSection(section:string){
     if(!matchResult)return;setMatchAIBusy(section);setMatchAIErrors(v=>({...v,[section]:""}));
     try{
-      const response=await fetch(`${API.replace(/\\/$/,"")}/api/v1/interpretation/matchmaking`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${sessionToken}`},body:JSON.stringify({match_report:matchResult,language:reportLanguage,section})});
+      const response=await fetch(`${(API.endsWith("/")?API.slice(0,-1):API)}/api/v1/interpretation/matchmaking`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${sessionToken}`},body:JSON.stringify({match_report:matchResult,language:reportLanguage,section})});
       const payload=await response.json();if(!response.ok)throw new Error(payload.detail||"AI explanation unavailable");setMatchAI(v=>({...v,[section]:payload.interpretation||""}));
     }catch(e){setMatchAIErrors(v=>({...v,[section]:e instanceof Error?e.message:"AI explanation unavailable"}));}
     finally{setMatchAIBusy(null);}
