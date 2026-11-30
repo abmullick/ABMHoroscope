@@ -10,7 +10,7 @@
   --type-section-title:1.375rem; /* 22px — section headings */
   --type-page-title:1.75rem;      /* 28px — page headings */
   --type-display:clamp(2.5rem,2rem + 2.2vw,3.5rem);
-  --line-tight:1.2;
+  --weight-regular:400;\n  --weight-medium:500;\n  --weight-semibold:600;\n  --weight-bold:700;\n  --line-tight:1.2;
   --line-heading:1.35;
   --line-body:1.7;
   --line-caption:1.5;
