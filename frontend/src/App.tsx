@@ -275,6 +275,12 @@ export default function App() {
   const [matchPageOpen,setMatchPageOpen]=useState(false);
   const [matchA,setMatchA]=useState<MatchPersonForm>({...emptyMatchPerson});
   const [matchB,setMatchB]=useState<MatchPersonForm>({...emptyMatchPerson});
+  const [matchAPlaces,setMatchAPlaces]=useState<Place[]>([]);
+  const [matchBPlaces,setMatchBPlaces]=useState<Place[]>([]);
+  const [matchAGeocoding,setMatchAGeocoding]=useState(false);
+  const [matchBGeocoding,setMatchBGeocoding]=useState(false);
+  const [matchAPlaceSelected,setMatchAPlaceSelected]=useState(false);
+  const [matchBPlaceSelected,setMatchBPlaceSelected]=useState(false);
   const [matchBusy,setMatchBusy]=useState(false);
   const [matchConsent,setMatchConsent]=useState(false);
   const [matchError,setMatchError]=useState("");
@@ -325,6 +331,55 @@ export default function App() {
   const [horizonAI, setHorizonAI] = useState<Record<string,string>>({});
   const [horizonAIBusy, setHorizonAIBusy] = useState<string | null>(null);
   const [horizonAIErrors, setHorizonAIErrors] = useState<Record<string,string>>({});
+
+
+  useEffect(() => {
+    const query=matchA.place.trim();
+    if(matchAPlaceSelected||query.length<2){setMatchAPlaces([]);setMatchAGeocoding(false);return;}
+    const controller=new AbortController();
+    const timer=window.setTimeout(async()=>{
+      setMatchAGeocoding(true);
+      try{
+        const response=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=6`,{signal:controller.signal});
+        if(!response.ok)throw new Error("Location search unavailable");
+        const data=await response.json();
+        const matches=(data.features||[]).map((feature:any)=>{
+          const p=feature.properties||{},coordinates=feature.geometry?.coordinates||[];
+          return {label:[p.name,p.city,p.state,p.country].filter((v:string,i:number,a:string[])=>v&&a.indexOf(v)===i).join(", "),lon:Number(coordinates[0]),lat:Number(coordinates[1])};
+        }).filter((item:Place)=>item.label&&Number.isFinite(item.lat)&&Number.isFinite(item.lon));
+        setMatchAPlaces(matches);
+      }catch(e){if(e instanceof Error&&e.name!=="AbortError")setMatchAPlaces([]);}
+      finally{if(!controller.signal.aborted)setMatchAGeocoding(false);}
+    },350);
+    return()=>{window.clearTimeout(timer);controller.abort();};
+  },[matchA.place,matchAPlaceSelected]);
+
+  useEffect(() => {
+    const query=matchB.place.trim();
+    if(matchBPlaceSelected||query.length<2){setMatchBPlaces([]);setMatchBGeocoding(false);return;}
+    const controller=new AbortController();
+    const timer=window.setTimeout(async()=>{
+      setMatchBGeocoding(true);
+      try{
+        const response=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=6`,{signal:controller.signal});
+        if(!response.ok)throw new Error("Location search unavailable");
+        const data=await response.json();
+        const matches=(data.features||[]).map((feature:any)=>{
+          const p=feature.properties||{},coordinates=feature.geometry?.coordinates||[];
+          return {label:[p.name,p.city,p.state,p.country].filter((v:string,i:number,a:string[])=>v&&a.indexOf(v)===i).join(", "),lon:Number(coordinates[0]),lat:Number(coordinates[1])};
+        }).filter((item:Place)=>item.label&&Number.isFinite(item.lat)&&Number.isFinite(item.lon));
+        setMatchBPlaces(matches);
+      }catch(e){if(e instanceof Error&&e.name!=="AbortError")setMatchBPlaces([]);}
+      finally{if(!controller.signal.aborted)setMatchBGeocoding(false);}
+    },350);
+    return()=>{window.clearTimeout(timer);controller.abort();};
+  },[matchB.place,matchBPlaceSelected]);
+
+  function chooseMatchPlace(item:Place,person:"a"|"b"){
+    const update=person==="a"?setMatchA:setMatchB;
+    update(v=>({...v,place:item.label,latitude:item.lat.toFixed(6),longitude:item.lon.toFixed(6)}));
+    if(person==="a"){setMatchAPlaces([]);setMatchAPlaceSelected(true);}else{setMatchBPlaces([]);setMatchBPlaceSelected(true);}
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -598,7 +653,7 @@ export default function App() {
           <div className="match-person-heading"><span>{index===0?"01":"02"}</span><h2>{person.label}</h2></div>
           <label>{reportUi("Full name","পূর্ণ নাম",reportLanguage)}<input value={person.form.name} onChange={e=>person.set(v=>({...v,name:e.target.value}))} placeholder={reportUi("Enter full name","পূর্ণ নাম লিখুন",reportLanguage)}/></label>
           <div className="match-form-two"><label>{reportUi("Date of birth","জন্মতারিখ",reportLanguage)}<input type="date" value={person.form.date} onChange={e=>person.set(v=>({...v,date:e.target.value}))}/></label><label>{reportUi("Birth time","জন্মসময়",reportLanguage)}<input type="time" value={person.form.time} onChange={e=>person.set(v=>({...v,time:e.target.value}))}/></label></div>
-          <label>{reportUi("Birthplace","জন্মস্থান",reportLanguage)}<input value={person.form.place} onChange={e=>person.set(v=>({...v,place:e.target.value}))} placeholder="City, State, Country"/></label>
+          <div className="match-place-field"><label>{reportUi("Birthplace","জন্মস্থান",reportLanguage)}<input value={person.form.place} onChange={e=>{person.set(v=>({...v,place:e.target.value,latitude:"",longitude:""}));if(index===0)setMatchAPlaceSelected(false);else setMatchBPlaceSelected(false);}} placeholder={reportUi("Start typing a city or place…","শহর বা স্থানের নাম লিখুন…",reportLanguage)} autoComplete="off"/></label>{(index===0?matchAPlaces:matchBPlaces).length>0&&<div className="match-place-suggestions" role="listbox">{(index===0?matchAPlaces:matchBPlaces).map((item,i)=><button type="button" role="option" key={item.label+i} onClick={()=>chooseMatchPlace(item,index===0?"a":"b")}><MapPin size={14}/><span>{item.label}</span></button>)}</div>}{(index===0?matchAGeocoding:matchBGeocoding)&&<small className="match-place-hint">{reportUi("Finding matching places…","মিলযুক্ত স্থান খোঁজা হচ্ছে…",reportLanguage)}</small>}{person.form.latitude&&person.form.longitude&&<small className="match-place-hint match-place-selected"><MapPin size={12}/> {reportUi("Coordinates selected","স্থানাঙ্ক নির্বাচিত",reportLanguage)} · {person.form.latitude}, {person.form.longitude}</small>}</div>
           <div className="match-form-three"><label>{reportUi("UTC offset","UTC পার্থক্য",reportLanguage)}<input value={person.form.offset} onChange={e=>person.set(v=>({...v,offset:e.target.value}))} placeholder="+05:30"/></label><label>{reportUi("Latitude","অক্ষাংশ",reportLanguage)}<input inputMode="decimal" value={person.form.latitude} onChange={e=>person.set(v=>({...v,latitude:e.target.value}))} placeholder="22.5726"/></label><label>{reportUi("Longitude","দ্রাঘিমাংশ",reportLanguage)}<input inputMode="decimal" value={person.form.longitude} onChange={e=>person.set(v=>({...v,longitude:e.target.value}))} placeholder="88.3639"/></label></div>
         </section>)}
       </div>
