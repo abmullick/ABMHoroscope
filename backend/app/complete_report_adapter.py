@@ -58,6 +58,12 @@ def generate_complete_report(chart, language="en"):
         else:
             trans_text = ", ".join(f"{name}: {pos.get('sign')} / house {pos.get('house')}" for name, pos in positions.items())
             data["dasha_analysis"] += "\nCurrent sidereal transits: " + trans_text
+    # Keep the expanded topic-wise outlook as the single canonical life-area list.
+    # The legacy one-house summaries are already represented in house_analysis;
+    # retaining them in life_areas would duplicate career, wealth, marriage,
+    # health, children and property interpretations.
+    data.pop("life_areas", None)
+    data["life_areas"] = []
     # Explicit predictions are rule-derived and available before optional AI.
     report = add_prediction_outlook(chart, report, language)
     return report
