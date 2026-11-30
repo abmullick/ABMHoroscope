@@ -458,10 +458,6 @@ export default function App() {
       exported_at_utc: new Date().toISOString(),
       input_data: calculationInput,
       calculation_output: result,
-      ai_interpretations: {
-        topic_interpretations: topicAI,
-        horizon_interpretations: horizonAI
-      },
       report_metadata: {
         product: "ABM Horoscope",
         report_language_at_calculation: calculationInput?.calculation_preferences && (calculationInput.calculation_preferences as Record<string, unknown>).report_language,
@@ -470,12 +466,10 @@ export default function App() {
         calculation_engine_metadata: (result as unknown as Record<string, unknown>).calculation_metadata ?? null
       },
       export_manifest: {
-        scope: "Current generated horoscope and AI interpretations available in this browser session",
+        scope: "Current generated horoscope and its submitted inputs",
         calculation_result_included: true,
         submitted_inputs_included: calculationInput !== null,
-        topic_ai_interpretations_included: Object.keys(topicAI),
-        horizon_ai_interpretations_included: Object.keys(horizonAI),
-        ai_interpretations_not_yet_generated_are_not_included: true,
+        ai_interpretations_excluded: true,
         authentication_credentials_excluded: true
       }
     };
