@@ -826,14 +826,14 @@ button:active{transition-duration:.08s}
   grid-area:brand;
   min-width:0;
   max-width:100%;
-  gap:8px;
+  gap:11px;
   font-size:clamp(14px,3.5vw,18px);
   line-height:1.15;
   letter-spacing:1.2px;
   white-space:nowrap;
  }
  .topbar .brand>span:last-child{white-space:nowrap}
- .topbar .brand-mark{width:40px;height:40px;flex:0 0 40px;font-size:24px}
+ .topbar .brand-mark{width:52px;height:52px;flex:0 0 52px;font-size:31px;border-width:1.5px;box-shadow:0 0 24px #d9bd8322;text-shadow:0 0 12px #d9bd8355}
  .topbar .brand small{font-size:9px;letter-spacing:2px;margin-top:3px}
  .topbar .premium-match-trigger{
   grid-area:premium;
