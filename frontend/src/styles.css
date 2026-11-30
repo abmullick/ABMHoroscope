@@ -939,3 +939,20 @@ button:active{transition-duration:.08s}
   .form-panel{padding:20px}
   .form-panel h2{font-size:1.65rem;line-height:1.2;margin:7px 0 17px}
 }
+
+
+/* Refined mixed-case ABM Horoscope wordmark */
+.brand{letter-spacing:0;gap:14px}
+.brand-copy{display:flex;flex-direction:column;min-width:0}
+.brand .brand-wordmark{display:flex;align-items:baseline;gap:7px;white-space:nowrap;line-height:1}
+.brand .brand-wordmark strong{font-family:var(--font-ui);font-size:1.12em;font-weight:700;letter-spacing:1.5px;color:#f0e8d8}
+.brand .brand-wordmark b{font-family:var(--font-display);font-size:1.42em;font-weight:600;font-style:italic;letter-spacing:-.45px;color:#d8bc80}
+.brand .brand-copy small{font-family:var(--font-ui);font-size:.62rem;letter-spacing:3.2px;font-weight:600;color:#9aa7b5;margin-top:7px}
+@media(max-width:650px){
+  .brand{font-size:1.12rem;gap:12px}
+  .brand-mark{width:48px;height:48px}
+  .brand .brand-wordmark{gap:6px}
+  .brand .brand-wordmark strong{font-size:1.02em;letter-spacing:1.2px}
+  .brand .brand-wordmark b{font-size:1.34em}
+  .brand .brand-copy small{font-size:.58rem;letter-spacing:2.8px;margin-top:6px}
+}
