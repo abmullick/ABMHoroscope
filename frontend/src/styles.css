@@ -530,12 +530,12 @@ button:active{transition-duration:.08s}
 @media print{
   html,body,#root{background:#fff!important;color:#171717!important;width:100%!important;min-width:0!important}
   body{-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:10pt}
-  .topbar,.hero,.form-panel,.app-footer,.report-export-actions,
+  .topbar,.app-menu-wrap,.hero,.form-panel,.app-footer,.report-export-actions,
   .info-modal-backdrop,.toast,.error,.lookup-button,.settings-toggle,
   .dasha-workspace-button,.dasha-filter-tabs,.kundli-style-tabs,
   .primary-chart-tabs,.advanced-varga-tabs,.varga-tabs,.icon-button,
   button:not(.print-include),input,select,textarea{display:none!important}
-  .app-shell,.main-layout,.results{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+  .workspace,.results{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
   .results{overflow:visible!important}
   .result-head{display:block!important;border-bottom:1px solid #bbb!important;padding:0 0 12px!important;margin-bottom:14px!important}
   .chart-card,.metric,.panchanga-card,.calculation-meta,.primary-kundli-card,
