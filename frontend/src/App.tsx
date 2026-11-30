@@ -271,6 +271,7 @@ export default function App() {
   const [dashaYearDays, setDashaYearDays] = useState("");
   const [calendarMethod, setCalendarMethod] = useState<"drik" | "surya_siddhanta">("drik");
   const [result, setResult] = useState<Horoscope | null>(null);
+  const [calculationInput, setCalculationInput] = useState<Record<string, unknown> | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [chart, setChart] = useState("D1");
@@ -375,20 +376,23 @@ export default function App() {
     setBusy(true); setError(""); setResult(null);
     try {
       const iso = new Date(`${date}T${time}:00${offset}`).toISOString();
+      const requestInput = {
+        name: name || "Guest", birth_datetime: iso, latitude: Number(lat), longitude: Number(lon),
+        place_name: place, node_type: nodeType || "mean",
+        dasha_year_days: Number(dashaYearDays || "365.25"),
+        calendar_method: calendarMethod, language: reportLanguage
+      };
       const response = await fetch(`${API.replace(/\/$/, "")}/api/v1/horoscope`, {
         method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
-        body: JSON.stringify({
-          name: name || "Guest", birth_datetime: iso, latitude: Number(lat), longitude: Number(lon),
-          place_name: place,
-          // Core chart generation always supplies stable engine defaults.
-          node_type: nodeType || "mean",
-          dasha_year_days: Number(dashaYearDays || "365.25"),
-          calendar_method: calendarMethod,
-          language: reportLanguage
-        })
+        body: JSON.stringify(requestInput)
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail || "Calculation request failed");
+      setCalculationInput({
+        submitted_request: requestInput,
+        birth_form: { name, date, time, utc_offset: offset, place, latitude: lat, longitude: lon },
+        calculation_preferences: { node_type: nodeType, dasha_year_days: dashaYearDays, calendar_method: calendarMethod, report_language: reportLanguage }
+      });
       setResult(payload); setTopicAI({}); setTopicAIErrors({}); setHorizonAI({}); setHorizonAIErrors({}); setChart("D1"); setSelectedDasha(Math.max(0, payload.vimshottari.mahadashas.findIndex((d:Mahadasha)=>d.lord===payload.vimshottari.current?.mahadasha))); setSelectedAntardasha(0);
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to reach the calculation service"); }
     finally { setBusy(false); }
@@ -448,7 +452,34 @@ export default function App() {
 
   function downloadJson() {
     if (!result) return;
-    const blob = new Blob([JSON.stringify(result, null, 2)], { type: "application/json" });
+    const exportPackage = {
+      schema_version: "1.0",
+      export_type: "abm_horoscope_complete_report",
+      exported_at_utc: new Date().toISOString(),
+      input_data: calculationInput,
+      calculation_output: result,
+      ai_interpretations: {
+        topic_interpretations: topicAI,
+        horizon_interpretations: horizonAI
+      },
+      report_metadata: {
+        product: "ABM Horoscope",
+        report_language_at_calculation: calculationInput?.calculation_preferences && (calculationInput.calculation_preferences as Record<string, unknown>).report_language,
+        current_display_language: reportLanguage,
+        kundli_style: kundliStyle,
+        calculation_engine_metadata: (result as unknown as Record<string, unknown>).calculation_metadata ?? null
+      },
+      export_manifest: {
+        scope: "Current generated horoscope and AI interpretations available in this browser session",
+        calculation_result_included: true,
+        submitted_inputs_included: calculationInput !== null,
+        topic_ai_interpretations_included: Object.keys(topicAI),
+        horizon_ai_interpretations_included: Object.keys(horizonAI),
+        ai_interpretations_not_yet_generated_are_not_included: true,
+        authentication_credentials_excluded: true
+      }
+    };
+    const blob = new Blob([JSON.stringify(exportPackage, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob); const a = document.createElement("a");
     a.href = url; a.download = "abm-horoscope.json"; a.click(); URL.revokeObjectURL(url);
   }
