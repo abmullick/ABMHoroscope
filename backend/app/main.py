@@ -291,7 +291,7 @@ def interpret_matchmaking(request: MatchMakingInterpretationRequest):
         "manglik": source.get("manglik"), "exceptions": source.get("traditional_exceptions_to_review"),
         "limitations": source.get("limitations"), "section": request.section,
     }
-    prompt = ("You explain a deterministic traditional Vedic compatibility report. Treat the supplied JSON as the only source of astrological facts. "
+    prompt = (f"You explain the {request.section} section of a deterministic traditional Vedic compatibility report. Focus only on that section and use other supplied fields only as context. Treat the supplied JSON as the only source of astrological facts. "
         "Do not calculate, change, infer, add, or omit scores, placements, doshas, exceptions, or dates. Explain the meaning in balanced, respectful language. "
         "Do not describe this score as scientific, a probability, or a guarantee of marital success. Do not make deterministic claims about divorce, infertility, health, or death. "
         + instructions)
