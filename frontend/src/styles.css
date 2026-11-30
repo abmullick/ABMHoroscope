@@ -811,9 +811,9 @@ button:active{transition-duration:.08s}
 
 /* Strengthen the complete ABM wordmark, not only the Om emblem */
 .topbar .brand{
- font-size:clamp(18px,1.55vw,22px);
- letter-spacing:2px;
- font-weight:800;
+ font-size:clamp(22px,1.9vw,27px);
+ letter-spacing:2.2px;
+ font-weight:850;
 }
 .topbar .brand b{
  color:#e2c27f;
@@ -821,19 +821,19 @@ button:active{transition-duration:.08s}
  text-shadow:0 0 18px #d9bd8320;
 }
 .topbar .brand small{
- font-size:10px;
- letter-spacing:2.6px;
+ font-size:12px;
+ letter-spacing:2.8px;
  font-weight:700;
  color:#aab6c3;
 }
 @media(max-width:650px){
  .topbar .brand{
-  font-size:clamp(16px,4vw,19px);
-  letter-spacing:1.35px;
+  font-size:clamp(19px,4.8vw,23px);
+  letter-spacing:1.5px;
   gap:11px;
  }
  .topbar .brand b{color:#e8c985}
- .topbar .brand small{font-size:10px;letter-spacing:2.2px}
+ .topbar .brand small{font-size:11px;letter-spacing:2.4px}
 }
 
 /* Refined responsive header: calmer hierarchy and compact controls */
