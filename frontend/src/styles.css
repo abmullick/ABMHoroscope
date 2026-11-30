@@ -521,3 +521,41 @@ button:active{transition-duration:.08s}
     animation:none!important;stroke-dasharray:none!important;stroke-dashoffset:0!important
   }
 }
+
+
+/* Print / PDF export: render the complete horoscope as a clean, readable document. */
+.report-export-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.pdf-export-button{border-color:var(--lux-gold,#c9a66b)!important}
+@page{size:A4;margin:14mm 12mm}
+@media print{
+  html,body,#root{background:#fff!important;color:#171717!important;width:100%!important;min-width:0!important}
+  body{-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:10pt}
+  .topbar,.hero,.form-panel,.app-footer,.report-export-actions,
+  .info-modal-backdrop,.toast,.error,.lookup-button,.settings-toggle,
+  .dasha-workspace-button,.dasha-filter-tabs,.kundli-style-tabs,
+  .primary-chart-tabs,.advanced-varga-tabs,.varga-tabs,.icon-button,
+  button:not(.print-include),input,select,textarea{display:none!important}
+  .app-shell,.main-layout,.results{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+  .results{overflow:visible!important}
+  .result-head{display:block!important;border-bottom:1px solid #bbb!important;padding:0 0 12px!important;margin-bottom:14px!important}
+  .chart-card,.metric,.panchanga-card,.calculation-meta,.primary-kundli-card,
+  .report-section,.prediction-topic-card,.prediction-horizon-card{
+    background:#fff!important;color:#171717!important;border-color:#ccc!important;
+    box-shadow:none!important;break-inside:avoid;animation:none!important;filter:none!important
+  }
+  .chart-card h2,.chart-card h3,.chart-card h4,.chart-card h5,
+  .result-head h2,.metric strong,.metric span,.metric small,
+  .chart-card p,.chart-card span,.chart-card b,.chart-card small,
+  .chart-card li,.chart-card td,.chart-card th{color:#171717!important}
+  .chart-card{margin:0 0 12px!important;padding:12px!important}
+  .summary-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .kundli-frame{break-inside:avoid;max-width:100%!important;animation:none!important}
+  .kundli-svg text{fill:#171717!important}
+  .kundli-svg path,.kundli-svg line,.kundli-svg polygon,.kundli-svg polyline{stroke:#555!important;animation:none!important;stroke-dasharray:none!important}
+  .results details:not([open])>*:not(summary){display:block!important}
+  .results details>summary{color:#171717!important}
+  .results details{break-inside:auto}
+  .report-entry,.prediction-evidence,.marriage-evidence{break-inside:avoid}
+  .disclaimer,.info-modal-note{color:#444!important}
+  a{color:#171717!important;text-decoration:none!important}
+}
