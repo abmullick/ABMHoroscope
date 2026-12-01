@@ -326,6 +326,21 @@ export default function App() {
   const [matchAI,setMatchAI]=useState<Record<string,string>>({});
   const [matchAIBusy,setMatchAIBusy]=useState<string|null>(null);
   const [matchAIErrors,setMatchAIErrors]=useState<Record<string,string>>({});
+  useEffect(()=>{
+    if(!matchPageOpen)return;
+    const previousOverflow=document.body.style.overflow;
+    const previousFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
+    document.body.style.overflow="hidden";
+    const onKeyDown=(event:KeyboardEvent)=>{if(event.key==="Escape")setMatchPageOpen(false);};
+    window.addEventListener("keydown",onKeyDown);
+    const frame=window.requestAnimationFrame(()=>document.querySelector<HTMLElement>(".match-back-button")?.focus());
+    return()=>{
+      document.body.style.overflow=previousOverflow;
+      window.removeEventListener("keydown",onKeyDown);
+      window.cancelAnimationFrame(frame);
+      previousFocus?.focus();
+    };
+  },[matchPageOpen]);
 
   const [reportLanguage,setReportLanguage]=useState<ReportLanguage>(()=>{const v=localStorage.getItem("abm-horoscope-report-language");return v==="bn"||v==="both"?v:"en";});
   useEffect(()=>{localStorage.setItem("abm-horoscope-report-language",reportLanguage);},[reportLanguage]);
@@ -519,11 +534,26 @@ export default function App() {
 
 
   async function runMatchMaking() {
-    const valid=(p:MatchPersonForm)=>p.name.trim()&&p.date&&p.time&&p.place.trim()&&p.latitude.trim()&&p.longitude.trim()&&/^[+-](?:0\d|1[0-4]):[0-5]\d$/.test(p.offset)&&Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude));
-    if(!valid(matchA)||!valid(matchB)){setMatchError(reportUi("Complete both people’s names, birth dates, exact times, UTC offsets, birthplaces and coordinates.","দুজনের নাম, জন্মতারিখ, সঠিক সময়, UTC পার্থক্য, জন্মস্থান ও স্থানাঙ্ক পূরণ করুন।",reportLanguage));return;}
+    const validatePerson=(p:MatchPersonForm,label:string)=>{
+      const personBn=label==="Person A"?"প্রথম ব্যক্তি":"দ্বিতীয় ব্যক্তি";
+      if(!p.name.trim())return reportUi(`${label}: enter a full name.`,`${personBn}: পূর্ণ নাম লিখুন।`,reportLanguage);
+      if(!p.date)return reportUi(`${label}: select a date of birth.`,`${personBn}: জন্মতারিখ নির্বাচন করুন।`,reportLanguage);
+      if(p.date>new Date().toISOString().slice(0,10))return reportUi(`${label}: the date of birth cannot be in the future.`,`${personBn}: জন্মতারিখ ভবিষ্যতের হতে পারে না।`,reportLanguage);
+      if(!p.time)return reportUi(`${label}: enter the exact birth time.`,`${personBn}: সঠিক জন্মসময় লিখুন।`,reportLanguage);
+      if(!p.place.trim())return reportUi(`${label}: enter a birthplace.`,`${personBn}: জন্মস্থান লিখুন।`,reportLanguage);
+      if(!p.latitude.trim()||!p.longitude.trim())return reportUi(`${label}: select a birthplace or enter both coordinates.`,`${personBn}: জন্মস্থান নির্বাচন করুন অথবা উভয় স্থানাঙ্ক লিখুন।`,reportLanguage);
+      const latitude=Number(p.latitude),longitude=Number(p.longitude);
+      if(!Number.isFinite(latitude)||latitude < -90||latitude > 90)return reportUi(`${label}: latitude must be between −90 and 90.`,`${personBn}: অক্ষাংশ −৯০ থেকে ৯০-এর মধ্যে হতে হবে।`,reportLanguage);
+      if(!Number.isFinite(longitude)||longitude < -180||longitude > 180)return reportUi(`${label}: longitude must be between −180 and 180.`,`${personBn}: দ্রাঘিমাংশ −১৮০ থেকে ১৮০-এর মধ্যে হতে হবে।`,reportLanguage);
+      const offset=p.offset.match(/^([+-])(\d{2}):(\d{2})$/);
+      if(!offset||Number(offset[2])>14||Number(offset[3])>59||(Number(offset[2])===14&&Number(offset[3])!==0))return reportUi(`${label}: enter a valid UTC offset from −14:00 to +14:00.`,`${personBn}: −১৪:০০ থেকে +১৪:০০-এর মধ্যে সঠিক UTC পার্থক্য লিখুন।`,reportLanguage);
+      return "";
+    };
+    const validationError=validatePerson(matchA,"Person A")||validatePerson(matchB,"Person B");
+    if(validationError){setMatchError(validationError);return;}
     if(!matchConsent){setMatchError(reportUi("Please confirm that both people have agreed to share their birth details for this compatibility calculation.","সামঞ্জস্য গণনার জন্য দুজনেই তাঁদের জন্মতথ্য শেয়ার করতে সম্মত—এটি নিশ্চিত করুন।",reportLanguage));return;}
     setMatchBusy(true);setMatchError("");setMatchResult(null);setMatchAI({});setMatchAIErrors({});
-    const toRequest=(p:MatchPersonForm)=>({name:p.name,birth_datetime:new Date(p.date+"T"+p.time+":00"+p.offset).toISOString(),latitude:Number(p.latitude),longitude:Number(p.longitude),place_name:p.place,node_type:nodeType||"mean",dasha_year_days:Number(dashaYearDays||"365.25"),calendar_method:calendarMethod,language:reportLanguage});
+    const toRequest=(p:MatchPersonForm)=>({name:p.name.trim(),birth_datetime:new Date(p.date+"T"+p.time+":00"+p.offset).toISOString(),latitude:Number(p.latitude),longitude:Number(p.longitude),place_name:p.place,node_type:nodeType||"mean",dasha_year_days:Number(dashaYearDays||"365.25"),calendar_method:calendarMethod,language:reportLanguage});
     try{
       const response=await fetch(`${(API.endsWith("/")?API.slice(0,-1):API)}/api/v1/matchmaking`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${sessionToken}`},body:JSON.stringify({person_a:toRequest(matchA),person_b:toRequest(matchB),language:reportLanguage})});
       const payload=await response.json();if(!response.ok)throw new Error(payload.detail||"Match-making calculation failed");setMatchResult(payload);
@@ -660,7 +690,7 @@ export default function App() {
   return <main className="shell">
     <header className="topbar">
       <a className="brand" href="#"><span className="brand-mark">ॐ</span><span className="brand-copy"><span className="brand-wordmark"><strong>ABM</strong> <b>Horoscope</b></span><small>{t("VEDIC ASTROLOGY")}</small></span></a>
-      <button type="button" className="premium-match-trigger" onClick={()=>setMatchPageOpen(true)}><span>✦</span>{reportUi("Premium Match Making","প্রিমিয়াম কুণ্ডলী মিলন",reportLanguage)}</button>
+      <button type="button" className="premium-match-trigger" aria-haspopup="dialog" aria-expanded={matchPageOpen} onClick={()=>setMatchPageOpen(true)}><span>✦</span>{reportUi("Premium Match Making","প্রিমিয়াম কুণ্ডলী মিলন",reportLanguage)}</button>
       <div className="report-language"><select id="report-language" value={reportLanguage} onChange={e=>{const next=e.target.value as ReportLanguage;setReportLanguage(next);}}><option value="en">{t("English")}</option><option value="bn">বাংলা</option><option value="both">{t("English + Bengali")}</option></select></div><div className="top-status"><span className={`status-dot ${apiStatus}`}/><span>{t(apiStatus === "online" ? "CALCULATION ENGINE ONLINE" : apiStatus === "checking" ? "CONNECTING TO ENGINE" : "ENGINE UNAVAILABLE")}</span></div>
       <div className="app-menu-wrap">
         <button className={`app-menu-trigger ${menuOpen?"is-open":""}`} type="button" aria-expanded={menuOpen} aria-label={reportLanguage==="bn"?"প্রধান মেনু":"Open main menu"} onClick={()=>setMenuOpen(v=>!v)}><Menu size={18}/><span>{reportLanguage==="bn"?"মেনু":"Menu"}</span><ChevronDown size={13}/></button>
@@ -675,19 +705,19 @@ export default function App() {
     </header>
 
 
-    {matchPageOpen&&<div className="matchmaking-page">
+    {matchPageOpen&&<div className="matchmaking-page" role="dialog" aria-modal="true" aria-labelledby="matchmaking-title" tabIndex={-1}>
       <div className="matchmaking-page-header">
-        <button type="button" className="match-back-button" onClick={()=>setMatchPageOpen(false)}>← {reportUi("Back to Horoscope","জন্মপত্রিকায় ফিরুন",reportLanguage)}</button>
+        <button type="button" className="match-back-button" aria-label={reportUi("Close matchmaking and return to horoscope","কুণ্ডলী মিলন বন্ধ করে জন্মপত্রিকায় ফিরুন",reportLanguage)} onClick={()=>setMatchPageOpen(false)}>← {reportUi("Back to Horoscope","জন্মপত্রিকায় ফিরুন",reportLanguage)}</button>
         <span className="match-premium-label">✦ PREMIUM FEATURE</span>
       </div>
       <section className="matchmaking-hero">
         <span className="section-kicker">{reportUi("VEDIC COMPATIBILITY ANALYSIS","বৈদিক বিবাহ-সামঞ্জস্য বিচার",reportLanguage)}</span>
-        <h1>{reportUi("Kundli Match Making","কুণ্ডলী মিলন",reportLanguage)}</h1>
+        <h1 id="matchmaking-title">{reportUi("Kundli Match Making","কুণ্ডলী মিলন",reportLanguage)}</h1>
         <p>{reportUi("Compare two independently calculated birth charts with Ashtakoota Guna Milan, Manglik checks and evidence-led relationship insights.","দুটি স্বতন্ত্র জন্মছকের ভিত্তিতে অষ্টকূট গুণমিলন, মাঙ্গলিক বিচার ও প্রমাণভিত্তিক সম্পর্কের সামঞ্জস্য বিশ্লেষণ।",reportLanguage)}</p>
         <div className="match-privacy-note"><ShieldCheck size={16}/>{reportUi("Birth details are processed for this request and are not stored by the application.","জন্মতথ্য শুধু এই অনুরোধের জন্য প্রক্রিয়া করা হয়; অ্যাপ সেগুলি সংরক্ষণ করে না।",reportLanguage)}</div>
       </section>
       <div className="match-people-grid">
-        {([{label:reportUi("Person A · Bride row","প্রথম ব্যক্তি · কনের সারি",reportLanguage),form:matchA,set:setMatchA},{label:reportUi("Person B · Groom column","দ্বিতীয় ব্যক্তি · বরের কলাম",reportLanguage),form:matchB,set:setMatchB}] as const).map((person,index)=><section className="match-person-card" key={index}>
+        {([{label:reportUi("Person A","প্রথম ব্যক্তি",reportLanguage),form:matchA,set:setMatchA},{label:reportUi("Person B","দ্বিতীয় ব্যক্তি",reportLanguage),form:matchB,set:setMatchB}] as const).map((person,index)=><section className="match-person-card" key={index}>
           <div className="match-person-heading"><span>{index===0?"01":"02"}</span><h2>{person.label}</h2></div>
           <label>{reportUi("Full name","পূর্ণ নাম",reportLanguage)}<input value={person.form.name} onChange={e=>person.set(v=>({...v,name:e.target.value}))} placeholder={reportUi("Enter full name","পূর্ণ নাম লিখুন",reportLanguage)}/></label>
           <div className="match-form-two"><label>{reportUi("Date of birth","জন্মতারিখ",reportLanguage)}<input type="date" value={person.form.date} onChange={e=>person.set(v=>({...v,date:e.target.value}))}/></label><label>{reportUi("Birth time","জন্মসময়",reportLanguage)}<input type="time" value={person.form.time} onChange={e=>person.set(v=>({...v,time:e.target.value}))}/></label></div>
