@@ -331,7 +331,16 @@ export default function App() {
     const previousOverflow=document.body.style.overflow;
     const previousFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
     document.body.style.overflow="hidden";
-    const onKeyDown=(event:KeyboardEvent)=>{if(event.key==="Escape")setMatchPageOpen(false);};
+    const onKeyDown=(event:KeyboardEvent)=>{
+      if(event.key==="Escape"){setMatchPageOpen(false);return;}
+      if(event.key!=="Tab")return;
+      const dialog=document.querySelector<HTMLElement>(".matchmaking-page");
+      const focusable=dialog?Array.from(dialog.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex="0"]')).filter(el=>el.getClientRects().length):[];
+      if(!focusable.length){event.preventDefault();return;}
+      const first=focusable[0],last=focusable[focusable.length-1];
+      if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+      else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+    };
     window.addEventListener("keydown",onKeyDown);
     const frame=window.requestAnimationFrame(()=>document.querySelector<HTMLElement>(".match-back-button")?.focus());
     return()=>{
@@ -690,7 +699,7 @@ export default function App() {
   return <main className="shell">
     <header className="topbar">
       <a className="brand" href="#"><span className="brand-mark">ॐ</span><span className="brand-copy"><span className="brand-wordmark"><strong>ABM</strong> <b>Horoscope</b></span><small>{t("VEDIC ASTROLOGY")}</small></span></a>
-      <button type="button" className="premium-match-trigger" aria-haspopup="dialog" aria-expanded={matchPageOpen} onClick={()=>setMatchPageOpen(true)}><span>✦</span>{reportUi("Premium Match Making","প্রিমিয়াম কুণ্ডলী মিলন",reportLanguage)}</button>
+      <button type="button" className="premium-match-trigger" aria-haspopup="dialog" aria-controls="matchmaking-dialog" aria-expanded={matchPageOpen} onClick={()=>setMatchPageOpen(true)}><span>✦</span>{reportUi("Premium Match Making","প্রিমিয়াম কুণ্ডলী মিলন",reportLanguage)}</button>
       <div className="report-language"><select id="report-language" value={reportLanguage} onChange={e=>{const next=e.target.value as ReportLanguage;setReportLanguage(next);}}><option value="en">{t("English")}</option><option value="bn">বাংলা</option><option value="both">{t("English + Bengali")}</option></select></div><div className="top-status"><span className={`status-dot ${apiStatus}`}/><span>{t(apiStatus === "online" ? "CALCULATION ENGINE ONLINE" : apiStatus === "checking" ? "CONNECTING TO ENGINE" : "ENGINE UNAVAILABLE")}</span></div>
       <div className="app-menu-wrap">
         <button className={`app-menu-trigger ${menuOpen?"is-open":""}`} type="button" aria-expanded={menuOpen} aria-label={reportLanguage==="bn"?"প্রধান মেনু":"Open main menu"} onClick={()=>setMenuOpen(v=>!v)}><Menu size={18}/><span>{reportLanguage==="bn"?"মেনু":"Menu"}</span><ChevronDown size={13}/></button>
@@ -705,7 +714,7 @@ export default function App() {
     </header>
 
 
-    {matchPageOpen&&<div className="matchmaking-page" role="dialog" aria-modal="true" aria-labelledby="matchmaking-title" tabIndex={-1}>
+    {matchPageOpen&&<div className="matchmaking-page" role="dialog" aria-modal="true" aria-labelledby="matchmaking-title" tabIndex={-1} id="matchmaking-dialog">
       <div className="matchmaking-page-header">
         <button type="button" className="match-back-button" aria-label={reportUi("Close matchmaking and return to horoscope","কুণ্ডলী মিলন বন্ধ করে জন্মপত্রিকায় ফিরুন",reportLanguage)} onClick={()=>setMatchPageOpen(false)}>← {reportUi("Back to Horoscope","জন্মপত্রিকায় ফিরুন",reportLanguage)}</button>
         <span className="match-premium-label">✦ PREMIUM FEATURE</span>
