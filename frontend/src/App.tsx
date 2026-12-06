@@ -358,9 +358,9 @@ export default function App() {
   const [reportLanguage,setReportLanguage]=useState<ReportLanguage>(()=>{const v=localStorage.getItem("abm-horoscope-report-language");return v==="bn"||v==="both"?v:"en";});
   useEffect(()=>{localStorage.setItem("abm-horoscope-report-language",reportLanguage);},[reportLanguage]);
   const t=(v:string)=>T(v,reportLanguage); const a=(v:string)=>A(v,reportLanguage);
-  const [name, setName] = useState("Amar Bose");
-  const [date, setDate] = useState("1967-01-01");
-  const [time, setTime] = useState("12:34");
+  const [name, setName] = useState("Rabindranath Tagore");
+  const [date, setDate] = useState("1861-05-07");
+  const [time, setTime] = useState("02:27");
   const [offset, setOffset] = useState("+05:30");
   const [place, setPlace] = useState("Kolkata, West Bengal, India");
   const [lat, setLat] = useState("22.5726");
